@@ -1,0 +1,77 @@
+/* wardrobe/wardrobe.css — closet room after the dress-up mockup: stage on the left, closet panel on the right. */
+.closet { position: absolute; inset: 0; background: #b98be8 url(../assets/bg/dressing_room.jpg) 60% 100% / cover no-repeat; }
+.mini-stage { position: absolute; left: 2%; width: 54%; top: 80%; height: 9%; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 40%, #ffd6f5, #c76cf0 70%); box-shadow: 0 10px 0 #6a2aa8, 0 0 40px rgba(255,180,255,.7); }
+
+.closet-panel { position: fixed; right: 12px; top: 84px; bottom: 12px; width: 42%; display: flex; gap: 10px; padding: 12px;
+  border-radius: 34px; background: linear-gradient(#8a46e0, #c25ad8); border: 4px solid #f0c8ff; box-shadow: 0 0 30px rgba(255,150,240,.5); }
+.closet-tabs { display: flex; flex-direction: column; gap: 10px; }
+.closet-tab { width: 84px; height: 76px; border-radius: 24px; font-size: 42px; background: rgba(255,255,255,.2); border: 3px solid rgba(255,255,255,.3); }
+.closet-tab.on { background: linear-gradient(#ffe6f6, #ffb8e3); border-color: #fff; box-shadow: 0 0 16px #ff9ad5; }
+.shop-tab { margin-top: auto; background: linear-gradient(#fff3bf, #ffc93a); border-color: #fff; }
+.shop-tab.on { box-shadow: 0 0 18px #ffd54a, 0 0 0 4px #fff; }
+.closet-right { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.closet-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: 132px; gap: 12px;
+  padding: 12px; border-radius: 26px; background: rgba(70,20,130,.45); touch-action: pan-y; }
+.closet-panel.boutique .closet-grid { background: rgba(140,90,0,.35); }
+.closet-item { position: relative; border-radius: 22px; background: linear-gradient(#ffffff, #ffe3f4); border: 4px solid #fff;
+  box-shadow: 0 5px 0 rgba(60,10,100,.35); display: grid; place-items: center; padding: 0; }
+.closet-item canvas { width: 92%; height: 92%; object-fit: contain; }
+.closet-item.worn { border-color: #ff5fb8; box-shadow: 0 5px 0 rgba(60,10,100,.35), 0 0 0 4px #ff9ad5, 0 0 18px #ff5fb8; }
+.ci-check { position: absolute; top: -8px; right: -8px; width: 34px; height: 34px; border-radius: 50%; background: #ff5fb8; color: #fff; font-size: 20px;
+  display: grid; place-items: center; border: 3px solid #fff; }
+.ci-vibe { position: absolute; left: -6px; top: -8px; font-size: 26px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+.ci-price { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); padding: 2px 12px; border-radius: 14px; font-size: 20px; font-weight: 700;
+  background: linear-gradient(#fff3bf, #ffc93a); color: #8a5200; border: 2px solid #fff; white-space: nowrap; }
+.closet-empty { grid-column: 1 / -1; display: grid; place-items: center; font-size: 70px; opacity: .5; }
+.closet-tints { display: flex; gap: 10px; justify-content: center; padding: 8px; border-radius: 22px; background: rgba(70,20,130,.45); }
+.closet-tints.off { visibility: hidden; }
+.tint { width: 52px; height: 52px; border-radius: 50%; border: 4px solid rgba(255,255,255,.7); box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.tint.on { border-color: #fff; box-shadow: 0 0 0 4px #ff5fb8, 0 0 14px #ff5fb8; transform: scale(1.1); }
+
+.vibe-box { position: fixed; top: 84px; left: calc(28% - 140px); display: flex; align-items: center; gap: 14px; padding: 8px 16px; border-radius: 28px;
+  background: rgba(60,15,120,.55); border: 3px solid rgba(255,255,255,.35); }
+.vibe-chips { display: flex; gap: 10px; }
+.vibe-chips .vibe-chip { width: 62px; height: 62px; font-size: 34px; }
+
+.saved-looks { position: fixed; left: 12px; bottom: 12px; display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 26px; background: rgba(60,15,120,.55); }
+.sl-slots { display: flex; gap: 8px; }
+.sl-slot { width: 76px; height: 100px; border-radius: 14px; border: 4px solid #fff; padding: 0; overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #fff, var(--girl, #ff9ad5)); box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+.sl-slot canvas { width: 100%; height: 100%; display: block; }
+.sl-slot.empty { background: rgba(255,255,255,.15); border-style: dashed; font-size: 40px; color: rgba(255,255,255,.7); }
+.sl-save { width: 72px; height: 72px; }
+.go-btn { position: fixed; left: calc(56% - 230px); bottom: 18px; }
+
+@media (max-aspect-ratio: 1/1) {
+  .closet-panel { left: 8px; right: 8px; width: auto; top: auto; height: 44%; }
+  .closet-tabs { flex-direction: row; flex-wrap: wrap; width: 92px; }
+  .closet-tab { width: 40px; height: 54px; font-size: 26px; flex: 1 0 40px; }
+  .vibe-box { left: 50%; transform: translateX(-50%); }
+  .saved-looks { bottom: calc(44% + 18px); }
+  .go-btn { left: auto; right: 12px; bottom: calc(44% + 18px); }
+  .mini-stage { left: 0; width: 100%; top: 48%; } .mirror-arch { left: 25%; width: 50%; top: 10%; height: 40%; }
+}
+
+/* Style ★ for the comeback theme */
+.vibe-box { border: 4px solid var(--c, #fff); }
+.style-col { display: flex; flex-direction: column; gap: 4px; }
+.style-stars { display: flex; align-items: center; gap: 1px; font-size: 36px; }
+.ss { color: rgba(255,255,255,.25); }
+.ss.on { color: #ffd54a; text-shadow: 0 2px 0 #b06d00, 0 0 10px #ffd54a; }
+.ss-mult { margin-left: 10px; font-size: 30px; color: rgba(255,255,255,.5); }
+.ss-mult.on { color: #fff59d; text-shadow: 0 0 10px #ffd54a; }
+.style-next { height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; }
+.style-next-fill { height: 100%; width: 0; background: linear-gradient(90deg, #fff59d, #ffd54a); transition: width .3s; }
+.ci-stars { position: absolute; left: 6px; bottom: 4px; font-size: 15px; color: #c9a7ff; text-shadow: 0 1px 0 #fff; }
+.ci-stars.match { color: #ffb800; }
+
+/* Comeback brief */
+.popup-brief { width: min(92vw, 560px); border-color: var(--c); }
+.brief { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.brief-tag { font-size: 20px; font-weight: 800; letter-spacing: 6px; padding: 2px 16px; border-radius: 14px; background: var(--c); color: #3a1670; }
+.brief-concept { font-size: 64px; font-weight: 800; line-height: 1; text-align: center; color: #fff; text-shadow: 0 4px 0 #3a1670, 0 0 30px var(--c); }
+.brief-chips { display: flex; gap: 16px; }
+.brief-chips .vibe-chip { width: 96px; height: 96px; font-size: 56px; }
+.brief-info { display: flex; gap: 18px; font-size: 22px; opacity: .9; flex-wrap: wrap; justify-content: center; }
+.brief-goal { font-size: 40px; color: #ffd54a; text-shadow: 0 2px 0 #b06d00; }

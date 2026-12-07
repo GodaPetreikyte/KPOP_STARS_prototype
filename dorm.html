@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Starlight Trio · Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="shared/style.css">
+<link rel="stylesheet" href="shared/fanbook.css">
+<link rel="stylesheet" href="dorm/dorm.css">
+<link rel="stylesheet" href="dorm/train.css">
+</head>
+<body>
+<div id="scene"><div class="dorm-room"></div></div>
+<canvas id="rig"></canvas>
+<div id="ui"></div>
+<div id="front"></div>
+<!-- Home hub (free play). Scripts in load order; dorm/main.js boots the page. -->
+<script src="shared/spine-webcomponents-4.3.13.min.js"></script>
+<script src="assets/spine/kpop_char.js"></script>
+<script src="shared/game-data.js"></script>
+<script src="shared/save.js"></script>
+<script src="shared/nav.js"></script>
+<script src="shared/audio.js"></script>
+<script src="shared/ui.js"></script>
+<script src="shared/debug.js"></script>
+<script src="shared/rig.js"></script>
+<script src="shared/fanbook.js"></script>
+<script src="dorm/play.js"></script>
+<script src="dorm/hub.js"></script>
+<script src="dorm/life.js"></script>
+<script src="dorm/closeup.js"></script>
+<script src="dorm/decor.js"></script>
+<script src="dorm/train/kit.js"></script>
+<script src="dorm/train/sing.js"></script>
+<script src="dorm/train/moves.js"></script>
+<script src="dorm/train/beatbox.js"></script>
+<script src="dorm/training.js"></script>
+<script src="dorm/main.js"></script>
+</body>
+</html>

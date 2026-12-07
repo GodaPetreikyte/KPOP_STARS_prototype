@@ -1,0 +1,25 @@
+/* parents/parents.css — plain, readable grown-up styling (the child's path never shows this). */
+body.page-parents { background: #f4f1fa; color: #2a2238; touch-action: auto; user-select: text; overflow: auto; }
+body.page-parents #ui { position: static; pointer-events: auto; }
+.gate { max-width: 420px; margin: 8vh auto; padding: 24px; border-radius: 20px; background: #fff; box-shadow: 0 6px 30px rgba(40,20,80,.15); text-align: center; }
+.gate h1 { margin: 0 0 8px; font-size: 26px; }
+.gate-q { font-size: 20px; }
+.gate-input { height: 56px; margin: 12px auto; width: 140px; border-radius: 12px; background: #f1ecfa; font-size: 36px; line-height: 56px; letter-spacing: 6px; }
+.gate-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gate-key { height: 64px; border-radius: 14px; font-size: 26px; background: #ece6f7; color: #2a2238; }
+.gate-back { margin-top: 18px; background: none; color: #6a5a8a; font-size: 16px; text-decoration: underline; }
+.parents { max-width: 760px; margin: 0 auto; padding: 24px; }
+.parents h1 { font-size: 28px; } .parents h2 { font-size: 22px; margin-top: 28px; }
+.note { color: #6a5a8a; }
+.pack { padding: 16px 18px; margin: 12px 0; border-radius: 16px; background: #fff; box-shadow: 0 4px 18px rgba(40,20,80,.1); }
+.pack h3 { margin: 0 0 6px; } .pack p { margin: 4px 0; } .pack .fixed { color: #6a5a8a; font-size: 14px; }
+.pack.owned { opacity: .75; }
+.pack-row { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.price { font-weight: 700; }
+.p-btn { min-height: 48px; padding: 0 22px; border-radius: 12px; background: #6a3fd0; color: #fff; font-size: 17px; margin-top: 8px; }
+.p-btn[disabled] { background: #b9b0cc; }
+.p-btn.ghost { background: #fff; color: #6a3fd0; border: 2px solid #6a3fd0; }
+.p-btn.danger { background: #c62d4a; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 10px 0; font-size: 18px; }
+.set-row input { width: 50%; }
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 12px 22px; border-radius: 12px; background: #2a2238; color: #fff; z-index: 99; }

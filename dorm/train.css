@@ -1,0 +1,69 @@
+/* dorm/train.css — hub training: the Trio cards, the mini-game layers (Sing Along, Copy the Move, Beatbox), results */
+
+/* While a girl trains, the hub UI steps aside */
+body.training .hub-bar, body.training .next-poster, body.training .snack-tray, body.training .thought,
+body.training .stop-btn, body.training .parent-corner { display: none !important; }
+.hub-prop.trainable { pointer-events: auto; cursor: pointer; animation: propbob 2.4s ease-in-out infinite; }
+@keyframes propbob { 50% { filter: drop-shadow(0 0 14px #fff59d) drop-shadow(0 6px 4px rgba(60,20,120,.3)); } }
+
+.mg-layer { position: fixed; inset: 0; z-index: 12; }
+.timer-ring { position: fixed; top: 12px; right: 16px; width: 86px; height: 86px; display: grid; place-items: center; font-size: 34px; z-index: 13; }
+.timer-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.tr-bg { fill: rgba(60,20,120,.5); stroke: rgba(255,255,255,.3); stroke-width: 10; }
+.tr-fg { fill: none; stroke: #ffd54a; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .1s linear; }
+.mg-grade { position: absolute; transform: translate(-50%, -50%); font-size: 46px; font-weight: 800; color: #fff; pointer-events: none;
+  text-shadow: 0 3px 0 #b0156f, 0 0 14px #ff5fb8; animation: mggrade .7s forwards; }
+.mg-grade.perfect { color: #fff59d; text-shadow: 0 3px 0 #a26400, 0 0 16px #ffd54a; }
+.mg-grade.miss { color: #d8cfe8; text-shadow: 0 3px 0 #4a4060; }
+@keyframes mggrade { from { transform: translate(-50%, -50%) scale(.6); } 30% { transform: translate(-50%, -50%) scale(1.1); } to { transform: translate(-50%, -110%); opacity: 0; } }
+
+/* Beatbox (Luna): the old dance pads */
+.mg-beatbox { background: linear-gradient(rgba(40,10,90,.15), rgba(40,10,90,.45)); }
+.dance-pads { position: fixed; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center; gap: 5vw; padding-right: 16vw; }
+.dance-pad { width: min(22vw, 190px); height: min(22vw, 190px); border-radius: 50%; font-size: 72px; color: rgba(255,255,255,.7);
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--pad) 40%, #888) 70%); border: 6px solid rgba(255,255,255,.6);
+  box-shadow: 0 10px 0 rgba(0,0,0,.25); transition: transform .08s; filter: saturate(.3) brightness(.85); }
+.dance-pad.lit { filter: none; background: radial-gradient(circle at 35% 30%, #fff, var(--pad) 60%); color: #fff; transform: scale(1.12);
+  box-shadow: 0 10px 0 rgba(0,0,0,.25), 0 0 0 10px rgba(255,255,255,.6), 0 0 60px 20px var(--pad); }
+
+/* Sing Along (Mina) */
+.mg-sing { background: linear-gradient(90deg, rgba(40,10,90,.25), rgba(40,10,90,.6) 25%, rgba(40,10,90,.6)); touch-action: none; cursor: grab; }
+.sing-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Copy the Move (Sora) */
+.mg-moves { background: radial-gradient(ellipse at 50% 60%, transparent 30%, rgba(40,10,90,.5)); }
+.mv-card { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: 104px; height: 120px; padding: 6px; border-radius: 22px;
+  background: rgba(255,255,255,.9); border: 4px solid #fff; box-shadow: 0 6px 0 rgba(60,20,120,.35); }
+.mv-fig { width: 100%; height: 100%; }
+.mv-head { fill: #ffd6ef; stroke: #3a1670; stroke-width: 4; }
+.mv-body { stroke: #3a1670; stroke-width: 6; stroke-linecap: round; }
+.mv-limb { stroke: #c9b3e8; stroke-width: 8; stroke-linecap: round; transition: stroke .1s; }
+.mv-limb.on { stroke: #ff3fa4; stroke-width: 11; filter: drop-shadow(0 0 4px #ff9ad5); }
+.mv-pad { position: absolute; width: min(20vw, 160px); height: min(20vw, 160px); transform: translate(-50%, -50%); border-radius: 50%; padding: 0;
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--pad) 45%, #888) 75%); border: 6px solid rgba(255,255,255,.7);
+  box-shadow: 0 8px 0 rgba(0,0,0,.25); filter: saturate(.4) brightness(.9); display: grid; place-items: center; }
+.mv-ico { font-size: 70px; line-height: 1; }
+.mv-pad.flip .mv-ico { transform: scaleX(-1); }
+.mv-approach { position: absolute; inset: -8px; border-radius: 50%; border: 7px solid var(--pad); opacity: 0; pointer-events: none; }
+.mv-pad.cue { filter: none; box-shadow: 0 8px 0 rgba(0,0,0,.25), 0 0 40px 10px var(--pad); }
+.mv-pad.cue .mv-approach { opacity: 1; box-shadow: 0 0 14px var(--pad); }
+.mv-pad.press { animation: press .18s; }
+
+/* Trio cards (💪) */
+.trio-cards { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.trio-card { width: 200px; padding: 14px; border-radius: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: linear-gradient(#fff, color-mix(in srgb, var(--girl) 45%, #fff)); border: 5px solid #fff; color: var(--ink-dark);
+  box-shadow: 0 7px 0 color-mix(in srgb, var(--girl) 55%, #000); }
+.tc-face { width: 120px; height: 120px; border-radius: 50%; overflow: hidden; border: 5px solid #fff; background: radial-gradient(circle at 50% 30%, #fff, var(--girl)); }
+.tc-face canvas { width: 100%; height: 100%; }
+.tc-skill { display: flex; align-items: center; gap: 6px; }
+.tc-skill-ico { font-size: 38px; }
+.tc-pips { display: flex; font-size: 20px; color: rgba(60,20,120,.2); }
+.tc-pips .on { color: #ffb800; text-shadow: 0 1px 0 #b06d00; }
+.tc-bar { width: 100%; min-width: 160px; height: 14px; border-radius: 7px; background: rgba(60,20,120,.15); overflow: hidden; }
+.tc-fill { height: 100%; width: 0; border-radius: 7px; background: linear-gradient(90deg, #ff8fc7, #ffd54a); transition: width .6s; }
+.tc-play { min-width: 110px; height: 70px; font-size: 36px; }
+.train-result { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 40px; }
+.train-result .star { font-size: 96px; }
+.shout-level { font-size: 84px; color: #fff59d; text-shadow: 0 5px 0 #b0156f, 0 0 40px #ffd54a; }
+.shout-skill { top: 62%; font-size: 48px; color: #fff; text-shadow: 0 4px 0 #3a1670, 0 0 20px #ff9ad5; }

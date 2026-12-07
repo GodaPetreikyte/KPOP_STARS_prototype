@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>inspect rig</title>
+<pre id="out">loading</pre>
+<script src="../shared/spine-webcomponents-4.3.13.min.js"></script>
+<script src="../assets/spine/kpop_char.js"></script>
+<script>
+// Dev tool: dumps skins, slots, animations and bones of the kpop_char rig. Open from file:// or headless --dump-dom.
+const out = document.getElementById('out');
+try {
+  const atlas = new spine.TextureAtlas(SPINE_KPOP.atlas);
+  for (const page of atlas.pages) page.setTexture(new spine.FakeTexture({ width: 1, height: 1 }));
+  const b64 = SPINE_KPOP.skel.split(',')[1];
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const loader = new spine.SkeletonBinary(new spine.AtlasAttachmentLoader(atlas));
+  const data = loader.readSkeletonData(bytes);
+  const lines = [];
+  lines.push('version ' + data.version + ' w ' + data.width + ' h ' + data.height + ' x ' + data.x + ' y ' + data.y);
+  lines.push('ANIMS ' + data.animations.map(a => a.name + ':' + a.duration.toFixed(2)).join(' | '));
+  lines.push('SKINS');
+  for (const s of data.skins) {
+    const att = s.getAttachments();
+    lines.push('  ' + s.name + ' (' + att.length + ') ' + att.map(e => data.slots[e.slotIndex].name + '=' + (e.placeholderName||e.name) + '>' + (e.attachment && (e.attachment.path||e.attachment.name))).join(', '));
+  }
+  lines.push('SLOTS ' + data.slots.map(s => s.name + (s.attachmentName ? '[' + s.attachmentName + ']' : '')).join(', '));
+  lines.push('BONES ' + data.bones.length);
+  lines.push('EVENTS ' + data.events.map(e => e.name).join(', '));
+  out.textContent = lines.join('\n');
+} catch (e) { out.textContent = 'ERR ' + e.stack; }
+</script>
