@@ -2,18 +2,28 @@
 .venue { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, #5a1f9e 0%, #2a0c5c 55%, #12052b 100%); overflow: hidden; }
 .screen { position: absolute; left: 30%; right: 30%; top: 12%; height: 30%; border-radius: 26px; display: grid; place-items: center;
   background: linear-gradient(135deg, #ff5fb8, #7b3fe4 50%, #3fa9ff); box-shadow: 0 0 60px rgba(255,95,184,.6), inset 0 0 40px rgba(0,0,0,.35); opacity: .55; }
-.screen-icon { font-size: 120px; filter: drop-shadow(0 0 20px #fff); }
+.screen-icon { font-size: 120px; text-shadow: 0 0 20px #fff; }
 .curtain { position: absolute; top: 0; bottom: 18%; width: 14%; background: repeating-linear-gradient(90deg, #b0156f 0 30px, #8a0f55 30px 60px);
   box-shadow: inset 0 -40px 60px rgba(0,0,0,.4); }
 .curtain.left { left: 0; border-bottom-right-radius: 60% 30%; } .curtain.right { right: 0; border-bottom-left-radius: 60% 30%; }
 .stage-floor { position: absolute; left: 6%; right: 6%; top: 66%; height: 16%; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 30%, #ffb8f0 0%, #b04de0 45%, #4b1f8f 100%); box-shadow: 0 0 80px rgba(255,150,240,.5); }
-.lights-row { position: absolute; left: 0; right: 0; top: 0; height: 24px; background: repeating-linear-gradient(90deg, #fff59d 0 10px, transparent 10px 60px);
-  filter: blur(1px) drop-shadow(0 0 8px #fff59d); opacity: .8; animation: twinkle 1s steps(2) infinite; }
+/* Soft bulbs from the gradient itself: a CSS filter here (blur, drop-shadow) is re-rasterised every frame inside the
+   camera-transformed #scene and flickered on phones. */
+.lights-row { position: absolute; left: 0; right: 0; top: 0; height: 24px;
+  background: radial-gradient(circle at 5px 10px, #fffbe0 0 4px, rgba(255,245,157,.6) 6px, rgba(255,245,157,0) 13px) 0 0 / 60px 24px repeat-x;
+  opacity: .8; animation: twinkle 1.2s ease-in-out infinite alternate; }
 
 .tap-catcher { position: fixed; inset: 0; z-index: 0; }
 .target-layer { position: fixed; inset: 0; pointer-events: none !important; z-index: 2; overflow: hidden; }
 body.page-stage #scene, body.page-stage #rig, body.page-concert #scene, body.page-concert #rig { transform-origin: 0 0; }
+/* The camera director changes these transforms (scale, rotate, mirror) every frame. will-change keeps each one a GPU
+   layer rasterised once; without it phones re-rasterise the whole venue (gradients, lights, mist) at every new zoom and
+   show torn or blank tiles while they catch up. */
+body.page-stage #scene, body.page-concert #scene { will-change: transform; }
+/* HUD pieces get small layers of their own, so the compositor redraws them alone and never drops them with the moving
+   scene: on the Android Claude app the HUD blinked out for single frames at random mid-song (reported 2026-12-08). */
+.fan-meter, .score-box, .combo-meter, .power-portraits { will-change: transform; }
 
 /* Targets: a ring shrinks onto each one; a comet flies in and lands on the beat. Tap the target. */
 .rh-target { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
@@ -39,9 +49,6 @@ body.page-stage #scene, body.page-stage #rig, body.page-concert #scene, body.pag
 .tap-ripple { position: fixed; width: 30px; height: 30px; transform: translate(-50%, -50%); border-radius: 50%; border: 3px solid rgba(255,255,255,.6);
   pointer-events: none; z-index: 60; animation: ripple .35s ease-out forwards; }
 @keyframes ripple { to { width: 90px; height: 90px; opacity: 0; } }
-.cut-flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none !important; z-index: 3; }
-.cut-flash.on { animation: cutflash .16s ease-out; }
-@keyframes cutflash { from { opacity: .22; } to { opacity: 0; } }
 
 /* Combo meter: big number, a bar that fills toward the next special */
 .combo-meter { position: fixed; left: 18px; top: 50%; transform: translateY(-50%); width: 118px; padding: 10px 8px 12px; border-radius: 26px; text-align: center;
@@ -57,14 +64,16 @@ body.page-stage #scene, body.page-stage #rig, body.page-concert #scene, body.pag
   color: transparent; text-shadow: none; filter: drop-shadow(0 4px 0 #3a1670) drop-shadow(0 0 18px #fff); }
 .shout-fever { font-size: 96px; color: #fff59d; text-shadow: 0 5px 0 #b0156f, 0 0 40px #ffd54a, 0 0 80px #ff5fb8; }
 
-/* Fever: rainbow lights, sweeping spotlights, a glowing frame */
-body.fever .venue { animation: feverhue 2s linear infinite; }
-@keyframes feverhue { to { filter: hue-rotate(360deg) saturate(1.4); } }
+/* Fever: rainbow lights, sweeping spotlights, a glowing frame. Only transform and opacity animate here: an animated
+   filter (hue-rotate on the whole venue) or box-shadow repaints the full screen each frame and flickered on phones. */
+body.fever .venue::after { background: conic-gradient(from 0deg at 50% 0%, #ff5fb8, #ffd54a, #6fe3a0, #3fa9ff, #b07bff, #ff5fb8);
+  animation: feverglow .6s ease-in-out infinite alternate; }
+@keyframes feverglow { from { opacity: .12; } to { opacity: .32; } }
 body.fever .spotlights { animation: sweep 1.2s ease-in-out infinite alternate; }
 @keyframes sweep { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
 body.fever::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 4;
-  box-shadow: inset 0 0 60px 20px rgba(255,220,80,.6), inset 0 0 140px 40px rgba(255,95,184,.45); animation: feverframe .45s ease-in-out infinite alternate; }
-@keyframes feverframe { to { box-shadow: inset 0 0 90px 30px rgba(120,220,255,.6), inset 0 0 160px 50px rgba(255,95,184,.55); } }
+  box-shadow: inset 0 0 70px 24px rgba(255,220,80,.6), inset 0 0 150px 46px rgba(255,95,184,.5); animation: feverframe .45s ease-in-out infinite alternate; }
+@keyframes feverframe { from { opacity: .55; } to { opacity: 1; } }
 .confetti { position: fixed; top: -20px; width: 12px; height: 18px; border-radius: 3px; z-index: 58; pointer-events: none; animation: confetti 2s linear forwards; }
 @keyframes confetti { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); } }
 
@@ -86,10 +95,15 @@ body.fever::after { content: ''; position: fixed; inset: 0; pointer-events: none
 
 /* The Gloom: the venue starts grey and misty; --heal (0..1, the share of fans won) brings colour and light back. */
 body { --heal: 0; }
-.venue { filter: grayscale(calc(.85 - var(--heal) * .85)) brightness(calc(.6 + var(--heal) * .4)); transition: filter .6s; }
+/* The grey is a dim overlay whose opacity follows --heal, not a filter on .venue: a filter there is re-rasterised every
+   frame under the camera transform, with the blurred lights and wisps inside it, and flickered on phones. It is
+   exactly screen-sized and never spins: an oversized spinning layer ran Android out of GPU memory. */
+.venue::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: #2a2433;
+  opacity: calc(.6 - var(--heal) * .6); transition: opacity .6s; }
 .gloom-mist { position: absolute; inset: 0; pointer-events: none; opacity: calc(1 - var(--heal)); transition: opacity .8s; }
-.gm-wisp { position: absolute; width: 260px; height: 120px; border-radius: 50%; background: radial-gradient(ellipse, rgba(70,20,110,.55), transparent 70%);
-  filter: blur(10px); animation: wisp 12s ease-in-out infinite alternate; }
+.gm-wisp { position: absolute; width: 300px; height: 150px; border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, rgba(70,20,110,.5), rgba(70,20,110,.22) 55%, rgba(70,20,110,0));
+  animation: wisp 12s ease-in-out infinite alternate; }
 @keyframes wisp { from { transform: translateX(-60px) scale(.9); } to { transform: translateX(80px) scale(1.2); } }
 
 .start-btn { position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 200px; height: 200px; border-radius: 50%; font-size: 100px; z-index: 30; }

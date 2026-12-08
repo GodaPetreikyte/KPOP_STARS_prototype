@@ -8,6 +8,8 @@ const MAP_TRIO_HEIGHT = 0.34;  // trio height as a share of the board height (tu
 const MapPage = {
   city: null,
   board: null,
+  fog: null,        // the Gloom layer, null once the area is healed
+  fogHoles: [],     // mapSpots [x%, y%] of passed gigs, cleared in the fog by layout()
   bar: null,
   idols: [],
 
@@ -39,7 +41,8 @@ const MapPage = {
     UI.parentCorner();
   },
 
-  // The board keeps the map's 16:10 shape and fits inside the window; spots use % of it.
+  // The board keeps the map's 16:10 shape and fits inside the window; spots use % of it. The art itself spills
+  // past the board to fill the screen (map/scene.js).
   layout() {
     const w = Math.min(innerWidth, innerHeight * 1.6), h = w / 1.6;
     for (const el of [MapPage.board, MapPage.spotsEl]) {
@@ -47,6 +50,12 @@ const MapPage = {
       el.style.left = (innerWidth - w) / 2 + 'px'; el.style.top = (innerHeight - h) / 2 + 'px';
     }
     MapPage.boardRect = { x: (innerWidth - w) / 2, y: (innerHeight - h) / 2, w, h };
+    const r = MapPage.boardRect, fog = MapPage.fog;
+    if (fog && MapPage.fogHoles.length) {
+      // Clear 0.12 → 0.19 of the board height: the old 9% → 14% of the board's farthest-corner distance, near enough.
+      const holes = MapPage.fogHoles.map(([x, y]) => `radial-gradient(circle at ${r.x + r.w * x / 100}px ${r.y + r.h * y / 100}px, transparent 0 ${r.h * 0.12}px, #000 ${r.h * 0.19}px)`).join(',');
+      fog.style.maskImage = holes; fog.style.webkitMaskImage = holes;
+    }
     for (const [i, idol] of MapPage.idols.entries()) MapPage.placeIdol(idol, i);
   },
 
@@ -57,13 +66,9 @@ const MapPage = {
     if (Save.data.citiesDone.includes(city.id)) return;
     const fog = UI.el('div', 'map-fog');
     fog.style.opacity = (1 - 0.6 * Progress.areaFans(city).share).toFixed(2);
-    const holes = [];
-    city.gigs.forEach((g, i) => {
-      if (!Save.data.gigsDone.includes(g.id)) return;
-      const [x, y] = GAME_DATA.mapSpots[i];
-      holes.push(`radial-gradient(circle at ${x}% ${y}%, transparent 0 9%, #000 14%)`);
-    });
-    if (holes.length) { fog.style.maskImage = holes.join(','); fog.style.webkitMaskImage = holes.join(','); }
+    // Passed gigs' spots; layout() cuts their clear circles, since the fog covers the screen, not just the board.
+    MapPage.fogHoles = city.gigs.map((g, i) => Save.data.gigsDone.includes(g.id) ? GAME_DATA.mapSpots[i] : null).filter(Boolean);
+    MapPage.fog = fog;
     for (let i = 0; i < 10; i++) {
       const w = UI.el('div', 'gm-wisp');
       w.style.left = (Math.random() * 90) + '%'; w.style.top = (Math.random() * 80) + '%';

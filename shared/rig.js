@@ -69,8 +69,11 @@ const Rig = {
   resize() {
     Rig.dpr = Math.min(RIG_MAX_DPR, window.devicePixelRatio || 1);
     const w = Rig.canvas.clientWidth, h = Rig.canvas.clientHeight;
-    Rig.canvas.width = Math.max(1, Math.round(w * Rig.dpr));
-    Rig.canvas.height = Math.max(1, Math.round(h * Rig.dpr));
+    const cw = Math.max(1, Math.round(w * Rig.dpr)), ch = Math.max(1, Math.round(h * Rig.dpr));
+    // Assigning width or height clears the GL canvas even to the same value; phones fire resize often (toolbar
+    // show/hide), and each clear showed as a blank frame of the trio.
+    if (Rig.canvas.width !== cw) Rig.canvas.width = cw;
+    if (Rig.canvas.height !== ch) Rig.canvas.height = ch;
     if (!Rig.camera.x && !Rig.camera.tx) Rig.resetCamera(true);
   },
 

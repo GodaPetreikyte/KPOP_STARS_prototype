@@ -81,7 +81,8 @@ const Skills = {
       const badge = Skills.badges[g.id];
       if (!badge) continue;
       badge.classList.toggle('on', !!on[g.skill.id]);
-      badge.lastChild.textContent = g.skill.id === 'guard' && b.saves ? '×' + b.saves : '';
+      const saves = g.skill.id === 'guard' && b.saves ? '×' + b.saves : '';
+      if (badge.lastChild.textContent !== saves) badge.lastChild.textContent = saves;  // a same-value write still relays out
     }
     document.body.classList.toggle('perfect-step', !!on.perfect);
     document.body.classList.toggle('golden-voice', !!on.golden);

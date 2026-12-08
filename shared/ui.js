@@ -241,7 +241,8 @@ const GloomFan = {
     const o = { size: 70, ...(opts || {}) };
     const L = GAME_DATA.fanLooks;
     const n = Math.abs(Math.floor(seed * 7919)) || 0;
-    const pick = (list, k) => list[(n * (k + 3) + k) % list.length];
+    // Hash n and k so each look part varies on its own (a plain n*(k+3) mod 8 gave only two hair colours).
+    const pick = (list, k) => list[(Math.imul(n + k * 40503, 2654435761) >>> 8) % list.length];
     const wrap = UI.el('div', 'gfan');
     wrap.style.width = o.size + 'px'; wrap.style.height = Math.round(o.size * 1.2) + 'px';
     wrap.style.setProperty('--hair', pick(L.hair, 1));
@@ -249,33 +250,72 @@ const GloomFan = {
     wrap.style.setProperty('--skin', pick(L.skin, 3));
     wrap.style.setProperty('--stick', GAME_DATA.girls[n % 3].color);
     wrap.style.animationDelay = (-(n % 20) / 10).toFixed(2) + 's';
-    wrap.innerHTML = GloomFan.svg(n % 4, n % 2);
+    wrap.innerHTML = GloomFan.svg((Math.imul(n, 2246822519) >>> 9) % 5, n % 2);
     return wrap;
   },
-  // hairStyle 0..3 (bob, buns, short, ponytail); side 0/1: which hand holds the lightstick.
+  // hairStyle 0..4 (bob, buns, short, ponytail, long); side 0/1: which hand holds the lightstick.
+  // Chibi proportions and glossy pastel look to sit beside the girls; flat fills and strokes only, no SVG filters or
+  // gradients (phones flickered with filters on animated fans, and gradient ids would clash across many fans).
   svg(hairStyle, side) {
-    const hair = [
-      '<path class="gf-hair" d="M30 40 Q30 14 50 14 Q70 14 70 40 L70 52 Q64 46 62 36 Q50 30 38 36 Q36 46 30 52 Z"/>',
-      '<circle class="gf-hair" cx="34" cy="18" r="9"/><circle class="gf-hair" cx="66" cy="18" r="9"/><path class="gf-hair" d="M32 38 Q32 16 50 16 Q68 16 68 38 Q58 28 50 30 Q42 28 32 38 Z"/>',
-      '<path class="gf-hair" d="M32 36 Q32 16 50 16 Q68 16 68 36 Q60 26 50 28 Q40 26 32 36 Z"/>',
-      '<path class="gf-hair" d="M32 38 Q32 16 50 16 Q68 16 68 38 Q58 28 50 30 Q42 28 32 38 Z"/><path class="gf-hair" d="M66 26 Q84 30 78 54 Q74 40 66 36 Z"/>',
+    const back = [
+      'M24 48 Q21 18 50 18 Q79 18 76 48 L78 68 Q71 72 65 65 L35 65 Q29 72 22 68 Z',
+      'M26 46 Q26 20 50 20 Q74 20 74 46 L72 58 L28 58 Z',
+      'M27 44 Q27 20 50 20 Q73 20 73 44 L71 54 L29 54 Z',
+      'M27 44 Q27 20 50 20 Q73 20 73 44 L71 54 L29 54 Z',
+      'M23 48 Q21 17 50 17 Q79 17 77 48 L81 94 Q71 99 66 86 L34 86 Q29 99 19 94 Z',
     ][hairStyle];
-    const sx = side ? 80 : 20;
+    const extra = [
+      '',
+      '<circle class="gf-hair" cx="29" cy="22" r="10"/><circle class="gf-hair" cx="71" cy="22" r="10"/>',
+      '',
+      '<path class="gf-hair" d="M68 30 Q92 32 86 70 Q80 54 70 44 Z"/><circle class="gf-scrunchie" cx="71" cy="31" r="4"/>',
+      '',
+    ][hairStyle];
+    const locks = hairStyle === 0 || hairStyle === 4
+      ? '<path class="gf-hair" d="M27 40 Q23 56 28 66 Q31 55 32 45 Z"/><path class="gf-hair" d="M73 40 Q77 56 72 66 Q69 55 68 45 Z"/>' : '';
+    const sx = side ? 82 : 18;
+    const heart = (x, y, k) => `M${x} ${y + 8 * k} C${x - 12 * k} ${y - k}, ${x - 9 * k} ${y - 12 * k}, ${x} ${y - 6 * k} C${x + 9 * k} ${y - 12 * k}, ${x + 12 * k} ${y - k}, ${x} ${y + 8 * k} Z`;
+    // A grumpy eye at (x, 50.5): the lid slants down toward the nose.
+    const grumpEye = x => {
+      const inR = x < 50;   // left eye: inner corner on its right
+      const l = inR ? 47.4 : 49, r = inR ? 49 : 47.4;
+      return `<ellipse cx="${x}" cy="50.5" rx="5.4" ry="5.8" class="gf-white"/>
+        <ellipse cx="${x}" cy="51.5" rx="3.9" ry="4.4" class="gf-iris"/><ellipse cx="${x}" cy="52" rx="1.9" ry="2.3" class="gf-pupil"/>
+        <circle cx="${x + 1.5}" cy="50.2" r="1.2" class="gf-white"/>
+        <path d="M${x - 6} ${l} Q${x} ${inR ? 45 : 45} ${x + 6} ${r} L${x + 6} 42 L${x - 6} 42 Z" class="gf-lid"/>
+        <path d="M${x - 6} ${l} Q${x} 45 ${x + 6} ${r}" class="gf-line gf-thin"/>`;
+    };
+    const happyEye = x => `<ellipse cx="${x}" cy="50" rx="5.2" ry="6.2" class="gf-pupil"/>
+        <ellipse cx="${x}" cy="52.2" rx="4" ry="3.6" class="gf-iris-won"/>
+        <circle cx="${x - 1.6}" cy="47.6" r="2.1" class="gf-white"/><circle cx="${x + 1.9}" cy="53" r="1" class="gf-white"/>`;
     return `<svg viewBox="0 0 100 120" class="gf-svg">
-      <ellipse class="gf-haze" cx="50" cy="70" rx="46" ry="52"/>
-      <g class="gf-stick"><rect x="${sx - 2}" y="44" width="4" height="34" rx="2" class="gf-stick-handle"/>
-        <path class="gf-stick-top" d="M${sx} 46 c-7 -7 -14 -1 -8 -10 c3 -4 8 -2 8 1 c0 -3 5 -5 8 -1 c6 9 -1 3 -8 10 Z"/></g>
-      <path class="gf-body" d="M18 120 Q18 84 50 82 Q82 84 82 120 Z"/>
-      <path class="gf-arm" d="M${side ? 70 : 30} 92 L${sx} 76" />
-      <rect x="44" y="64" width="12" height="20" class="gf-skin"/>
-      <circle cx="50" cy="44" r="21" class="gf-skin"/>
-      ${hair}
-      <g class="gf-horns"><path d="M36 24 l-4 -14 l10 9 Z"/><path d="M64 24 l4 -14 l-10 9 Z"/></g>
-      <g class="gf-grump"><path d="M38 40 l8 3" class="gf-line"/><path d="M62 40 l-8 3" class="gf-line"/>
-        <circle cx="42" cy="47" r="3.2" class="gf-eye"/><circle cx="58" cy="47" r="3.2" class="gf-eye"/>
-        <path d="M44 57 Q50 53 56 57" class="gf-line"/></g>
-      <g class="gf-happy"><path d="M38 47 Q42 42 46 47" class="gf-line"/><path d="M54 47 Q58 42 62 47" class="gf-line"/>
-        <path d="M43 54 Q50 62 57 54" class="gf-line"/><ellipse cx="36" cy="53" rx="4" ry="2.5" class="gf-cheek"/><ellipse cx="64" cy="53" rx="4" ry="2.5" class="gf-cheek"/></g>
+      <g class="gf-stick"><circle cx="${sx}" cy="40" r="16" class="gf-halo"/>
+        <rect x="${sx - 2.2}" y="46" width="4.4" height="30" rx="2.2" class="gf-stick-handle"/>
+        <path class="gf-stick-top" d="${heart(sx, 40, 1)}"/>
+        <path class="gf-stick-shine" d="M${sx - 6} 37 Q${sx - 5} 32 ${sx - 1.5} 33.5"/></g>
+      <path class="gf-hair" d="${back}"/>${extra}
+      <path class="gf-body" d="M20 120 Q20 82 50 78 Q80 82 80 120 Z"/>
+      <path class="gf-collar" d="M41.5 79.5 L50 88.5 L58.5 79.5"/>
+      <path class="gf-badge" d="${heart(side ? 37 : 63, 98, 0.42)}"/>
+      <path class="gf-sleeve" d="M${side ? 71 : 29} 89 L${sx} 77"/><circle cx="${sx}" cy="75" r="5.2" class="gf-skin"/>
+      <rect x="45" y="66" width="10" height="15" rx="3" class="gf-skin"/>
+      <ellipse cx="50" cy="48" rx="23.5" ry="22.5" class="gf-skin"/>
+      <ellipse cx="50" cy="69" rx="9" ry="2.2" class="gf-chin"/>
+      <path class="gf-hair" d="M26.5 45 Q25 21 50 20.5 Q75 21 73.5 45 Q69 34 61 33 Q57 40 50 36.5 Q43 40 39 33 Q31 34 26.5 45 Z"/>${locks}
+      <path class="gf-shine" d="M34 29 Q41 23.5 51 24"/>
+      <g class="gf-horns"><path d="M37.5 25 Q29 16 32 5 Q38 14 44 21 Z"/><path d="M62.5 25 Q71 16 68 5 Q62 14 56 21 Z"/>
+        <path class="gf-horn-hi" d="M34.5 16 Q33.5 11 33.5 8.5"/><path class="gf-horn-hi" d="M65.5 16 Q66.5 11 66.5 8.5"/></g>
+      <g class="gf-grump">
+        <path d="M35.5 41.5 L45 44.5" class="gf-line"/><path d="M64.5 41.5 L55 44.5" class="gf-line"/>
+        ${grumpEye(40.5)}${grumpEye(59.5)}
+        <ellipse cx="34.5" cy="58" rx="4" ry="2.2" class="gf-cheek-gloom"/><ellipse cx="65.5" cy="58" rx="4" ry="2.2" class="gf-cheek-gloom"/>
+        <path d="M45.5 61 Q50 57.8 54.5 61" class="gf-line"/><path d="M51.6 60.1 l1.1 2.6 l1.2 -3.1 Z" class="gf-fang"/></g>
+      <g class="gf-happy">
+        ${happyEye(40.5)}${happyEye(59.5)}
+        <path d="M36 43.6 Q40 41.4 44.5 43.2" class="gf-line gf-thin"/><path d="M64 43.6 Q60 41.4 55.5 43.2" class="gf-line gf-thin"/>
+        <ellipse cx="34.5" cy="58" rx="4.4" ry="2.6" class="gf-cheek"/><ellipse cx="65.5" cy="58" rx="4.4" ry="2.6" class="gf-cheek"/>
+        <path d="M44.5 58.6 Q50 67.5 55.5 58.6 Z" class="gf-mouth"/><ellipse cx="50" cy="63.2" rx="2.6" ry="1.6" class="gf-tongue"/>
+        <path d="M${side ? 22 : 78} 14 l1.6 4.4 l4.4 1.6 l-4.4 1.6 l-1.6 4.4 l-1.6 -4.4 l-4.4 -1.6 l4.4 -1.6 Z" class="gf-sparkle"/></g>
     </svg>`;
   },
   // Warm a fan up (0..1); a little hop shows it.

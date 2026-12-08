@@ -56,8 +56,6 @@ const Show = {
     ui.appendChild(Show.catcher);
     Show.trackLayer = UI.el('div', 'target-layer');
     ui.appendChild(Show.trackLayer);
-    Show.cutEl = UI.el('div', 'cut-flash');
-    ui.appendChild(Show.cutEl);
     Show.comboEl = UI.el('div', 'combo-meter hidden', { 'data-say': 'Combo' },
       UI.el('div', 'cm-num', { text: '0' }), UI.el('div', 'cm-next'), UI.el('div', 'cm-bar', null, UI.el('div', 'cm-fill')));
     ui.appendChild(Show.comboEl);
@@ -143,11 +141,16 @@ const Show = {
     if (!e) return;
     const top = GAME_DATA.economy.ranks[0].min;
     const ratio = Show.ratio();
-    Show.meterFill.style.width = Math.min(100, ratio / top * 100) + '%';
-    Show.meterEl.classList.toggle('passed', Progress.rankFor(ratio).pass);
+    // Every write below is skipped when nothing changed: the HUD ran each frame and rewrote unchanged text and
+    // widths, relaying out the HUD every frame, which showed as UI flicker on phones.
+    const fill = Math.min(100, ratio / top * 100).toFixed(1) + '%';
+    if (Show.meterFill.style.width !== fill) Show.meterFill.style.width = fill;
+    const passed = Progress.rankFor(ratio).pass;
+    if (Show.meterEl.classList.contains('passed') !== passed) Show.meterEl.classList.toggle('passed', passed);
     const target = Show.scoreBase + e.score;
     Show.shownScore = Math.round(Show.shownScore + (target - Show.shownScore) * 0.25);
-    Show.scoreNum.textContent = Show.shownScore.toLocaleString('en');
+    const text = Show.shownScore.toLocaleString('en');
+    if (Show.scoreNum.textContent !== text) Show.scoreNum.textContent = text;
   },
 
   // Score against an all-Perfect run of the whole show (meterNotes: every song's notes in a multi-song show), so the meter
@@ -268,7 +271,7 @@ const Show = {
     const e = Show.engine;
     document.body.classList.add('killing');
     Show.letterbox.innerHTML = '';
-    Show.letterbox.appendChild(UI.el('div', 'kp-banner', { text: '★ STARLIGHT TRIO ★' }));
+    Show.letterbox.appendChild(UI.el('div', 'kp-banner', { text: '★ KPOP STARS ★' }));
     setTimeout(() => document.body.classList.remove('killing'), SHOW_KILLING_SEC * 1000);
     UI.say('Killing part!');
     Sfx.power(); Sfx.fanfare();
@@ -363,7 +366,7 @@ const Show = {
       const list = g.id === 'singer' && i % 2 ? GAME_DATA.anims.sing : GAME_DATA.anims.dance;
       Show.idols[g.id].setIdle(list[(i + k * 2) % list.length]);
     });
-    if (prev) { Show.cutEl.classList.remove('on'); void Show.cutEl.offsetWidth; Show.cutEl.classList.add('on'); }
+    // No white flash on the cut: on phones a full-screen flash every few seconds read as flicker.
   },
 
   // Dutch angle and mirrored reverse shots turn the scenery and the rig canvas together; the scenery also follows

@@ -26,7 +26,7 @@ const StagePage = {
     Show.attach(StagePage.engine);
     Show.setStyle(StagePage.style);
     Crowd.build(document.getElementById('front'), StagePage.gig.crowd);
-    StagePage.bar = UI.topBar({});
+    StagePage.bar = UI.topBar({ home: true });   // ⌂ leaves the show for the dorm at any time
     ui.appendChild(StagePage.bar.el);
     Show.drawPortraits();
     for (const idol of Object.values(Show.idols)) idol.setIdle(GAME_DATA.anims.pose[0]);

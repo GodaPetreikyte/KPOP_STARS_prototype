@@ -54,17 +54,37 @@ const DormTraining = {
     Sfx.whoosh();
     console.log(`[train] start ${girlId} (${g.miniGame}), level ${Progress.trainLevel(girlId)}`);
     game.start(idol, (stars, ratio) => DormTraining.finish(stars, ratio));
+    // ⌂ quits back to the hub with no stars; it lives in the game's layer, so finish() removes it too.
+    game.layer.appendChild(UI.tap(UI.el('button', 'round-btn btn-home mg-home', { 'data-say': 'Home', 'aria-label': 'Home', text: '⌂' }), DormTraining.quit));
+  },
+
+  // Leave a mini-game early: no stars, the girl goes back to her spot.
+  quit() {
+    const game = DormTraining.active, girlId = DormTraining.girl;
+    if (!game || game.over) return;
+    game.over = true;
+    Sfx.voice.stop();   // Sing Along's held note
+    game.layer.remove();
+    DormTraining.restoreHub(girlId);
+    DormLife.claim(girlId, Progress.girl(girlId).spot);
+    console.log(`[train] ${girlId} quit`);
+  },
+
+  // Undo start(): hub UI back, every girl visible, this girl at her spot.
+  restoreHub(girlId) {
+    const g = Progress.girl(girlId), idol = DormPage.idols[girlId];
+    DormTraining.active = null;
+    document.body.classList.remove('training');
+    for (const other of Object.values(DormPage.idols)) other.visible = true;
+    const spot = DormLife.spot(g.spot);
+    DormPlay.place(idol, spot.x * innerWidth, spot.y * innerHeight);
   },
 
   update(dt) { if (DormTraining.active) DormTraining.active.update(dt); },
 
   finish(stars, ratio) {
     const girlId = DormTraining.girl, g = Progress.girl(girlId), idol = DormPage.idols[girlId];
-    DormTraining.active = null;
-    document.body.classList.remove('training');
-    for (const other of Object.values(DormPage.idols)) other.visible = true;
-    const spot = DormLife.spot(g.spot);
-    DormPlay.place(idol, spot.x * innerWidth, spot.y * innerHeight);
+    DormTraining.restoreHub(girlId);
     const lv = Save.addTrainStars(girlId, stars);
     console.log(`[train] ${girlId} result ${ratio.toFixed(2)} -> +${stars} stars, level ${lv.before} -> ${lv.after}`);
     idol.oneShot(GAME_DATA.anims.cheer[Math.floor(Math.random() * GAME_DATA.anims.cheer.length)]);

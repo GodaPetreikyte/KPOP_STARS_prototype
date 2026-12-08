@@ -64,7 +64,11 @@ const Crowd = {
     scene.appendChild(mist);
   },
 
-  setHeal(k) { document.body.style.setProperty('--heal', Math.max(0, Math.min(1, k)).toFixed(3)); },
+  // Written only on change: --heal sits on <body>, so every write restyles the whole page (it was every frame).
+  setHeal(k) {
+    const v = Math.max(0, Math.min(1, k)).toFixed(3);
+    if (document.body.style.getPropertyValue('--heal') !== v) document.body.style.setProperty('--heal', v);
+  },
 
   // ratio: the fan meter (score against an all-Perfect run). Everyone is won at rank A.
   update(ratio) {
@@ -74,8 +78,10 @@ const Crowd = {
     while (Crowd.won < target) Crowd.winNext();
     const next = Crowd.members[Crowd.won];
     if (next) {
-      const part = ((n - Crowd.preWon) * Math.min(1, ratio / all)) % 1;
-      next.style.setProperty('--lit', part.toFixed(2));
+      // In steps of 0.25, written only on change: --lit drives a filter on the fan, and rewriting it every frame
+      // re-rasterised the crowd each frame, which flickered on phones.
+      const part = (Math.floor(((n - Crowd.preWon) * Math.min(1, ratio / all)) % 1 * 4) / 4).toFixed(2);
+      if (next.style.getPropertyValue('--lit') !== part) next.style.setProperty('--lit', part);
     }
     Crowd.setHeal(Crowd.won / Math.max(1, n));
   },

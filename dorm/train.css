@@ -7,6 +7,9 @@ body.training .stop-btn, body.training .parent-corner { display: none !important
 @keyframes propbob { 50% { filter: drop-shadow(0 0 14px #fff59d) drop-shadow(0 6px 4px rgba(60,20,120,.3)); } }
 
 .mg-layer { position: fixed; inset: 0; z-index: 12; }
+/* ⌂ quits a mini-game; the hub's Sparkle/fan pills hide so it takes their corner */
+body.training .topbar { display: none; }
+.mg-home { position: fixed; top: 12px; left: 14px; z-index: 13; }
 .timer-ring { position: fixed; top: 12px; right: 16px; width: 86px; height: 86px; display: grid; place-items: center; font-size: 34px; z-index: 13; }
 .timer-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .tr-bg { fill: rgba(60,20,120,.5); stroke: rgba(255,255,255,.3); stroke-width: 10; }

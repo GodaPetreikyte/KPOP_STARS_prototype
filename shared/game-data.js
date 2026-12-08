@@ -1,4 +1,4 @@
-// game-data.js — Starlight Trio content tables. One global: GAME_DATA.
+// game-data.js — KPOP STARS content tables. One global: GAME_DATA.
 // Board: https://claude.ai/artifact/98WbvDLnfUup78CBGjMfZu
 // Every name below is a placeholder. Every number is a tuning guess unless a comment says otherwise.
 // Classic script on purpose: file:// pages cannot fetch JSON, so the data ships as a script.
@@ -111,7 +111,7 @@ const GAME_DATA = {
   // Gloom fans: people the Gloom has turned grumpy (little horns, red eyes, dark lightsticks). A show wins them back.
   // Placeholder art: GloomFan in shared/ui.js draws them from these palettes.
   fanLooks: {
-    hair:  ['#3a2a4a', '#6b4a3a', '#e8c27a', '#c46a4a', '#2a2a3a', '#9a6ad0', '#f0a0c0'],
+    hair:  ['#3a2a4a', '#7a4a3a', '#f2d48a', '#ff9ad5', '#b98fff', '#8fd0ff', '#2a2a3a', '#ffb37a'],   // pastel dyes beside natural shades (placeholder, not from the source)
     shirt: ['#ff8fc7', '#8fb8ff', '#b98fff', '#fff59d', '#9fe3c8', '#ffb36b'],
     skin:  ['#ffe0cc', '#f5c9a8', '#d9a07a', '#a8704a'],
   },

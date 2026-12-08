@@ -111,30 +111,58 @@ button { font-family: inherit; color: inherit; border: 0; cursor: pointer; }
   to { clip-path: polygon(50% 50%, 50% 0, 100% 0, 100% 100%, 0 100%, 0 0, 50% 0); } }
 
 /* Gloom fans (GloomFan in ui.js): grey and grumpy with a purple haze; --lit warms them; .won = won back */
+/* Phones flickered with blur and drop-shadow filters on every animated fan: the haze is a CSS gradient behind the
+   figure, the red eyes glow with a stroke, and the grey filter has no transition and changes only in steps. */
 .gfan { position: relative; animation: bob 2.2s ease-in-out infinite; --lit: 0; flex: none;
-  filter: grayscale(calc(.75 - var(--lit) * .5)) brightness(calc(.72 + var(--lit) * .2)); transition: filter .4s; }
+  filter: grayscale(calc(.55 - var(--lit) * .4)) brightness(calc(.82 + var(--lit) * .12)); }
+.gfan { isolation: isolate; }
+.gfan::before { content: ''; position: absolute; inset: -6% -8%; border-radius: 50%; pointer-events: none; z-index: -1;
+  background: radial-gradient(ellipse 50% 55% at 50% 62%, rgba(106,42,154,.75), rgba(106,42,154,.3) 60%, rgba(106,42,154,0));
+  opacity: calc(.6 - var(--lit) * .55); }
+.gfan.won::before { opacity: 0; }
 .gfan.hop { animation: hop .4s, bob 2.2s ease-in-out .4s infinite; }
 @keyframes bob { 50% { transform: translateY(-5px); } }
 @keyframes hop { 40% { transform: translateY(-18px) scale(1.06); } }
 .gf-svg { width: 100%; height: 100%; overflow: visible; }
-.gf-haze { fill: #6a2a9a; opacity: calc(.45 - var(--lit) * .4); filter: blur(8px); }
-.gf-hair { fill: var(--hair); }
+.gf-haze { display: none; }
+/* Chibi fans in the girls' glossy pastel style: a soft dark rim on each shape stands in for shading */
+.gf-hair { fill: var(--hair); stroke: rgba(40,10,60,.28); stroke-width: 1.2; stroke-linejoin: round; }
 .gf-skin { fill: var(--skin); }
-.gf-body { fill: var(--shirt); }
-.gf-arm { stroke: var(--skin); stroke-width: 7; stroke-linecap: round; }
-.gf-horns path { fill: #4a1a5a; stroke: #2a0a3a; stroke-width: 1.5; transform-origin: 50px 20px; transition: transform .35s, opacity .35s; }
-.gf-line { fill: none; stroke: #3a2440; stroke-width: 3; stroke-linecap: round; }
-.gf-eye { fill: #ff3355; filter: drop-shadow(0 0 3px #ff2244); }
-.gf-cheek { fill: #ff9ec7; }
+.gf-body { fill: var(--shirt); stroke: rgba(40,10,60,.25); stroke-width: 1.2; }
+.gf-sleeve { fill: none; stroke: var(--shirt); stroke-width: 10; stroke-linecap: round; }
+.gf-collar { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.gf-badge { fill: #fff; opacity: .85; }
+.gf-scrunchie { fill: var(--shirt); stroke: #fff; stroke-width: 1.4; }
+.gf-chin { fill: rgba(80,30,80,.14); }
+.gf-shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: .55; }
+.gf-horns path { fill: #6a2fa8; stroke: #34105a; stroke-width: 1.4; stroke-linejoin: round; transform-origin: 50px 20px; transition: transform .35s, opacity .35s; }
+.gf-horns .gf-horn-hi { fill: none; stroke: #c9a0ff; stroke-width: 1.6; stroke-linecap: round; }
+.gf-line { fill: none; stroke: #3a2440; stroke-width: 2.4; stroke-linecap: round; }
+.gf-thin { stroke-width: 1.6; }
+.gf-white { fill: #fff; }
+.gf-iris { fill: #a24dff; }
+.gf-pupil { fill: #2e1145; }
+.gf-lid { fill: var(--skin); }
+.gf-fang { fill: #fff; stroke: #3a2440; stroke-width: .6; stroke-linejoin: round; }
+.gf-cheek-gloom { fill: #b89ad8; opacity: .55; }
+.gf-cheek { fill: #ff8fc7; opacity: .85; }
+.gf-iris-won { fill: var(--stick); }
+.gf-mouth { fill: #c2286e; stroke: #3a2440; stroke-width: 1.4; stroke-linejoin: round; }
+.gf-tongue { fill: #ff9ab8; }
+.gf-sparkle { fill: #fff59d; stroke: #fff; stroke-width: .8; }
 .gf-happy { display: none; }
-.gf-stick-handle { fill: #3a2a4a; }
-.gf-stick-top { fill: #4a3a5a; stroke: #2a1a3a; stroke-width: 1.5; }
+.gf-halo { fill: var(--stick); opacity: 0; transition: opacity .35s; }
+.gf-stick-handle { fill: #4a3a66; }
+.gf-stick-top { fill: #6a5a80; stroke: #2e1f45; stroke-width: 1.5; }
+.gf-stick-shine { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .25; }
 .gfan.won { filter: none; animation: cheer .55s ease-in-out infinite alternate; }
 .gfan.won .gf-horns path { transform: translateY(-30px) scale(.2); opacity: 0; }
 .gfan.won .gf-grump { display: none; }
 .gfan.won .gf-happy { display: inline; }
-.gfan.won .gf-stick-top { fill: var(--stick); stroke: #fff; filter: drop-shadow(0 0 6px var(--stick)) drop-shadow(0 0 12px var(--stick)); }
-.gfan.won .gf-haze { opacity: 0; }
+.gfan.won .gf-halo { opacity: .4; }
+.gfan.won .gf-stick-handle { fill: #fff; }
+.gfan.won .gf-stick-top { fill: var(--stick); stroke: #fff; stroke-width: 2.5; }
+.gfan.won .gf-stick-shine { opacity: .85; }
 @keyframes cheer { to { transform: translateY(-10px) rotate(3deg); } }
 
 .fatal { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); background: #fff; color: #a00; padding: 20px 28px;

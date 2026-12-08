@@ -1,4 +1,4 @@
-# Starlight Trio — system design
+# KPOP STARS — system design
 
 A k-pop idol game for children about 6–9. The Gloom has drained music and colour from the cities, and the people have turned into grumpy Gloom fans. The trio wins them back one comeback at a time.
 

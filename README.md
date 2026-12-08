@@ -1,4 +1,4 @@
-# Starlight Trio (HTML prototype)
+# KPOP STARS (HTML prototype)
 
 A k-pop idol game for children around 7. The Gloom has drained the music and colour from the cities, and the people have turned into grumpy Gloom fans. The trio wins them back one show at a time.
 

@@ -1,4 +1,4 @@
-# Starlight Trio — HTML prototype spec
+# KPOP STARS — HTML prototype spec
 
 Working title. Game loop board: https://claude.ai/artifact/98WbvDLnfUup78CBGjMfZu
 
@@ -185,7 +185,7 @@ Each page logs one ready line when it has built, e.g. `[stage] ready: gig harbor
 
 ## 12. Open questions
 
-- Working title for the game and the trio? (guess: Starlight Trio, placeholder)
+- Working title for the game and the trio? (decided 2026-12-08: KPOP STARS)
 - How many gigs per city? (now 3)
 - Pass rank and Style ★ thresholds after playtests?
 - Full Tour price? (guess: set after testing with parents)
