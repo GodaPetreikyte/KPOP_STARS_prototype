@@ -1,0 +1,198 @@
+// main.js — boot, URL switches, the frame loop, autoplay strokes and the window.__game test hook.
+//
+// URL switches (read once at boot):
+// Where it opens: the hub (on a fresh save its Training button calls).
+//
+//   ?reset            a fresh save
+//   ?concert=<city>   which city's concert (default: the one after the last played); with nothing
+//                     learned it falls back to the first lesson's moves (IS_START_MOVES)
+//   ?training         Training's lesson picker
+//   ?map              the world map
+//   ?wardrobe         the wardrobe (dressing up at home)
+//   ?comeback[=<city>] the comeback dress-up before a city's concert (default: the next city)
+//   ?lesson=<id>      straight into a Training lesson (an IS_LESSONS id; opens it even if locked)
+//   ?learned=all      every move learned (swirls included)
+//   ?autoplay[=miss]  swipes every prompt itself (miss: the share of prompts it leaves, e.g. 0.3)
+//   ?speed=N          the song and every timer N times faster (tests)
+//   ?coins=N ?level=N set coins / player level
+//   ?timer            drive the frame loop from a timer (headless tests: animation frames stall there)
+//   ?onehand          the one-hand debug mode, for this visit (see below)
+//
+// One-hand debug mode (testing with a mouse): one swipe on either side completes a two-handed move.
+// Turn it on or off in the debug panel (debug.js: the DEBUG button bottom-right, or the ` key), or
+// from the browser console with __game.oneHand(true / false); it is remembered on this browser
+// (IS_ONE_HAND_KEY) and a badge shows while it is on.
+
+const IS_Q = new URLSearchParams(location.search);
+const IS_AUTO = IS_Q.has('autoplay');
+const IS_AUTO_MISS = IS_AUTO ? Math.min(1, parseFloat(IS_Q.get('autoplay')) || 0) : 0;
+const IS_RATE = Math.max(0.25, parseFloat(IS_Q.get('speed')) || 1);
+const IS_TIMER = IS_Q.has('timer');
+const IS_ONE_HAND_KEY = 'kpopIdolStage.debug.oneHand';
+
+const IsMain = {
+  last: 0, frames: 0, errors: [], fakeId: 100,
+  oneHand: false,   // the debug mode above
+
+  async boot() {
+    window.addEventListener('error', (e) => this.errors.push(String(e.message)));
+    window.addEventListener('unhandledrejection', (e) => this.errors.push(String(e.reason)));
+    IsSave.load(IS_Q.has('reset'));
+    const lv = parseInt(IS_Q.get('level'), 10);
+    const coins = IS_Q.has('coins') ? parseInt(IS_Q.get('coins'), 10) : null;
+    if (lv || coins != null) IsSave.setTest(lv || 0, coins);
+    if (IS_Q.get('learned') === 'all') IsSave.setLearned(Object.keys(IS_MOVES));
+    TlAudio.rate = IS_RATE;
+    let saved = false;
+    try { saved = localStorage.getItem(IS_ONE_HAND_KEY) === '1'; } catch (e) { /* private mode */ }
+    this.setOneHand(IS_Q.has('onehand') || saved, false);
+    TlUI.measure();
+    TlFx.init();
+    TlShowFx.init($('showBack'), $('showFront'), $('showEdge'));
+    IsSwipe.init();
+    IsTrain.init();
+    IsMap.init();
+    IsHub.init();
+    IsCloseup.init();
+    IsWardrobe.init();
+    IsDebug.init();
+    window.addEventListener('pointerdown', () => TlAudio.unlock(), true);
+    window.addEventListener('resize', () => this.resize());
+    await TlIdols.init($('idolLayer'));
+    await IsCloset.applyAll();
+    await IsCloset.makeIcons();
+    document.body.classList.add('loaded');
+    this.next();
+    const lesson = IS_LESSONS.find((l) => l.id === IS_Q.get('lesson'));
+    if (lesson) {
+      IsTrain.allOpen = true;
+      IsTrain.start(lesson);
+    } else if (IS_Q.has('concert')) {
+      IsConcert.enter(IS_Q.get('concert') || this.nextCity());
+    } else if (IS_Q.has('training')) {
+      IsTrain.enterPicker();
+    } else if (IS_Q.has('map')) {
+      IsMap.enter();
+    } else if (IS_Q.has('comeback')) {
+      IsWardrobe.comebackFor(IS_Q.get('comeback') || this.nextCity());
+    } else if (IS_Q.has('wardrobe')) {
+      IsWardrobe.enter();
+    } else {
+      IsHub.enter();
+    }
+  },
+
+  // The first city not played yet, else the one after the last played.
+  nextCity() {
+    const fresh = IS_CITIES.find((c) => !IsSave.d.cities[c.id]);
+    if (fresh) return fresh.id;
+    const i = IS_CITIES.findIndex((c) => c.id === IsSave.d.atCity);
+    return IS_CITIES[(i + 1) % IS_CITIES.length].id;
+  },
+
+  resize() {
+    TlUI.measure();
+    TlFx.resize();
+    IsSwipe.resize();
+    IsStage.reframe();
+    TlIdols.checkCanvas();
+    if (document.body.dataset.phase === 'map') { IsMap.resize(); IsMap.layout(); }
+    if (document.body.dataset.phase === 'hub') IsHub.layout();
+  },
+
+  loop(t) {
+    const dt = Math.min(0.05, this.last ? (t - this.last) / 1000 : 0.016);
+    this.last = t;
+    this.frames++;
+    try {
+      IsConcert.update(dt);
+      IsMap.update(dt);
+      IsHub.update(dt);
+      IsWardrobe.update(dt);
+      IsTrain.update(dt);
+      TlFx.tick(dt);
+    } catch (e) {
+      this.errors.push(String(e && e.stack || e));
+      console.error(e);
+    }
+    this.next();
+  },
+  // The one-hand debug mode on or off (remember: keep it for later visits).
+  setOneHand(on, remember) {
+    this.oneHand = !!on;
+    if (remember) {
+      try { localStorage.setItem(IS_ONE_HAND_KEY, this.oneHand ? '1' : '0'); } catch (e) { /* private mode */ }
+    }
+    let badge = $('debugBadge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'debugBadge';
+      badge.textContent = 'DEBUG · one hand';
+      $('stage').appendChild(badge);
+    }
+    badge.hidden = !this.oneHand;
+    return this.oneHand;
+  },
+
+  // ?timer (headless tests, where animation frames stall under virtual time): a 60 Hz timer instead.
+  next() {
+    if (IS_TIMER) setTimeout(() => this.loop(performance.now()), 16);
+    else requestAnimationFrame((tt) => this.loop(tt));
+  },
+
+  // A stroke through the real input path: pointer events on whatever is under each point (as a finger),
+  // pts in stage shares. steps: points between each pair.
+  fakeStroke(pts, steps = 6) {
+    const st = $('stage').getBoundingClientRect();
+    const id = this.fakeId++;
+    const at = ([fx, fy]) => [st.left + fx * st.width, st.top + fy * st.height];
+    const send = (type, [x, y]) => {
+      const el = type === 'pointerdown' ? document.elementFromPoint(x, y) : $('touch');
+      if (type === 'pointerdown' && el !== $('touch')) this.errors.push(`autoplay: covered at ${Math.round(x)},${Math.round(y)} by ${el?.id || el?.className}`);
+      el?.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: id, pointerType: 'touch' }));
+    };
+    const path = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      for (let k = 0; k < steps; k++) {
+        const f = k / steps;
+        path.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]);
+      }
+    }
+    path.push(pts[pts.length - 1]);
+    send('pointerdown', at(path[0]));
+    for (const p of path.slice(1)) send('pointermove', at(p));
+    send('pointerup', at(path[path.length - 1]));
+  },
+};
+
+window.__game = {
+  state: () => {
+    const ph = document.body.dataset.phase;
+    if (ph === 'hub') return IsHub.state();
+    if (ph === 'wardrobe') return IsWardrobe.state();
+    return ph === 'map' ? IsMap.state() : ['picker', 'lesson'].includes(ph) ? IsTrain.state() : IsConcert.state();
+  },
+  hub: () => IsHub.enter(),
+  closeup: (i) => IsCloseup.open(i),
+  map: (select) => IsMap.enter({ select }),
+  fly: (city) => IsMap.fly(IS_CITIES.find((c) => c.id === city)),
+  errors: IsMain.errors,
+  stroke: (pts, steps) => IsMain.fakeStroke(pts, steps),
+  enter: (city) => IsConcert.enter(city),
+  training: () => IsTrain.enterPicker(),
+  // a tap on the element `sel` (a CSS selector) as a finger would: on whatever is on top at its middle
+  tap: (sel) => {
+    const t = document.querySelector(sel);
+    const r = t?.getBoundingClientRect();
+    if (!r) return 'missing';
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const el = document.elementFromPoint(x, y);
+    if (!el || !(el === t || t.contains(el))) return `covered by ${el?.id || el?.className}`;
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));   // el may be an svg part
+    return 'ok';
+  },
+  oneHand: (on = true) => IsMain.setOneHand(on, true),
+};
+
+IsMain.boot();

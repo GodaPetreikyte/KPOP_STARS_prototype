@@ -1,0 +1,524 @@
+// concert.js — one city's concert, start to end. The controller-owned state machine (IsConcert.phase):
+//
+//   intro   the stage is dark, only the LED screen glows; the crowd murmurs; the idols walk in from the
+//           wings as silhouettes (tinted black against the screen) and settle into their start poses.
+//           "Get into position!"
+//   ready   "Tap to turn on the lights!" (the hint hand taps); a press anywhere ->
+//   lights  a flash, the room and the idols lit, the stage lights sweep, the crowd cheers; the song
+//           starts a moment later ->
+//   play    the song: every phrase the idols dance one move and the camera cuts; prompts come in on
+//           the beat (chart.js) and the player swipes them (swipe.js).
+//           basic: two hands at once, one swipe on each half of the screen (↑↑, ↓↓ or ←→). A hand counts
+//             when its stroke, started on its half inside the window, goes the arrow's way (within
+//             IS_SWIPE.dirDeg; straightness and position never matter); a wrong-way stroke does not
+//             count and the hand may try again. Both hands -> a hit. One hand -> 'half': a missed move
+//             for the stars, but the combo stays. No hand -> a miss, which resets the combo.
+//             IsMain.oneHand (a debug switch for testing with a mouse): one hand is a hit.
+//           swirl: one hand in the middle; any long enough stroke there is a hit, its shape only
+//             chooses the praise word.
+//           Each hit wins listeners (crowd.js). Combo tiers dress the stage (IS_COMBO_TIERS).
+//   finale  the song ends, the idols hold their ending pose: "Swipe up!" ->
+//   outro   confetti from both cannons, the whole crowd won, a cheer; then
+//   results the popup: stars from misses only, fans, XP, coins; play again, home (the hub), or the world map (the next city picked).
+//
+// The beat comes from the song as heard (TlAudio.songTime); where audio cannot run (a muted headless
+// test) a clock of its own keeps the same pace.
+
+const IsConcert = {
+  phase: 'off', t: 0, city: null, chart: null, spb: 0.5,
+  combo: 0, best: 0, hits: 0, misses: 0, tier: 0, quality: { perfect: 0, great: 0, nice: 0 },
+  phraseIdx: -1, clock: 0, songStarted: false, vibeMult: 1, fanShare: 0, outcome: null, posed: false,
+  cheer: null,         // the final cheer while it runs: per girl { e (track entry), at, from, to }
+  walk: [],
+  cutAt: 0,            // the beat of the director's next take
+  centerTurn: 0,       // whose center moment is next
+  killingUntil: -1,    // the beat the killing part's letterbox lifts
+  callTimer: 0,
+
+  enter(cityId) {
+    const city = IS_CITIES.find((c) => c.id === cityId) || IS_CITIES[0];
+    IsTrain.stop();
+    IsMap.leave();
+    IsHub.leave();
+    IsWardrobe.leave();
+    TlUI.closePopup();
+    IsLife.clearMoods();
+    this.city = city;
+    this.chart = IsChart.build(city, IsSave.d.learned);
+    this.spb = 60 / this.chart.bpm;
+    Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
+    this.cutAt = this.chart.phrases[0]?.beat ?? 0;
+    document.body.classList.remove('killing');
+    IsStage.reset();
+    IsStage.reframe();
+    this.quality = { perfect: 0, great: 0, nice: 0 };
+    // the comeback dress-up's bonus: how well the group fits the city's theme (IsCloset.fit)
+    const style = IsCloset.fit(city.id);
+    this.styleFit = style.fit;
+    this.vibeMult = 1 + style.fit * IS_STYLE.fanBonus;
+    this.vibeFull = style.fit >= 1 - 1e-6;
+
+    document.body.dataset.phase = 'concert';
+    document.body.classList.add('dark');
+    this.setTier(0);
+    $('bg').src = 'tour-loop/assets/bg/stage.webp';
+    $('bg').style.objectPosition = '';   // Training's studio sets its own
+    $('bgScreen').src = 'tour-loop/assets/bg/stage.webp';
+    $('cityName').textContent = city.name;
+    $('fanNum').textContent = '0';
+    $('progress').style.width = '0%';
+    $('combo').classList.remove('on');
+    IsCrowd.build();
+    IsCrowd.light(0.12);
+    IsCrowd.setBeat(this.spb);
+    IsSwipe.clear();
+    TlShowFx.clear();
+    TlFx.clear();
+    TlAudio.stop(0.3);
+    TlAudio.murmur(true);
+    // the walk-in: Luna and Mina from the left wing, Sora from the right
+    const spots = IsStage.formation();
+    const from = [-260, -480, 1860];
+    this.walk = spots.map((to, i) => ({ from: { x: from[i], y: to.y }, to, delay: IS_INTRO.walkDelay + [0.35, 0, 0.2][i], arrived: false }));
+    IsStage.pos = this.walk.map((w) => ({ ...w.from }));
+    TlIdols.setRendering(true);
+    TL_IDOLS.forEach((def, i) => {
+      IsCloset.apply(i);
+      TlIdols.play(i, IS_POSES.walk, true);
+      TlIdols.tint(i, 0.04);
+    });
+    IsStage.cut('wide');
+    this.call(IS_LINES.intro[1], IS_LINES.intro[0]);
+    $('cityLive').textContent = `${city.name} · LIVE`;
+    this.phase = 'intro';
+  },
+
+  // Off to Training (its picker or a lesson): the song, the murmur and the stage's dress stop.
+  leave() {
+    if (this.phase === 'off') return;
+    this.phase = 'off';
+    this.cheer = null;
+    this.call(null, null);
+    this.setTier(0);
+    document.body.classList.remove('dark', 'killing');
+    for (const id of ['swipeUp', 'tapHint', 'combo', 'nameTag']) $(id).classList.remove('on');
+    TlAudio.stop(0.3);
+    TlAudio.murmur(false);
+    IsSwipe.clear();
+    TlShowFx.clear();
+    TlFx.clear();
+  },
+
+  // The big centred call: a small line under a big one (null fades it out); hold: seconds before it
+  // fades by itself (song beats are not needed: a call is read, not danced); high: near the top (over
+  // the girls' raised arms).
+  call(small, big, hold, high = false) {
+    const el = $('call');
+    clearTimeout(this.callTimer);
+    if (big != null) el.classList.toggle('high', high);
+    if (big == null) {
+      if (el.classList.contains('on')) { el.classList.remove('on'); tlReplay(el, 'off'); }
+      return;
+    }
+    el.classList.remove('off');
+    el.querySelector('small').textContent = small || '';
+    el.querySelector('b').textContent = big;
+    tlReplay(el, 'on');
+    if (hold) this.callTimer = setTimeout(() => this.call(null, null), (hold * 1000) / IS_RATE);
+  },
+
+  // ---- the clock
+  // The song's beat now (fractional; negative before it starts).
+  beat() {
+    const st = TlAudio.ctx && TlAudio.ctx.state === 'running' ? TlAudio.songTime : null;
+    if (st != null && this.songStarted) return st / this.spb;
+    return this.clock / this.spb;
+  },
+
+  update(dt) {
+    if (this.phase === 'off') return;
+    const sdt = dt * IS_RATE;
+    this.t += sdt;
+    let beat = 0;
+    if (this.phase === 'intro') this.intro(sdt);
+    else if (this.phase === 'ready') {
+      if (IS_AUTO && this.t > 0.8) this.lightsOn();
+    } else if (this.phase === 'lights') {
+      if (this.t > 0.8 && !this.songStarting) this.startSong();
+      if (this.songStarted) this.clock += sdt;
+      beat = this.beat();
+      if (this.songStarted && beat >= 0) this.phase = 'play';
+    } else if (this.phase === 'play') {
+      this.clock += sdt;
+      beat = this.beat();
+      this.play(beat);
+    } else if (this.phase === 'finale') {
+      if (IS_AUTO && this.t > 1) IsMain.fakeStroke([[0.5, 0.75], [0.5, 0.35]], 1);
+    } else if (this.phase === 'outro' || this.phase === 'results') {
+      if (this.cheer) this.cheerUpdate();
+      if (this.phase === 'outro' && this.t > IS_CHEER.outroSec) this.results();
+    }
+    if (this.phase !== 'play' && this.phase !== 'lights') beat = this.t / this.spb;
+    IsStage.place(dt, beat);
+    const show = this.phase === 'play' ? this.chart.prompts.filter((p) => p.state === 'wait' && beat >= p.beat - IS_PROMPT.show) : [];
+    IsSwipe.draw(dt, show, beat);
+  },
+
+  intro(dt) {
+    let all = true;
+    this.walk.forEach((w, i) => {
+      const k = Math.max(0, Math.min(1, (this.t - w.delay) / IS_INTRO.walkSec));
+      const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;   // in-out
+      const hop = k > 0 && k < 1 ? Math.abs(Math.sin(k * Math.PI * 7)) * IS_INTRO.bob * 900 : 0;
+      IsStage.pos[i] = { x: w.from.x + (w.to.x - w.from.x) * e, y: w.to.y - hop * 0.15 };
+      if (k >= 1 && !w.arrived) {
+        w.arrived = true;
+        TlIdols.play(i, IS_POSES.start[i], true);
+      }
+      if (!w.arrived) all = false;
+    });
+    if (all && this.t > this.walk.reduce((m, w) => Math.max(m, w.delay), 0) + IS_INTRO.walkSec + 0.5) {
+      this.phase = 'ready';
+      this.t = 0;
+      this.call(IS_LINES.ready[1], IS_LINES.ready[0]);
+      $('tapHint').classList.add('on');
+      TlHand.tap(TlUI.W / 2, TlUI.H * 0.62);
+    }
+  },
+
+  lightsOn() {
+    this.phase = 'lights';
+    this.t = 0;
+    TlHand.hide();
+    $('tapHint').classList.remove('on');
+    this.call(IS_LINES.hello(this.city.name)[1], IS_LINES.hello(this.city.name)[0], 2.4);
+    tlReplay($('lightsFlash'), 'on');
+    document.body.classList.remove('dark');
+    TL_IDOLS.forEach((_, i) => TlIdols.tint(i, 1));
+    IsCrowd.light(1);
+    TlShowFx.fire('lights');
+    TlAudio.murmur(false);
+    TlAudio.sfxLightsOn();
+    TlAudio.sfxCheer();
+    IsStage.cut('push', false, 1, Math.max(4, this.cutAt + 1));
+  },
+
+  // The song is decoded on first use: the beat starts counting once it is scheduled (no jump back).
+  startSong() {
+    this.songStarting = true;
+    TlAudio.play(TL_SONGS[this.city.song].key, { loop: false, restart: true }).then(() => {
+      if (this.phase !== 'lights') return;
+      this.songStarted = true;
+      this.clock = -0.05;
+    });
+  },
+
+  // ---- the song
+  play(beat) {
+    const C = this.chart;
+    // a new phrase: the idols' move and a camera cut
+    const next = C.phrases[this.phraseIdx + 1];
+    if (next && beat >= next.beat) {
+      this.phraseIdx++;
+      this.danceMove(next.clip);
+      if (this.tier >= 3) TlShowFx.fire(['lasers', 'flames', 'lights'][this.phraseIdx % 3]);
+    }
+    // the director: a take per phrase, one per bar in fever (until the ending pose takes over)
+    const fever = this.tier >= 3;
+    IsStage.pulse = fever;
+    if (!this.posed && beat >= this.cutAt) {
+      const len = fever ? IS_DIRECTOR.feverBeats : IS_DIRECTOR.beats;
+      const swirl = C.prompts.some((p) => p.kind === 'swirl' && p.beat - IS_PROMPT.show < this.cutAt + len && this.closeBeat(p) > this.cutAt);
+      IsStage.direct(this.cutAt, len, swirl, fever);
+      this.cutAt += len;
+    }
+    if (this.killingUntil > 0 && beat >= this.killingUntil) {
+      this.killingUntil = -1;
+      document.body.classList.remove('killing');
+    }
+    // prompts left unanswered past their window are missed
+    for (const p of C.prompts) {
+      if (p.state === 'wait' && beat > this.closeBeat(p)) this.miss(p);
+    }
+    // autoplay: answer each prompt near its beat (?autoplay=miss leaves some)
+    if (IS_AUTO) {
+      for (const p of C.prompts) {
+        if (p.state !== 'wait' || p.auto || beat < p.beat - 0.15) continue;
+        p.auto = true;
+        if (Math.random() < IS_AUTO_MISS) continue;
+        const parts = IsSwipe.parts(p);
+        for (const gd of IsMain.oneHand ? parts.slice(0, 1) : parts) {
+          IsMain.fakeStroke(gd.pts.map(([x, y]) => [x / TlUI.W, y / TlUI.H]), p.kind === 'swirl' ? 24 : 6);
+        }
+      }
+    }
+    // the ending pose, then the finale when the song is over
+    if (!this.posed && beat >= C.beats - 3) {
+      this.posed = true;
+      TL_IDOLS.forEach((_, i) => TlIdols.play(i, IS_POSES.end[i], false));
+      IsStage.cut('wide', true, 1, 6);
+      IsStage.pulse = false;
+      document.body.classList.remove('killing');
+    }
+    $('progress').style.width = `${Math.min(100, (beat / C.beats) * 100).toFixed(1)}%`;
+    if (beat >= C.beats) this.finale();
+  },
+
+  // All three dance a move from its start, its bounces locked to the song's beats (a loop dance is
+  // IS_CLIP_BEATS beats; a phrase shows its first IS_CHART.phrase of them).
+  danceMove(clip) {
+    TL_IDOLS.forEach((_, i) => {
+      const st = TlIdols.state(i);
+      if (!st) return;
+      const dur = st.data.skeletonData.findAnimation(clip)?.duration || 4;
+      TlIdols.play(i, clip, true, (dur / (IS_CLIP_BEATS * this.spb)) * IS_RATE);
+    });
+  },
+
+  closeBeat(p) { return p.beat + (p.kind === 'swirl' ? p.span : 0) + IS_PROMPT.close; },
+  // Prompts a stroke starting now may answer, earliest first.
+  open(beat) {
+    return this.chart.prompts.filter((p) => p.state === 'wait' && (p.kind === 'basic' || !p.claimed) && beat >= p.beat - IS_PROMPT.open && beat <= this.closeBeat(p));
+  },
+
+  // ---- strokes (swipe.js): kind 'start' | 'move' | 'end'
+  stroke(kind, s) {
+    if (this.phase === 'ready' && kind === 'start') { this.lightsOn(); return; }
+    if (this.phase === 'finale') {
+      if (kind === 'start') return;
+      const a = s.pts[0];
+      const b = s.pts[s.pts.length - 1];
+      const dy = b[1] - a[1];
+      if (dy < -TlUI.H * 0.1 && Math.abs(b[0] - a[0]) < -dy) this.celebrate();
+      return;
+    }
+    if (this.phase !== 'play') return;
+    // the rules are IsSwipe.judge's (shared with Training); any long enough swirl counts here
+    IsSwipe.judge(kind, s, kind === 'start' ? this.open(this.beat()) : [], {
+      hand: (p, half, q) => this.hand(p, half, q),
+      wrong: () => TlAudio.sfxBack(),
+      swirl: (p, q) => this.hit(p, q),
+    });
+  },
+
+  // One hand of a basic prompt swiped the right way: its arrow blinks out; both hands (or one, in the
+  // one-hand debug mode) make the hit. The praise is the rougher hand's.
+  hand(p, half, quality) {
+    p.done[half] = quality;
+    IsSwipe.answered(p, half, true);   // this hand's arrow is gone at once
+    const gd = IsSwipe.guide(p, half);
+    TlFx.burst(gd.end[0], gd.end[1], '#ffe066', 8);
+    const n = (p.done.L ? 1 : 0) + (p.done.R ? 1 : 0);
+    if (n < (IsMain.oneHand ? 1 : 2)) { TlAudio.sfxTap(); return; }
+    const order = ['nice', 'great', 'perfect'];
+    const q = [p.done.L, p.done.R].filter(Boolean).reduce((a, b) => (order.indexOf(a) <= order.indexOf(b) ? a : b));
+    this.hit(p, q);
+  },
+
+  hit(p, quality) {
+    p.state = 'hit';
+    this.hits++;
+    this.combo++;
+    this.best = Math.max(this.best, this.combo);
+    this.quality[quality]++;
+    if (p.kind === 'swirl') IsSwipe.answered(p, 'C', true);
+    const col = quality === 'perfect' ? '#ffe066' : quality === 'great' ? '#8ff7ff' : '#ffb3e6';
+    const parts = IsSwipe.parts(p).filter((gd) => p.kind === 'swirl' || p.done[gd.side]);
+    parts.forEach((gd) => {
+      const [x, y] = gd.end;
+      TlUI.pop(IS_WORDS[quality], x, Math.min(y, gd.start[1]) - TlUI.H * 0.06, col);
+      TlFx.burst(x, y, quality === 'perfect' ? '#ffe066' : '#ff9ad5', quality === 'perfect' ? 18 : 10);
+    });
+    // a sparkle at the idols: Luna and Sora for a two-handed move, Mina for a swirl
+    for (const i of p.kind === 'swirl' ? [1] : [0, 2]) {
+      const d = TlIdols.list[i];
+      if (d?.shown) TlFx.burst(d.x, d.y - d.h * 0.05, TL_IDOLS[d.i].color, 8);
+    }
+    TlAudio.sfxSwipe(this.combo, quality);
+    if (this.tier >= 2) {
+      TlAudio.sfxSparkle();
+      if (this.combo % 4 === 0) { TlShowFx.fire('confetti'); TlAudio.sfxConfetti(); }
+    }
+    IsStage.punch = Math.max(IsStage.punch, IS_DIRECTOR.punch.hit);
+    this.setTier(IS_COMBO_TIERS.filter((t) => this.combo >= t.at).length);
+    const D = IS_DIRECTOR;
+    // a center moment on its combos, unless the killing part is on (it may have started on this hit)
+    if (this.combo >= D.centerAt && (this.combo - D.centerAt) % D.centerEvery === 0 && this.killingUntil < 0) this.centerMoment();
+    this.showCombo();
+    this.winFans();
+  },
+
+  // A center moment (the Initial idea's): one girl takes the camera, her name, hearts at her face.
+  // Over a swirl in the middle the camera stays on its take (the swirl needs the centre clear).
+  centerMoment() {
+    const g = this.centerTurn++ % TL_IDOLS.length;
+    const def = TL_IDOLS[g];
+    const beat = this.beat();
+    const swirlUp = this.chart.prompts.some((p) => p.kind === 'swirl' && p.state === 'wait' && beat >= p.beat - IS_PROMPT.show);
+    if (!swirlUp) IsStage.force('center', g, beat, IS_DIRECTOR.centerBeats, IS_DIRECTOR.punch.center);
+    const [big, small] = IS_LINES.center(def.name);
+    const tag = $('nameTag');
+    tag.querySelector('b').textContent = big;
+    tag.querySelector('small').textContent = small;
+    tag.style.setProperty('--c', def.color);
+    tag.style.animationDuration = `${2.2 / IS_RATE}s`;
+    tlReplay(tag, 'on');
+    setTimeout(() => {
+      const d = TlIdols.list[g];
+      if (d?.shown) TlFx.burst(d.x, d.y - d.h * 0.8, def.color, 26);
+    }, 250 / IS_RATE);
+    TlAudio.sfxSparkle();
+  },
+
+  // The killing part (the Initial idea's), when fever starts: black bars, the group's name, a wide hero
+  // shot, sparklers and confetti.
+  killingPart() {
+    const beat = this.beat();
+    this.killingUntil = beat + IS_DIRECTOR.killingBeats;
+    $('kpBanner').textContent = `★ ${IS_GROUP} ★`;
+    tlReplay(document.body, 'killing');
+    IsStage.force('killing', 1, beat, IS_DIRECTOR.killingBeats, IS_DIRECTOR.punch.killing);
+    TlShowFx.fire('sparklers');
+    TlShowFx.fire('confetti');
+    TlAudio.sfxConfetti();
+    TlAudio.sfxCheer();
+  },
+
+  // A prompt's window closed unfinished: one hand of two -> 'half' (a missed move, the combo stays);
+  // nothing -> a miss (the combo resets).
+  miss(p) {
+    const half = p.kind === 'basic' && (p.done.L || p.done.R);
+    p.state = half ? 'half' : 'miss';
+    this.misses++;
+    for (const gd of IsSwipe.parts(p)) if (!p.done?.[gd.side]) IsSwipe.answered(p, gd.side, false);
+    if (half) return;
+    if (this.combo > 0) TlAudio.sfxMiss();
+    this.combo = 0;
+    this.setTier(0);
+    this.showCombo();
+  },
+
+  // Fans: each hit wins listeners (times the vibe bonus); the crowd shows the share won, keeping the
+  // last tenth for the finale.
+  winFans() {
+    const total = this.chart.prompts.length;
+    this.fanShare = Math.min(1, (this.hits / total) * this.vibeMult);
+    IsCrowd.update(this.fanShare * 0.9);
+    $('fanNum').textContent = String(Math.round(this.fanShare * this.city.listeners));
+    tlReplay($('fanPill'), 'bump');
+  },
+
+  showCombo() {
+    const el = $('combo');
+    el.classList.toggle('on', this.combo >= 3);
+    el.querySelector('b').textContent = String(this.combo);
+    if (this.combo >= 3) tlReplay(el.querySelector('b'), 'pulse');
+  },
+
+  // The stage's dress for the combo tier (0 none .. 3 fever); a drop fades out (CSS transitions).
+  setTier(n) {
+    const up = n > this.tier;
+    this.tier = n;
+    for (let k = 1; k <= IS_COMBO_TIERS.length; k++) document.body.classList.toggle(`tier${k}`, n >= k);
+    if (up && this.phase === 'play') {
+      TlUI.pop(IS_LINES.tiers[n], TlUI.W / 2, TlUI.H * 0.26, '#ffe066');
+      TlAudio.sfxLevel();
+      IsStage.punch = Math.max(IsStage.punch, IS_DIRECTOR.punch.tier);
+      if (n >= 3) { TlShowFx.fire('lasers'); TlShowFx.fire('flames'); this.killingPart(); }
+    }
+  },
+
+  // ---- the end
+  finale() {
+    this.phase = 'finale';
+    this.t = 0;
+    for (const p of this.chart.prompts) if (p.state === 'wait') this.miss(p);
+    $('combo').classList.remove('on');
+    $('swipeUp').classList.add('on');
+    $('swipeUp').querySelector('b').textContent = `${IS_LINES.finale[1]}!`;
+    this.call(null, IS_LINES.finale[0]);
+    // the one write: rewards and the city's best
+    const total = this.chart.prompts.length;
+    const missShare = this.misses / Math.max(1, total);
+    const stars = missShare <= IS_STARS.three ? 3 : missShare <= IS_STARS.two ? 2 : 1;
+    const fans = Math.round(Math.min(1, (this.hits / Math.max(1, total)) * this.vibeMult) * this.city.listeners);
+    this.outcome = { stars, fans, total, ...IsSave.completeConcert(this.city.id, stars, fans) };
+    IsLife.setMood(stars);   // they come home excited or tired
+  },
+
+  celebrate() {
+    this.phase = 'outro';
+    this.t = 0;
+    // the girls' cheer: arms up (each jumps into her clip just before its arms-up moment)
+    this.cheer = IS_CHEER.clips.map(([clip, at], i) => {
+      const st = TlIdols.state(i);
+      const e = st?.setAnimation(0, clip, false);
+      if (e) {
+        e.trackTime = Math.max(0, at - IS_CHEER.reach);
+        e.timeScale = IS_RATE;
+        e.mixDuration = 0.12;
+      }
+      return { e, at, from: { ...IsStage.pos[i] }, to: IsStage.spot(...IS_CHEER.huddle[i]) };
+    });
+    IsStage.cut('push', false, 1, 8);
+    $('swipeUp').classList.remove('on');
+    this.call(IS_GROUP, IS_LINES.thanks(this.city.name), 0, true);
+    TlShowFx.fire('confetti');
+    TlShowFx.fire('lights');
+    if (this.vibeFull) TlShowFx.fire(this.city.vibe === 'rock' ? 'flames' : 'sparklers');
+    TlFx.confetti(TlUI.W * 0.2, TlUI.H * 0.9, 70, 1, 0.35);
+    TlFx.confetti(TlUI.W * 0.8, TlUI.H * 0.9, 70, 1, -0.35);
+    TlAudio.sfxConfetti();
+    TlAudio.sfxCheer();
+    IsCrowd.all();
+    $('fanNum').textContent = String(this.outcome.fans);
+  },
+
+  // Every frame of the outro: hold each girl's arms-up moment, glide into the huddle, hop together.
+  cheerUpdate() {
+    const C = IS_CHEER;
+    const t = this.t;
+    this.cheer.forEach((c, i) => {
+      if (c.e && c.e.timeScale > 0 && c.e.trackTime >= c.at) { c.e.trackTime = c.at; c.e.timeScale = 0; }
+      const k = Math.max(0, Math.min(1, (t - C.huddleAt) / C.huddleSec));
+      const e = isEase(k);
+      const h = t - C.huddleAt - C.huddleSec;
+      const hop = h > 0 && h < C.hops * C.hopSec ? Math.abs(Math.sin((h / C.hopSec) * Math.PI)) * C.hopPx * (1 - h / (C.hops * C.hopSec * 1.3)) : 0;
+      IsStage.pos[i] = { x: isLerp(c.from.x, c.to.x, e), y: isLerp(c.from.y, c.to.y, e) - hop };
+    });
+    if (t > C.huddleAt + C.huddleSec + C.hops * C.hopSec) this.cheer = null;   // done: they hold the huddle
+  },
+
+  results() {
+    this.phase = 'results';
+    const o = this.outcome;
+    const i = IS_CITIES.indexOf(this.city);
+    const next = IS_CITIES[(i + 1) % IS_CITIES.length];
+    const head = IS_LINES.results[o.stars];
+    this.call(null, null);
+    TlAudio.sfxNice();
+    TlUI.popup(`<div class="title">${head}</div>
+      ${TlUI.stars(o.stars)}
+      <p>${this.hits} of ${o.total} moves · best combo ${this.best}</p>
+      <div class="rewards">
+        <div class="reward"><img class="rwIco" src="live-show/assets/emotes/heart.png" alt="fans">${o.fans}<small>new fans</small></div>
+        <div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${o.xp}</div>
+        <div class="reward"><i class="rwCoin"></i>+${o.coins}</div>
+      </div>
+      <div class="popBtns">
+        <button class="btn violet" id="rsAgain">&#8635; Again</button>
+        <button class="btn violet" id="rsHome">Home</button>
+        <button class="btn" id="rsNext">World map &#9992;</button>
+      </div>`, {
+      rsAgain: () => { TlUI.closePopup(); this.enter(this.city.id); },
+      rsHome: () => { TlUI.closePopup(); IsHub.enter(); },
+      rsNext: () => { TlUI.closePopup(); IsMap.enter({ select: next.id }); },
+    });
+    [0, 1, 2].slice(0, o.stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+  },
+
+  state() {
+    const clip = (i) => TlIdols.state(i)?.tracks[0]?.animation?.name;
+    return { phase: this.phase, clips: [0, 1, 2].map(clip), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.fanShare * (this.city?.listeners || 0)), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome };
+  },
+};

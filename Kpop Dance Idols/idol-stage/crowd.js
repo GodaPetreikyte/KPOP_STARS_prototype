@@ -1,0 +1,60 @@
+// crowd.js — the audience in front of the stage: two rows of listeners, seen from behind, along the
+// bottom of the screen (you are in the crowd). They start passive: dark, still, arms down. Each win
+// turns the next one into a fan: she lights up in a colour, a heart pops over her, and from then on she
+// bounces on the beat waving a light stick. The front row is won first, from the middle out (as the
+// Initial idea's Crowd). The idea of the count: `won` of `n` silhouettes stand for fans / listeners.
+
+const IS_CROWD = { back: 14, front: 11 };
+const IS_FAN_COLORS = ['#ff6fb5', '#9b6bff', '#3fc6f0', '#ffd23f', '#7ff3dd', '#ff8fa8'];
+
+const IsCrowd = {
+  el: null, fans: [], order: [], won: 0,
+
+  build() {
+    this.el = $('crowd');
+    this.el.replaceChildren();
+    this.fans = [];
+    const rows = [['back', IS_CROWD.back], ['front', IS_CROWD.front]];
+    for (const [row, n] of rows) {
+      for (let i = 0; i < n; i++) {
+        const f = document.createElement('div');
+        f.className = `fan ${row}`;
+        const x = (i + 0.5 + (row === 'back' ? 0 : 0.0)) / n;
+        const jitter = ((i * 37) % 11) / 11 - 0.5;
+        f.style.left = `${(x * 100 + jitter * 2).toFixed(2)}%`;
+        f.style.setProperty('--s', (0.9 + ((i * 53) % 7) / 30).toFixed(2));
+        f.style.setProperty('--c', IS_FAN_COLORS[(i * 5 + (row === 'back' ? 2 : 0)) % IS_FAN_COLORS.length]);
+        f.style.setProperty('--d', `${(((i * 29) % 10) / 10).toFixed(1)}`);
+        f.innerHTML = '<i class="stick"></i><i class="head"></i><i class="body"></i>';
+        this.el.appendChild(f);
+        this.fans.push({ el: f, row, x });
+      }
+    }
+    // the win order: front row middle-out, then the back row middle-out
+    const mid = (row) => this.fans.filter((f) => f.row === row).sort((a, b) => Math.abs(a.x - 0.5) - Math.abs(b.x - 0.5));
+    this.order = [...mid('front'), ...mid('back')];
+    this.won = 0;
+  },
+
+  // The beat for the fans' bounce (seconds per beat).
+  setBeat(spb) { this.el.style.setProperty('--spb', `${spb.toFixed(3)}s`); },
+
+  // Wins fans until `share` (0..1) of the crowd is won.
+  update(share) {
+    const want = Math.min(this.order.length, Math.floor(share * this.order.length + 1e-6));
+    while (this.won < want) this.winNext();
+  },
+  winNext() {
+    const f = this.order[this.won++];
+    if (!f) return;
+    f.el.classList.add('won');
+    const h = document.createElement('i');
+    h.className = 'fanHeart';
+    f.el.appendChild(h);
+    setTimeout(() => h.remove(), 1200);
+  },
+  // The finale: everyone goes wild.
+  all() { while (this.won < this.order.length) this.winNext(); },
+  // Lit by the stage (0 dark .. 1 lit).
+  light(k) { this.el.style.setProperty('--lit', k.toFixed(2)); },
+};

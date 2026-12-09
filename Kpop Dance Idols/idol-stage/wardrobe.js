@@ -1,0 +1,315 @@
+// wardrobe.js — the Wardrobe (body[data-phase=wardrobe]), forked from Tour Loop's Style (tour-loop/style.js):
+// dress the idols piece by piece (IsCloset: hair, make-up, top, bottom, shoes, accessories) in the outfit
+// room. Each card is its piece's art, with a coin price until the band owns it (bought on its first tap;
+// without enough coins the price shakes); the worn one is ringed; tapping it again takes it off (her own
+// part comes back). Accessories stack, one per body spot.
+// Two ways in:
+//   home      from the hub: just dressing up, no theme anywhere;
+//   comeback  after landing in a city (IsMap) or ?comeback: a brief card first ("COMEBACK · CUTIE POP"),
+//             then the theme's star on every piece that suits it, a bar of how well the group fits the
+//             theme (IsCloset.fit: each girl wants a few pieces in it; a piece two girls share counts
+//             half), a little meter per girl, and "Go on stage!" to the concert.
+// All three idols are on stage as a carousel, the one being dressed in front, the other two behind and
+// dimmed; her chip or a tap on another brings that one forward. The camera frames the part being dressed
+// (IS_WARD_VIEW).
+
+// The whole-body feet and height (cqh, Tour Loop's TL_STYLE_*); per category the zoom `z` onto the point
+// `at` (share of her height up from the feet), shown `y` cqh down the screen; the carousel's places (cqh
+// across, cqh up, size, brightness), eased `ease` a second.
+const IS_WARD_BODY = { feet: 97, h: 90 };
+const IS_WARD_VIEW = {
+  hair: { z: 2.1, at: 0.86, y: 40 }, makeup: { z: 2.6, at: 0.86, y: 42 }, top: { z: 1.45, at: 0.62, y: 46 },
+  bottom: { z: 1.35, at: 0.37, y: 52 }, shoes: { z: 1.6, at: 0.07, y: 72 }, acc: { z: 1.2, at: 0.66, y: 46 },
+};
+const IS_WARD_SLOTS = { front: { dx: 0, up: 0, s: 1, lit: 1 }, side: { dx: 25, up: 7, s: 0.8, lit: 0.45 }, back: { dx: 0, up: 11, s: 0.66, lit: 0.3 }, ease: 9, closeIn: 0.22 };
+const IS_WARD_REACT = ['kpop pose one shots/01 pose 2', 'kpop pose one shots/02 pose 4', 'kpop pose one shots/03 pose 1', 'kpop pose one shots/04 pose 3'];
+const IS_WARD_CHEER = 'kpop pose one shots/04 pose 1';
+// The category buttons' pictures: Tour Loop's for hair and make-up, a piece of the closet for the rest.
+const IS_WARD_CAT_ICON = { top: 'butterfly_top', bottom: 'doll_bottom', shoes: 'rainbow_shoes', acc: 'butterfly_earrings' };
+
+// spotlight-mix's baked faces, by path (Tour Loop's TL_FACES).
+const IS_FACES = { luna: 'spotlight-mix/assets/faces/purple.png', mina: 'spotlight-mix/assets/faces/pink.png', sora: 'spotlight-mix/assets/faces/blue.png' };
+
+const IsWardrobe = {
+  on: false,
+  idol: 1, cat: 'top', cam: null, react: 0,
+  comeback: null,   // the city being dressed for, or null (dressing up at home)
+  done: [],         // per idol: she already has all the theme pieces she wants (to cheer once)
+  full: false,      // the group fits the theme fully (to cheer once)
+  r: [],            // per idol, her place round the carousel (0 front, ±1 a side), eased to slotOf
+
+  init() {
+    $('wardHome').onclick = () => {
+      TlAudio.sfxBack();
+      if (this.comeback) IsMap.enter({ select: this.comeback }); else IsHub.enter();
+    };
+    $('wardGo').onclick = () => this.go();
+    $('scrWard').addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, .panel, #wardTheme')) return;
+      const st = $('stage').getBoundingClientRect();
+      const x = e.clientX - st.left;
+      const y = e.clientY - st.top;
+      const d = [...TlIdols.list].sort((a, b) => b.y - a.y).find((o) => TlIdols.hit(o.i, x, y));
+      if (d && d.i !== this.idol) { TlAudio.sfxTap(); this.switchTo(d.i); }
+    });
+  },
+
+  // At home: no theme. `comeback`: the city id it dresses for.
+  enter(i = this.idol, cat, comeback = null) {
+    IsHub.leave();
+    IsMap.leave();
+    TlUI.closePopup();
+    this.idol = i;
+    if (cat) this.cat = cat;
+    this.comeback = comeback;
+    this.on = true;
+    document.body.dataset.phase = 'wardrobe';
+    document.body.classList.remove('dark');
+    $('scrWard').classList.toggle('comeback', !!comeback);
+    const bg = $('bg');
+    if (!bg.src.endsWith(TL_BG.style.src)) bg.src = TL_BG.style.src;
+    bg.style.objectPosition = TL_BG.style.pos;
+    TlUI.bgKey = null;
+    TlAudio.play(TL_HUB_MUSIC);
+    TlIdols.setRendering(true);
+    TL_IDOLS.forEach((def, k) => { IsCloset.apply(k); TlIdols.idle(k); });
+    this.r = TL_IDOLS.map((_, k) => this.slotOf(k));
+    this.cam = null;
+    if (comeback) {
+      const f = IsCloset.fit(comeback);
+      this.done = f.girls.map((g) => g.share >= 1);
+      this.full = f.fit >= 1 - 1e-6;
+    }
+    this.render();
+    this.update(0);
+  },
+  // Landed in a city: the comeback's brief, then dressing for its theme.
+  // The map's card already showed the theme: the first comeback ever explains dressing in pictures,
+  // later ones just flash the concept.
+  comebackFor(cityId) {
+    this.enter(1, 'top', cityId);
+    if (!IsSave.d.tips.comeback) { IsSave.seeTip('comeback'); this.brief(); return; }
+    TlUI.pop(`${this.theme().concert}!`, TlUI.W * 0.36, TlUI.H * 0.42, this.theme().color);
+    TlAudio.sfxPerfect();
+  },
+  leave() {
+    if (!this.on) return;
+    this.on = false;
+    TlUI.bgKey = null;
+    TlUI.bgZoom(0, 0, 1);
+    TlIdols.list.forEach((d) => TlIdols.tint(d.i, 1));
+  },
+
+  city() { return IS_CITIES.find((c) => c.id === this.comeback); },
+  theme() { return TL_THEMES[this.city().vibe]; },
+
+  brief() {
+    const theme = this.theme();
+    const faces = TL_IDOLS.map((x) => `<img src="${IS_FACES[x.id]}" alt="" style="--f:${x.color}">`).join('');
+    TlUI.popup(`<div class="brief" style="--c:${theme.color}">
+        <div class="briefTag">COMEBACK</div>
+        <div class="briefConcept">${theme.concert}</div>
+        <div class="howSteps">
+          <div class="howStep"><span class="howN">1</span><i class="briefStar"></i><b>Pick &#9733; clothes</b></div>
+          <div class="howStep"><span class="howN">2</span><div class="howBar"><i></i></div><b>Fill the bar</b></div>
+          <div class="howStep"><span class="howN">3</span><div class="howFaces">${faces}</div><b>Go on stage!</b></div>
+        </div>
+      </div>
+      <div class="popBtns"><button class="btn" id="briefGo">Let&rsquo;s get dressed!</button></div>`, {
+      briefGo: () => { TlAudio.sfxTap(); TlUI.closePopup(); },
+    });
+    TlAudio.sfxPerfect();
+  },
+
+  // On stage, in these clothes.
+  go() {
+    if (!this.comeback) return;
+    TlAudio.sfxTap();
+    const id = this.comeback;
+    this.leave();
+    IsConcert.enter(id);
+  },
+
+  slotOf(k) {
+    const rel = (k - this.idol + 3) % 3;
+    return rel === 2 ? -1 : rel;
+  },
+  slotAt(r) {
+    const S = IS_WARD_SLOTS;
+    const q = ((((r + 1.5) % 3) + 3) % 3) - 1.5;
+    const a = Math.abs(q);
+    const [from, to, t] = a <= 1 ? [S.front, S.side, a] : [S.side, S.back, (a - 1) / 0.5];
+    const o = {};
+    for (const key of ['dx', 'up', 's', 'lit']) o[key] = from[key] + (to[key] - from[key]) * t;
+    o.dx *= Math.sign(q) || 1;
+    return o;
+  },
+  target() {
+    const u = TlUI.H / 100;
+    const v = IS_WARD_VIEW[this.cat];
+    const x = (22 * u + (TlUI.W - 62 * u)) / 2;   // between the category buttons and the panel
+    const fy = (IS_WARD_BODY.feet - IS_WARD_BODY.h * v.at) * u;
+    return { z: v.z, x, fy, ty: v.y * u };
+  },
+
+  switchTo(i) {
+    if (i === this.idol) return;
+    this.idol = i;
+    TlAudio.sfxWhoosh();
+    TlIdols.playOnce(i, IS_WARD_REACT[this.react++ % IS_WARD_REACT.length]);
+    this.render();
+  },
+
+  update(dt) {
+    if (!this.on || document.body.dataset.phase !== 'wardrobe') return;
+    dt *= IS_RATE;
+    const t = this.target();
+    if (!this.cam) this.cam = { ...t };
+    const k = 1 - Math.exp(-dt * 6);
+    this.cam.z += (t.z - this.cam.z) * k;
+    this.cam.ty += (t.ty - this.cam.ty) * k;
+    this.cam.fy += (t.fy - this.cam.fy) * k;
+    this.cam.x = t.x;
+    const u = TlUI.H / 100;
+    const { z, x, fy, ty } = this.cam;
+    const e = 1 - Math.exp(-dt * IS_WARD_SLOTS.ease);
+    TL_IDOLS.forEach((_, n) => {
+      let T = this.slotOf(n);
+      while (T - this.r[n] > 1.5) T -= 3;
+      while (this.r[n] - T > 1.5) T += 3;
+      this.r[n] += (T - this.r[n]) * e;
+      if (Math.abs(this.r[n]) > 3) this.r[n] -= 3 * Math.sign(this.r[n]);
+      const A = this.slotAt(this.r[n]);
+      const bx = x + A.dx * u * (1 - (z - 1) * IS_WARD_SLOTS.closeIn);
+      const bfeet = (IS_WARD_BODY.feet - A.up) * u;
+      TlIdols.place(n, x + (bx - x) * z, ty + (bfeet - fy) * z, IS_WARD_BODY.h * A.s * u * z);
+      TlIdols.tint(n, A.lit);
+    });
+    TlIdols.sortDepth();
+    TlUI.bgZoom(x, fy, z, 0, ty - fy);
+  },
+
+  render() {
+    const d = IsSave.d;
+    const fit = this.comeback ? IsCloset.fit(this.comeback) : null;
+    const theme = this.comeback ? this.theme() : null;
+    const vibe = this.comeback ? this.city().vibe : null;
+    const def = TL_IDOLS[this.idol];
+    const look = d.looks[def.id];
+    $('wardCoins').textContent = d.coins;
+    // the girls, each with her theme meter in a comeback
+    $('wardIdols').innerHTML = TL_IDOLS.map((x, i) => {
+      const meter = fit ? `<span class="wiFit ${fit.girls[i].share >= 1 ? 'full' : ''}" style="--t:${theme.color}"><i style="width:${Math.round(fit.girls[i].share * 100)}%"></i></span>` : '';
+      return `<button class="wardIdol ${i === this.idol ? 'on' : ''}" style="--c:${x.color}" data-i="${i}"><img src="${IS_FACES[x.id]}" alt=""><span class="wiName">${x.name}${meter}</span></button>`;
+    }).join('');
+    for (const b of $('wardIdols').children) b.onclick = () => { TlAudio.sfxTap(); this.switchTo(+b.dataset.i); };
+    // the categories; in a comeback a star on those where she wears something in the theme
+    $('wardCats').innerHTML = IS_CLOSET_CATS.map((k) => {
+      const pic = IS_WARD_CAT_ICON[k.id] ? IsCloset.icon(IsCloset.byId[IS_WARD_CAT_ICON[k.id]]) : `tour-loop/assets/ui/${k.id}.webp`;
+      const ids = k.id === 'acc' ? look.acc : [look[k.id]];
+      const star = vibe && ids.some((id) => IsCloset.suits(IsCloset.byId[id], vibe)) ? `<i class="catStar" style="background-color:${theme.color}"></i>` : '';
+      return `<button class="wardCat ${k.id === this.cat ? 'on' : ''}" data-c="${k.id}"><img src="${pic}" alt="">${k.name}${star}</button>`;
+    }).join('');
+    for (const b of $('wardCats').children) b.onclick = () => { TlAudio.sfxTap(); this.cat = b.dataset.c; this.render(); };
+    $('wardTitle').textContent = IS_CLOSET_CATS.find((k) => k.id === this.cat).title;
+    // her own part, then the closet's pieces
+    const ownWorn = this.cat === 'acc' ? !look.acc.length : !look[this.cat];
+    const cards = [`<button class="item orig ${ownWorn ? 'worn' : ''}" data-id=""><img src="${IsCloset.ownIcon(def.id, this.cat)}" alt="her own"><span class="ownTag">Her own</span></button>`];
+    for (const it of IsCloset.inCat(this.cat)) {
+      const worn = this.cat === 'acc' ? look.acc.includes(it.id) : look[this.cat] === it.id;
+      const star = vibe && IsCloset.suits(it, vibe) ? `<span class="theme" style="background-color:${theme.color}"></span>` : '';
+      const others = vibe ? TL_IDOLS.filter((x, i) => i !== this.idol && IsCloset.wears(d.looks[x.id], it.id)) : [];
+      const who = others.length ? `<span class="whoWears">${others.map((x) => `<img src="${IS_FACES[x.id]}" alt="">`).join('')}</span>` : '';
+      const price = IsSave.owns(it) ? '' : `<span class="price"><i></i>${it.price}</span>`;
+      cards.push(`<button class="item ${worn ? 'worn' : ''}" data-id="${it.id}"><img src="${IsCloset.icon(it)}" alt="">${star}${who}${price}</button>`);
+    }
+    $('wardGrid').innerHTML = cards.join('');
+    for (const b of $('wardGrid').children) b.onclick = () => this.pick(b.dataset.id || null, b);
+    // the group's fit
+    if (fit) {
+      const pct = Math.round(fit.fit * 100);
+      $('wardTheme').style.setProperty('--t', theme.color);
+      $('wtLabel').innerHTML = `<i></i>${theme.label}`;
+      $('wtFill').style.width = `${pct}%`;
+      $('wtPct').textContent = `${pct}%`;
+      $('wtWord').textContent = IsCloset.fitWord(fit.fit);
+      $('wardTheme').classList.toggle('full', fit.fit >= 1 - 1e-6);
+    }
+  },
+
+  // Buy first if needed; tapping what she wears takes it off (her own part comes back).
+  pick(id, el) {
+    const d = IsSave.d;
+    const def = TL_IDOLS[this.idol];
+    const look = d.looks[def.id];
+    let next = id;
+    if (id) {
+      const it = IsCloset.byId[id];
+      const worn = this.cat === 'acc' ? look.acc.includes(id) : look[this.cat] === id;
+      if (worn && this.cat !== 'acc') next = null;
+      else if (!worn) {
+        const res = IsSave.tryBuy(it);
+        if (res === 'poor') {
+          TlAudio.sfxNo();
+          const tag = el?.querySelector('.price');
+          if (tag) {
+            tag.classList.remove('shake');
+            void tag.offsetWidth;
+            tag.classList.add('shake');
+            tag.addEventListener('animationend', () => tag.classList.remove('shake'), { once: true });
+          }
+          TlUI.flash('wardCoinPill', 'shake');
+          return;
+        }
+        if (res === 'bought') { TlAudio.sfxCoin(); TlUI.flash('wardCoinPill', 'bump'); }
+      }
+    }
+    IsSave.setLook(def.id, this.cat, next);
+    IsCloset.apply(this.idol);
+    TlAudio.sfxWear();
+    const idol = TlIdols.list[this.idol];
+    const head = [idol.x, Math.max(TlUI.H * 0.2, idol.y - idol.h * 0.9)];
+    if (!this.cheer(head)) {
+      TlIdols.playOnce(this.idol, IS_WARD_REACT[this.react++ % IS_WARD_REACT.length]);
+      TlFx.burst(head[0], head[1] + TlUI.H * 0.12, '#ffe066', 14);
+    }
+    this.render();
+  },
+  // In a comeback: a girl who now has all her theme pieces, or the whole group fitting, is cheered.
+  // Returns whether it cheered.
+  cheer(head) {
+    if (!this.comeback) return false;
+    const f = IsCloset.fit(this.comeback);
+    const theme = this.theme();
+    const full = f.fit >= 1 - 1e-6;
+    const mine = f.girls[this.idol].share >= 1;
+    let said = false;
+    if (full && !this.full) {
+      TlIdols.list.forEach((x) => TlIdols.playOnce(x.i, IS_WARD_CHEER));
+      TlFx.confetti(TlUI.W * 0.05, 0, 50, 0.5);
+      TlFx.confetti(TlUI.W * 0.95, 0, 50, 0.5);
+      TlUI.pop(`FULL ${theme.label} VIBE!`, head[0], head[1], theme.color);
+      TlAudio.sfxPerfect();
+      TlAudio.sfxCheer();
+      said = true;
+    } else if (mine && !this.done[this.idol]) {
+      TlIdols.playOnce(this.idol, IS_WARD_CHEER);
+      TlFx.burst(head[0], head[1], theme.color, 26);
+      TlUI.pop(`${TL_IDOLS[this.idol].name}: ${theme.label}!`, head[0], head[1], theme.color);
+      TlAudio.sfxPerfect();
+      said = true;
+    }
+    this.full = full;
+    this.done = f.girls.map((g) => g.share >= 1);
+    return said;
+  },
+
+  state() {
+    const fit = this.comeback ? IsCloset.fit(this.comeback) : null;
+    return {
+      phase: this.comeback ? 'wardrobe:comeback' : 'wardrobe', idol: TL_IDOLS[this.idol].id, cat: this.cat, coins: IsSave.d.coins,
+      owned: IsSave.d.owned.slice(), looks: IsSave.d.looks, frames: IsMain.frames, city: this.comeback,
+      fit: fit && { fit: +fit.fit.toFixed(2), need: fit.need, girls: fit.girls.map((g) => +g.have.toFixed(1)) },
+    };
+  },
+};
