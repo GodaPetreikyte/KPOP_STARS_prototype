@@ -1,9 +1,13 @@
 // main.js — boot, URL switches, the frame loop, autoplay strokes and the window.__game test hook.
 //
 // URL switches (read once at boot):
-// Where it opens: the hub (on a fresh save its Training button calls).
+// Where it opens: the first-time onboarding until it is done (onboard.js; at the step it was left on),
+// then the hub.
 //
 //   ?reset            a fresh save
+//   ?onboard          a fresh save and the onboarding from the start
+//   ?onboard=<step>   the onboarding at that step (create, training, audition, members, name, logo),
+//                     the save kept
 //   ?concert=<city>   which city's concert (default: the one after the last played); with nothing
 //                     learned it falls back to the first lesson's moves (IS_START_MOVES)
 //   ?training         Training's lesson picker
@@ -37,7 +41,10 @@ const IsMain = {
   async boot() {
     window.addEventListener('error', (e) => this.errors.push(String(e.message)));
     window.addEventListener('unhandledrejection', (e) => this.errors.push(String(e.reason)));
-    IsSave.load(IS_Q.has('reset'));
+    const obStep = IS_Q.get('onboard');
+    IsSave.load(IS_Q.has('reset') || (IS_Q.has('onboard') && !obStep));
+    if (obStep && !IsSave.d.me.name && obStep !== 'create') IsSave.setMe({ name: IS_OB_NAMES[0] });   // a later step needs a name
+    isObApplyName();
     const lv = parseInt(IS_Q.get('level'), 10);
     const coins = IS_Q.has('coins') ? parseInt(IS_Q.get('coins'), 10) : null;
     if (lv || coins != null) IsSave.setTest(lv || 0, coins);
@@ -56,6 +63,7 @@ const IsMain = {
     IsCloseup.init();
     IsWardrobe.init();
     IsDebug.init();
+    IsOnboard.init();
     window.addEventListener('pointerdown', () => TlAudio.unlock(), true);
     window.addEventListener('resize', () => this.resize());
     await TlIdols.init($('idolLayer'));
@@ -64,7 +72,9 @@ const IsMain = {
     document.body.classList.add('loaded');
     this.next();
     const lesson = IS_LESSONS.find((l) => l.id === IS_Q.get('lesson'));
-    if (lesson) {
+    if (IS_Q.has('onboard')) {
+      IsOnboard.enter(obStep || 'create');
+    } else if (lesson) {
       IsTrain.allOpen = true;
       IsTrain.start(lesson);
     } else if (IS_Q.has('concert')) {
@@ -77,6 +87,8 @@ const IsMain = {
       IsWardrobe.comebackFor(IS_Q.get('comeback') || this.nextCity());
     } else if (IS_Q.has('wardrobe')) {
       IsWardrobe.enter();
+    } else if (IsSave.d.onboard !== 'done') {
+      IsOnboard.enter(IsSave.d.onboard);
     } else {
       IsHub.enter();
     }
@@ -98,6 +110,7 @@ const IsMain = {
     TlIdols.checkCanvas();
     if (document.body.dataset.phase === 'map') { IsMap.resize(); IsMap.layout(); }
     if (document.body.dataset.phase === 'hub') IsHub.layout();
+    IsOnboard.layout();
   },
 
   loop(t) {
@@ -110,6 +123,8 @@ const IsMain = {
       IsHub.update(dt);
       IsWardrobe.update(dt);
       IsTrain.update(dt);
+      IsOnboard.update(dt);
+      IsHint.update(dt);
       TlFx.tick(dt);
     } catch (e) {
       this.errors.push(String(e && e.stack || e));
@@ -168,11 +183,14 @@ const IsMain = {
 window.__game = {
   state: () => {
     const ph = document.body.dataset.phase;
+    if (ph?.startsWith('ob')) return IsOnboard.state();
     if (ph === 'hub') return IsHub.state();
     if (ph === 'wardrobe') return IsWardrobe.state();
     return ph === 'map' ? IsMap.state() : ['picker', 'lesson'].includes(ph) ? IsTrain.state() : IsConcert.state();
   },
   hub: () => IsHub.enter(),
+  onboard: (step) => IsOnboard.enter(step),
+  onboarding: () => IsOnboard.state(),
   closeup: (i) => IsCloseup.open(i),
   map: (select) => IsMap.enter({ select }),
   fly: (city) => IsMap.fly(IS_CITIES.find((c) => c.id === city)),

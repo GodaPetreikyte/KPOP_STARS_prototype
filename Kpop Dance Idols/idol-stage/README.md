@@ -112,7 +112,8 @@ comeback brief).
 - **The fit** (`IsCloset.fit`, `IS_STYLE`). Each girl needs a number of pieces in the theme, fewer for
   the first cities: 2 in Seoul, then 3, 4 and 5 later. A piece worn by two girls counts half for
   each, so a perfect fit takes different clothes for each girl, and that means buying.
-  - The fans won on stage are multiplied by 1 + fit × 0.6.
+  - The fans won on stage are multiplied by 1 + fit × 0.5, above the city's listeners (see
+    "Progression and balance"). The theme bar shows the bonus ("+25% fans").
   - A full fit unlocks the theme's finale (flames for ROCK, sparklers for the rest).
 - **The closet** (`closet.js`). Six categories: hair, makeup, top, bottom, shoes and accessories ("bling").
   Pieces mix freely, and a category she hasn't changed keeps her own clothes.
@@ -122,7 +123,77 @@ comeback brief).
     jacket. Accessories stack, one per body spot.
   - Each piece suits one or more themes (`IS_CLOSET_TAGS`, `IS_RIG_PIECES`). Every theme has at least
     two pieces in every category.
-  - An outfit's price is split over its pieces; hair, makeup and the street outfit's pieces start free.
+  - An outfit's price is split over its pieces (top 40%, bottom 35%, shoes 25%). Free from the start:
+    hair_19, hair_11, hair_05, natural make-up and the Street outfit's pieces; the onboarding's picks are
+    hers to keep too.
+
+## Progression and balance
+
+One loop: **a show → fans (more with a matching outfit) → XP and coins → levels open cities, coins buy
+clothes → a better outfit match → more fans.** The numbers are in `consts.js` (`IS_REWARD`, `IS_LEVEL`,
+each city's `level`) and `closet.js` (`IS_STYLE.fanBonus`).
+
+- **Fans per show:** listeners × share of moves hit × (1 + outfit fit × 0.5). A perfect show gives the
+  listeners; a perfect show with a full outfit match gives 1.5 times that. The live count stops at the
+  listeners, and the bonus is added at the finale. The results show the split ("show 1500 + outfit +450").
+- **Coins:** 5 per full 100 fans. The wardrobe is the only place to spend them.
+- **XP:** 1 per 10 fans, plus 25 for each new star in a city (stars above its best, so only once).
+  Lessons give 10 XP per new lesson star. Replays pay in full, apart from the star bonus.
+- **Levels:** XP from level L to L+1 is 100 + 50 × (L − 1).
+
+  | Level | 1→2 | 2→3 | 3→4 | 4→5 | 5→6 | 6→7 | 7→8 | 8→9 | 9→10 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | XP | 100 | 150 | 200 | 250 | 300 | 350 | 400 | 450 | 500 |
+  | Total XP | 100 | 250 | 450 | 700 | 1000 | 1350 | 1750 | 2200 | 2700 |
+
+- **What is locked by what.** Only cities need a level. Clothes need only coins, and lessons open with
+  the cities.
+
+  | City | Needs level | Also needs | Listeners | Max fans with a full match | Coins, perfect show (no / full match) | XP, perfect show (no / full match) + new stars |
+  |---|---|---|---|---|---|---|
+  | Seoul | 1 | First Steps lesson | 600 | 900 | 30 / 45 | 60 / 90 + 75 |
+  | Tokyo | 2 | Seoul played, Swirls lesson | 900 | 1350 | 45 / 65 | 90 / 135 + 75 |
+  | Shanghai | 3 | Tokyo played, Twirls lesson | 1200 | 1800 | 60 / 90 | 120 / 180 + 75 |
+  | Sydney | 4 | Shanghai played | 1500 | 2250 | 75 / 110 | 150 / 225 + 75 |
+  | Paris | 5 | Sydney played | 1900 | 2850 | 95 / 140 | 190 / 285 + 75 |
+  | London | 7 | Paris played | 2400 | 3600 | 120 / 180 | 240 / 360 + 75 |
+  | New York | 8 | London played | 3000 | 4500 | 150 / 225 | 300 / 450 + 75 |
+
+  Swirls opens after Seoul and Twirls after Tokyo.
+- **The expected path** for an average player (about 85% of moves hit, half an outfit match, about 2.5
+  stars, so about the listeners in fans): the onboarding leaves 30 XP. Then Seoul gives level 2, Tokyo
+  level 3, Shanghai level 4, Sydney level 5 and Paris level 6. London (level 7) and New York (level 8)
+  each take about one or two replays, or a better outfit. A full match pays 50% more XP and coins.
+- **Coins over the tour:** 100 at the start, about 575 from a first pass and about 300 to 450 from the
+  replays, against 1475 for the whole closet.
+- **On screen:**
+  - The level pills (hub and map) show an XP bar.
+  - A locked pin shows its level ("Lv 7"), and its card says "Reach Lv 7" with the bar.
+  - The card also says how many fans a full match can win.
+  - After a show that levels up, a level-up popup names the cities it opened.
+
+## "What next" hints (hints.js)
+
+Gentle hints so the player doesn't have to remember what to do next. A small bubble with an arrow points
+at the button to press. It never blocks anything: taps go through it, it fades in after a moment, and
+it goes as soon as its reason is gone. One at a time, the first that applies:
+
+- **Hub:**
+  - A lesson is open and not tried yet: at Training, "New training: Swirls! ✨" ("Learn your first
+    moves here!" before any).
+  - A city is open and not played yet: at World Tour, "Go on your first concert! ♪" (then "Tokyo is
+    waiting for you! ✈").
+  - The next city needs a level: at World Tour, "Play a concert again to reach Lv 7 ★".
+- **Map:**
+  - The next city needs a lesson: at Training, "Learn Swirls to fly to Tokyo".
+  - The next city is open: at its pin, "Tap Tokyo to start!".
+  - The next city needs a level: at the level pill.
+  - With the next city's card open, the hint goes under the card's Training or "Prepare for concert"
+    button instead.
+- **Training picker:** a lesson not tried yet glows with a gold ring next to its NEW tag (no bubble, so
+  the cards stay readable).
+
+No hints during the onboarding (it leads the way itself), a close-up, the hub's songs, or a popup.
 
 ## Milestone 4: the hub, life and interactions
 
@@ -165,6 +236,33 @@ and the wardrobe all have a way home to it.
 
 There is no food anywhere. Tuning is in `IS_HUB`, `IS_LIFE`, `IS_LIFE_CLIPS`, `IS_MOOD` and `IS_CLOSEUP`.
 
+## Milestone 5: the first-time onboarding (the player's debut)
+
+A new save opens on the onboarding, not the hub (`onboard.js`; its current step is saved, so a reload
+resumes there). It reuses the Idol Debut prototype's screens (markup and CSS in `onboard.css`, tables
+in `onboard-data.js`, art copied to `onboard/assets/`) and Idol Stage's own training and concert.
+
+1. **Create your idol.** Laid out and drawn as the wardrobe (its room, category buttons, panel, cards
+   and camera). Categories: hair, eyes (3: the rig's eye skins), top, bottom, shoes (4 each), and likes and
+   dislikes (3 likes, 2 dislikes, Idol Debut's topics). Her name is picked from a list of 12, with a
+   dice for a surprise. The categories go in order: Next opens the next one (the ones not reached yet are
+   locked), and any reached one can be reopened. From likes, Next goes on to training, asking for a name first. She is the rig's **Mina slot**: her look is
+   `IsSave.d.looks.mina` (with a new `eyes` field), and her name replaces Mina's everywhere. The pieces
+   she debuts in are hers to keep in the wardrobe.
+2. **Training.** The first lesson with her alone: ←→, ↓↓, ↑↑ (it counts as the First Steps lesson).
+   Its popup goes on to the audition.
+3. **Audition.** A short solo concert (48 beats of Mirror Mirror, about 26 s) in front of three judges
+   (Idol Debut's silhouettes), who react to her moves. Under 35% of moves hit means "So close!" and a
+   retry. Nothing is saved for it (no city, no rewards).
+4. **Meet the group.** In the lounge, Luna and then Sora walk in, each with her bio card ("Hi Lily,
+   I'm Luna!", likes they share are marked). Then the line-up, with the player's girl as LEADER.
+5. **Group name** (two words) and **logo** (lettering, colour, charm), each with a dice.
+6. A debut popup with the logo, then the hub. The logo sits in the hub's bottom-left corner, and the
+   group's name is on the concert's killing-part banner and final cheer.
+
+A save from before the onboarding that has learned moves skips it (the girl keeps the name Mina).
+Tuning is in `onboard-data.js` (`IS_OB_*`).
+
 ## Files
 
 | file | what |
@@ -187,6 +285,10 @@ There is no food anywhere. Tuning is in `IS_HUB`, `IS_LIFE`, `IS_LIFE_CLIPS`, `I
 | `hub.js` | `IsHub`: the lounge, its camera, top bar, settings and the jukebox |
 | `closet.js` | `IsCloset`: every piece and its themes, putting a look on the rig, icons, the theme fit |
 | `wardrobe.js` | `IsWardrobe`: Tour Loop's style screen, forked: dressing up at home, and the comeback |
+| `onboard-data.js` | the onboarding's tables (`IS_OB_*`) and the logo, like and bio-card HTML |
+| `onboard.js` | `IsOnboard`: the first-time onboarding, create → training → audition → members → name → logo |
+| `onboard.css` | the onboarding's screens (Idol Debut's CSS, ported) |
+| `hints.js` | `IsHint`: the "what next" hint bubbles on the hub and map |
 | `debug.js` | `IsDebug`: the in-game debug panel |
 | `main.js` | boot, URL switches, frame loop, `window.__game` |
 
@@ -196,7 +298,7 @@ modified.
 
 ## Test switches
 
-`?reset` · `?concert=tokyo` (straight on stage, no dress-up) · `?map` · `?wardrobe` · `?comeback=tokyo` · `?training` · `?lesson=basics` (straight into a lesson, even a locked one) ·
+`?reset` · `?onboard` (a fresh save, the onboarding from the start) · `?onboard=audition` (one step, the save kept) · `?concert=tokyo` (straight on stage, no dress-up) · `?map` · `?wardrobe` · `?comeback=tokyo` · `?training` · `?lesson=basics` (straight into a lesson, even a locked one) ·
 `?learned=all` · `?autoplay` / `?autoplay=0.3` (leaves that share of the timed prompts unswiped; a lesson too) ·
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
 `?onehand` (one-hand debug mode, this visit only).
@@ -210,6 +312,9 @@ modified.
 - **All cities open:** every city on the map, whatever was played or learned (this visit only).
 - **City:** jump to any city's concert.
 - **Hub**, **World map**, **Comeback dress-up**, **Training** and **Restart concert.**
+- **+1 level**: XP to the start of the next level, to test the city locks.
+- **Onboarding from the start** (the save kept), and **Skip the onboarding** while in it.
+- **Reset game**: wipes the save (tap it twice) and reloads; a fresh start, like `?reset`.
 
 From the browser console, `__game.oneHand(true)` does the same as the first option.
 

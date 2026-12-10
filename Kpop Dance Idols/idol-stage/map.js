@@ -140,9 +140,11 @@ const IsMap = {
 
   // ---- the rules
   played(c) { return !!IsSave.d.cities[c.id]; },
-  // { ok } or { ok: false, why, lesson } (lesson: the IS_LESSONS entry still to learn).
+  // { ok } or { ok: false, why, level, lesson }: first the player level it needs (`level`: that level),
+  // then the city before it played, then its lesson (the IS_LESSONS entry still to learn).
   status(c) {
     if (this.allOpen) return { ok: true };
+    if (IsSave.d.level < (c.level || 1)) return { ok: false, why: `Reach Lv ${c.level}`, level: c.level };
     const i = IS_CITIES.indexOf(c);
     const prev = IS_CITIES[i - 1];
     if (prev && !this.played(prev)) return { ok: false, why: `Play ${prev.name} first` };
@@ -204,7 +206,7 @@ const IsMap = {
 
   // ---- the HUD, route and pins
   renderHud() {
-    $('mapLevel').textContent = `Lv ${IsSave.d.level}`;
+    $('mapLevel').innerHTML = IsSave.levelHtml();
     $('mapCoins').textContent = IsSave.d.coins;
   },
   renderRoute() {
@@ -225,7 +227,8 @@ const IsMap = {
       const st = this.status(c);
       const best = IsSave.d.cities[c.id];
       const cls = [c.tag, st.ok ? '' : 'locked', best ? 'played' : '', st.ok && c.id === next ? 'next' : '', c.id === here ? 'here' : '', this.sel === c ? 'sel' : ''].join(' ');
-      const badge = !st.ok ? '<i class="pinLock"></i>' : best ? TlUI.stars(best.stars) : c.id === next ? '<em>NEXT</em>' : '';
+      const lv = IsSave.d.level < (c.level || 1) ? `<em class="pinLv">Lv ${c.level}</em>` : '';   // the level it opens at, while short of it
+      const badge = !st.ok ? `<i class="pinLock"></i>${lv}` : best ? TlUI.stars(best.stars) : c.id === next ? '<em>NEXT</em>' : '';
       return `<button class="cityPin ${cls}" data-id="${c.id}"><i class="pinDot"></i>
         <span class="pinTag"><img src="tour-loop/assets/city/${c.banner}.webp" alt=""><b>${c.name}</b><span class="pinBadge">${badge}</span></span></button>`;
     }).join('');
@@ -255,11 +258,11 @@ const IsMap = {
       <div class="title">${c.name}</div>
       <div class="briefConcept">${theme.concert}</div>
       <div class="mcChips"><span class="briefChip"><i></i>${theme.label}</span><span class="mcChip">&#9835; ${TL_SONGS[c.song].name}</span></div>
-      <p>&#9829; ${c.listeners.toLocaleString('en')} fans to win</p>
+      <p>&#9829; ${c.listeners.toLocaleString('en')} fans to win · up to ${Math.round(c.listeners * (1 + IS_STYLE.fanBonus)).toLocaleString('en')} dressed for the theme</p>
       ${TlUI.stars(best ? best.stars : 0)}
       ${st.ok
     ? '<button class="btn" id="mcGo">Prepare for concert &#10024;</button>'
-    : `<div class="mcLock"><i></i>${st.why}</div>${st.lesson ? '<button class="btn violet" id="mcTrain">Training</button>' : ''}`}`;
+    : `<div class="mcLock"><i></i>${st.why}${st.level ? `<span class="mcXp">${IsSave.levelHtml()}</span>` : ''}</div>${st.lesson ? '<button class="btn violet" id="mcTrain">Training</button>' : ''}`}`;
     card.classList.add('open');
     $('mcClose').onclick = () => { TlAudio.sfxBack(); this.closeCard(); };
     if ($('mcGo')) $('mcGo').onclick = () => this.fly(c);

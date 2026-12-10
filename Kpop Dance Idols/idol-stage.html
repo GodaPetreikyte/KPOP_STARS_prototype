@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Idol Stage Prototype</title>
+<meta name="claude:search" content="A playable K-pop idol game prototype in landscape. You create and dress your idol, learn dance moves in training, pass an audition, name your group, then tour world cities giving rhythm concerts to win fans, coins and levels. Bright cartoon stage art with animated dancing idols; a rhythm and dress-up game.">
 <style>
   /* #stage is the screen less its safe-area insets; sizes inside it are in cqh (1% of its height). The
      room (#bg) and its lit LED screen (#bgScreen) run to the screen's edges under everything. Shared
@@ -325,7 +326,40 @@
   #mapCard .stars i { width: 5cqh; height: 5cqh; }
   #mapCard .btn { min-width: 34cqh; }
   .mcLock { display: flex; align-items: center; gap: 1cqh; padding: .8cqh 1.8cqh; border-radius: 2cqh; background: rgba(40,8,100,.6); font-weight: 800; font-size: 2.6cqh; color: #ffe066; }
-  .mcLock i { width: 4cqh; height: 4cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+  /* the "what next" hint (hints.js): under its button (arrow up) or over it (arrow down); --ax keeps the
+     arrow on the button when the bubble is pushed inside the screen */
+  .lessonCard.isNew { box-shadow: 0 0 0 .5cqh #ffd23f; animation: lessonNew 1.6s ease-in-out infinite; }   /* a lesson not tried yet (the picker's hint) */
+  @keyframes lessonNew { 50% { box-shadow: 0 0 0 .5cqh #ffd23f, 0 0 3cqh rgba(255,210,63,.8); scale: 1.03; } }
+  #hint { position: absolute; z-index: 9; pointer-events: none; translate: -50% 0; opacity: 0; transition: opacity .4s;
+    padding: 1cqh 2.4cqh; border-radius: 3cqh; background: #fff; color: var(--ink); font-weight: 800; font-size: 2.6cqh; white-space: nowrap;
+    box-shadow: 0 0 0 .35cqh #ffd23f, 0 .8cqh 2cqh rgba(40,0,90,.35); }
+  #hint.above { translate: -50% -100%; }
+  #hint.show { opacity: 1; animation: hintBob 1.4s ease-in-out infinite; }
+  #hint::before { content: ''; position: absolute; left: calc(50% + var(--ax, 0px)); width: 2.4cqh; height: 2.4cqh; margin-left: -1.2cqh; background: #fff; rotate: 45deg;
+    box-shadow: -.35cqh -.35cqh 0 0 #ffd23f; }
+  #hint.below::before { top: -1.2cqh; }
+  #hint.above::before { bottom: -1.2cqh; box-shadow: .35cqh .35cqh 0 0 #ffd23f; }
+  #hint span { position: relative; }
+  #hint.below.show { animation-name: hintBobDown; }
+  @keyframes hintBob { 50% { transform: translateY(-.9cqh); } }
+  @keyframes hintBobDown { 50% { transform: translateY(.9cqh); } }
+  .mcLock > i { width: 4cqh; height: 4cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+  /* levels: the pills' XP bar, a locked pin's level, the card's "Reach Lv N" with the bar, the level-up popup */
+  .xpBar { display: block; width: 9cqh; height: 1.2cqh; margin-top: .4cqh; border-radius: 1cqh; background: rgba(255,255,255,.22); overflow: hidden; box-shadow: inset 0 0 0 .2cqh rgba(255,255,255,.35); }
+  .xpBar i { display: block; height: 100%; border-radius: 1cqh; background: linear-gradient(90deg, #7fe0ff, #ffe066); }
+  #hubLevel, #mapLevel { display: flex; flex-direction: column; line-height: 1; }
+  .pinBadge .pinLv { display: inline-block; margin-left: .3cqh; background: #fff; color: #5a22c0; vertical-align: middle; }
+  .pinBadge .pinLock { display: inline-block; vertical-align: middle; }
+  .mcLock .mcXp { display: flex; flex-direction: column; margin-left: 1cqh; font-size: 2cqh; color: #fff; line-height: 1; }
+  .lvBadge { position: relative; width: 14cqh; height: 14cqh; margin: -1cqh auto 0; animation: lvPop .6s cubic-bezier(.3,1.6,.5,1); }
+  .lvBadge img { width: 100%; height: 100%; object-fit: contain; }
+  .lvBadge b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 5.6cqh; text-shadow: 0 .4cqh 0 rgba(60,10,90,.7); }
+  @keyframes lvPop { from { scale: .3; rotate: -20deg; } }
+  .lvList { display: flex; gap: 2cqh; justify-content: center; }
+  .lvOpen { display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.2cqh 1.6cqh; border-radius: 2.4cqh; background: rgba(40,8,100,.6); }
+  .lvOpen img { width: 26cqh; height: 8cqh; object-fit: cover; border-radius: 1.4cqh; }
+  .lvOpen b { font-size: 3.2cqh; }
+  .lvOpen span { font-size: 2.2cqh; font-weight: 800; color: #ffe066; }
   .mcX { position: absolute; right: 1.4cqh; top: 1.4cqh; z-index: 1; width: 5cqh; height: 5cqh; border-radius: 50%; background: rgba(40,8,100,.8); font-size: 2.6cqh; font-weight: 800; box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.5); }
   #mapFade { position: fixed; inset: 0; z-index: 28; background: #0d0620; opacity: 0; pointer-events: none; transition: opacity .5s; }
   #mapFade.on { opacity: 1; pointer-events: auto; }
@@ -414,17 +448,18 @@
   .songRow b { width: 6.6cqh; height: 6.6cqh; border-radius: 50%; background: var(--c); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 3.8cqh; }
   .songRow small { margin-left: auto; font-size: 2.2cqh; color: #7a4fc0; }
 
-  /* ---- the wardrobe (wardrobe.js; Tour Loop's Style CSS): categories left, idol chips top, items right */
+  /* ---- the wardrobe (wardrobe.js; Tour Loop's Style CSS): idol chips top left, the items panel right with
+     its categories beside it (right: the panel's 3 + 56 cqh and a 1.5 cqh gap) */
   body[data-phase=wardrobe] #bg, body[data-phase=hub] #bg { will-change: transform; }
   #wardIdols { position: absolute; left: 17cqh; top: 3cqh; display: flex; gap: 1.2cqh; }
   .wardIdol { height: 8cqh; padding: 0 2cqh 0 .6cqh; border-radius: 4cqh; background: rgba(60,18,130,.88); font-weight: 800; font-size: 2.8cqh;
     box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.3); display: flex; gap: 1cqh; align-items: center; position: relative; }
   .wardIdol img { width: 6.8cqh; height: 6.8cqh; border-radius: 50%; background: #f6e8ff; object-fit: cover; box-shadow: 0 0 0 .3cqh var(--c); }
   .wardIdol.on { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 .4cqh var(--c); }
-  #wardCoinPill { position: absolute; right: 62cqh; top: 3.6cqh; }
+  #wardCoinPill { position: absolute; right: 76cqh; top: 3.6cqh; }
   #wardCoinPill.bump { animation: isBump .35s; }
   #wardCoinPill.shake { animation: tlPriceNo .45s; }
-  #wardCats { position: absolute; left: 3cqh; top: 13.5cqh; display: flex; flex-direction: column; gap: 1.1cqh; }
+  #wardCats { position: absolute; right: 60.5cqh; top: 13.5cqh; display: flex; flex-direction: column; gap: 1.1cqh; }
   .wardCat { position: relative; width: 13.5cqh; height: 12.6cqh; border-radius: 2.6cqh; background: rgba(80,30,160,.85); box-shadow: inset 0 0 0 .35cqh rgba(255,255,255,.35);
     display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 2cqh; }
   .wardCat img { width: 8cqh; height: 8cqh; object-fit: contain; }
@@ -442,7 +477,7 @@
   .wardIdol.on .wiFit { background: rgba(60,18,130,.15); }
   .wiFit i { display: block; height: 100%; background: var(--t); border-radius: 1cqh; transition: width .4s; }
   .wiFit.full i { background: linear-gradient(90deg, var(--t), #ffe066); }
-  #wardTheme { position: absolute; left: 20cqh; right: 62cqh; bottom: 2.6cqh; display: none; align-items: center; gap: 1.6cqh; padding: 1.2cqh 1.2cqh 1.2cqh 1.6cqh;
+  #wardTheme { position: absolute; left: 3cqh; right: 76cqh; bottom: 2.6cqh; display: none; align-items: center; gap: 1.6cqh; padding: 1.2cqh 1.2cqh 1.2cqh 1.6cqh;
     border-radius: 4cqh; background: rgba(50,14,110,.9); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.3), 0 0 0 .3cqh var(--t); }
   #scrWard.comeback #wardTheme { display: flex; }
   #wtLabel { display: inline-flex; align-items: center; gap: .6cqh; padding: .4cqh 1.6cqh .4cqh .5cqh; border-radius: 3cqh; background: #fff; color: var(--t); font-weight: 800; font-size: 2.6cqh; }
@@ -461,7 +496,7 @@
     .wardIdol img { width: 5.8cqh; height: 5.8cqh; }
     .wiFit { width: 7cqh; }
     #wardCoinPill { top: 11.5cqh; }
-    #wardTheme { left: 18.5cqh; flex-wrap: wrap; gap: 1cqh 1.2cqh; border-radius: 3cqh; }
+    #wardTheme { flex-wrap: wrap; gap: 1cqh 1.2cqh; border-radius: 3cqh; }
     #wardGo { flex-basis: 100%; height: 7cqh; }
   }
   .brief { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1.2cqh; }
@@ -514,10 +549,12 @@
   #loading { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: #1a0838; font-weight: 800; font-size: 5vh; }
   body.loaded #loading { display: none; }
 </style>
+<link rel="stylesheet" href="idol-stage/onboard.css">
 </head>
 <body class="dark">
 <img id="bg" src="tour-loop/assets/bg/stage.webp" alt="">
 <img id="bgScreen" src="tour-loop/assets/bg/stage.webp" alt="">
+<div id="obRays"></div>
 <svg id="mapSvg"></svg>
 <div id="stage">
   <div id="showUnder"><canvas id="showBack"></canvas></div>
@@ -547,6 +584,7 @@
     <div id="hubSong"><span>&#9835; <b id="hubSongName"></b></span><button class="btn violet" id="hubStop">&#9632; Stop</button></div>
     <div id="karaoke"><div id="kNow"></div><div id="kNext"></div></div>
     <div id="cuName"></div>
+    <div id="hubLogo"></div>
     <div id="fiveRing"><i></i></div>
     <div id="cuBar">
       <button class="cuBtn" id="cuFive"><b>&#9995;</b>High five</button>
@@ -595,6 +633,39 @@
     <div id="lessonReps"></div>
     <div class="panel" id="lessonMoves"><div class="title" id="lsName"></div><div id="lmList"></div></div>
   </section>
+
+  <!-- the first-time onboarding (onboard.js, onboard.css): Idol Debut's screens -->
+  <!-- the "what next" hint (hints.js): a bubble with an arrow at a button, taps go through it -->
+  <div id="hint"><span></span></div>
+  <div id="obSteps"></div>
+  <section class="screen" id="scrCreate">
+    <!-- laid out as the wardrobe (#scrWard): her chip top left, categories down the left, the panel right -->
+    <button class="wardIdol on" id="crName" style="--c:#ff5cb8"><i class="crPen"></i><span id="crNameTxt"></span></button>
+    <div id="crCats"></div>
+    <div class="panel" id="crPanel"><div class="title" id="crTitle"></div><div id="crGrid"></div>
+      <button class="btn" id="crNext">Next &#9654;</button></div>
+    <div id="crNames"><div class="panel"><div class="nmHead"><div class="title">Pick her name</div><button class="dice" id="crNameDice" aria-label="Surprise me"><img src="onboard/assets/ui/glyph_dice.webp" alt=""></button></div>
+      <div id="crNameGrid"></div></div></div>
+  </section>
+  <section class="screen" id="scrMembers">
+    <div class="idbTitle"><h1 id="mbTitle"></h1><p id="mbSub"></p></div>
+    <div id="mbTags"></div>
+    <div id="mbBio"></div>
+    <button id="mbNext" class="idbBtn ready">Next <svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
+  </section>
+  <section class="screen" id="scrIdentity">
+    <div class="idbTitle"><h1 id="idTitle"></h1><p id="idSub"></p></div>
+    <div id="idPreview" class="idbPanel"></div>
+    <div id="idPanel" class="idbPanel">
+      <div id="idTabs" class="idbTabs"></div>
+      <div id="idBody" style="flex: 1; min-height: 0; display: flex;"></div>
+      <div id="idFoot">
+        <div class="idbPill" style="padding: 1cqh"><button class="dice" id="idDice" aria-label="Surprise me"><img src="onboard/assets/ui/glyph_dice.webp" alt=""></button></div>
+        <button id="idNext" class="idbBtn ready">Next <svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <div id="obJudges"></div>
 
   <div id="cHud">
     <div class="pill"><img src="tour-loop/assets/ui/pin.webp" alt=""><span id="cityName"></span></div>
@@ -651,6 +722,9 @@
 <script src="idol-stage/lyrics.js"></script>
 <script src="idol-stage/hub.js"></script>
 <script src="idol-stage/wardrobe.js"></script>
+<script src="idol-stage/onboard-data.js"></script>
+<script src="idol-stage/onboard.js"></script>
+<script src="idol-stage/hints.js"></script>
 <script src="idol-stage/debug.js"></script>
 <script src="idol-stage/main.js"></script>
 </body>

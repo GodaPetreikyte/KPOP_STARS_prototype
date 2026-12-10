@@ -1,0 +1,274 @@
+/* onboard.css — the first-time onboarding's screens (onboard.js): Create your idol, Meet the group, the
+   group's name and logo, the step chips and the audition's judges. Below the first block, the rules are
+   Idol Debut's (idol-debut.html: shared pieces, create, bio card, identity, logo), copied as they are,
+   art paths moved to onboard/assets/. Sizes in cqh (1% of #stage's height). */
+
+/* ---- screens and rooms */
+body[data-phase=obCreate] #scrCreate, body[data-phase=obMembers] #scrMembers,
+body[data-phase=obName] #scrIdentity, body[data-phase=obLogo] #scrIdentity { visibility: visible; }
+body[data-phase=obCreate] #bg { will-change: transform; }
+/* the name and logo makers' calm backdrop: violet with soft rays */
+#obRays { position: fixed; inset: 0; display: none; background:
+  radial-gradient(60% 70% at 30% 50%, rgba(255,190,255,.35), transparent 70%),
+  repeating-conic-gradient(from 0deg at 30% 50%, rgba(255,255,255,.07) 0 6deg, transparent 6deg 18deg),
+  linear-gradient(135deg, #8a3fd8, #4a1aa8 60%, #3a1290); }
+body[data-phase=obName] #obRays, body[data-phase=obLogo] #obRays { display: block; }
+
+/* ---- the step chips (top left; not over the concert's HUD) */
+#obSteps { position: absolute; left: 2.4cqh; top: 2cqh; z-index: 9; display: none; gap: 1cqh; pointer-events: none; }
+body.onboarding:is([data-phase=obCreate], [data-phase=obMembers], [data-phase=obName], [data-phase=obLogo], [data-phase=lesson]) #obSteps { display: flex; }
+#obSteps i { font-style: normal; padding: .5cqh 1.6cqh; border-radius: 3cqh; font-size: 2.2cqh; font-weight: 700; color: #e8d8ff; background: rgba(40,10,90,.6); }
+#obSteps i.on { background: #ff5cb8; color: #fff; }
+#obSteps i.done { background: rgba(255,255,255,.85); color: #7a4fe0; }
+body.onboarding #lessonHome { display: none; }   /* no way out of the first lesson */
+
+/* ---- create: laid out and drawn as the wardrobe (idol-stage.html's #scrWard rules: .wardIdol, .wardCat,
+   .panel, .item; the categories beside the panel). Her chip top left asks for a name until one is picked;
+   the step chips sit where the wardrobe's coins are. */
+#crName { position: absolute; left: 3cqh; top: 3cqh; cursor: pointer; }
+#crName .crPen { width: 6.8cqh; height: 6.8cqh; border-radius: 50%; flex: none; box-shadow: 0 0 0 .3cqh var(--c);
+  background: #ff5cb8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z'/%3E%3C/svg%3E") center / 55% no-repeat; }
+#crName.need { animation: idbBreathe 1.4s ease-in-out infinite; }
+#crName.need #crNameTxt { color: #e0389a; }
+#crNameTxt.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); display: inline-block; }
+body[data-phase=obCreate] #obSteps { left: auto; right: 76cqh; top: 4.4cqh; }
+@media (max-aspect-ratio: 3/2) { body[data-phase=obCreate] #obSteps { top: 12.5cqh; } }
+#crCats { position: absolute; right: 60.5cqh; top: 13.5cqh; display: flex; flex-direction: column; gap: 1.1cqh; }
+/* categories not reached yet: dimmed with a lock (Next leads to them in order) */
+#crCats .wardCat.locked { filter: grayscale(.6) brightness(.75); }
+#crCats .wardCat.locked::after { content: ''; position: absolute; right: -.8cqh; top: -.8cqh; width: 4.6cqh; height: 4.6cqh;
+  background: url('../tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+#crCats .wardCat.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); }
+#crNext.nudge { animation: crNudge .5s; }
+@keyframes crNudge { 30% { scale: 1.1; } 60% { scale: .96; } }
+#crPanel { right: 3cqh; top: 3cqh; bottom: 3cqh; width: 56cqh; padding: 2cqh 2.4cqh; display: flex; flex-direction: column; gap: 1.4cqh; }
+#crPanel .title { font-size: 3.6cqh; text-align: center; }
+#crGrid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqh 1.4cqh; align-content: start; overflow-y: auto; touch-action: pan-y; padding: .6cqh; }
+#crGrid .item .sw { width: 62%; height: 62%; border-radius: 50%; box-shadow: inset 0 -1cqh 0 rgba(0,0,0,.18), 0 0 0 .5cqh #fff, 0 0 0 .8cqh rgba(60,10,120,.25); }
+#crGrid .item.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); }
+#crNext { flex: none; height: 8cqh; font-size: 3cqh; }
+/* likes: the two rows span the grid; the topics are wardrobe cards, a word under the picture */
+#crGrid[data-tab="likes"] { grid-template-columns: repeat(4, 1fr); gap: 1.2cqh 1cqh; }
+#crGrid[data-tab="likes"] .lkRow { grid-column: 1 / -1; }
+#crGrid .item.topic { flex-direction: column; gap: .2cqh; padding: .6cqh .3cqh; }
+#crGrid .item.topic .idbTopic { flex-direction: column; gap: .3cqh; }
+#crGrid .item.topic .idbTopic img { width: 6cqh; height: 6cqh; }
+#crGrid .item.topic .idbTopic b { font-size: 1.7cqh; line-height: 1.05; text-align: center; white-space: normal; }
+#crGrid .item.topic.worn::after { width: 3.2cqh; height: 3.2cqh; right: .3cqh; top: .3cqh; }
+#crGrid[data-tab="likes"] .lkGrid { display: contents; }
+.lkGrid.dislikes .item.worn { box-shadow: inset 0 0 0 .6cqh #6f7dff, inset 0 -.6cqh 0 rgba(150,90,200,.25); }
+.lkGrid.dislikes .item.worn::after { background-color: #6f7dff; }
+/* the names window: the wardrobe's panel, the names as its cards */
+#crNames > .panel { position: relative; width: 74cqh; padding: 2.6cqh 3cqh 3.2cqh; display: flex; flex-direction: column; align-items: center; gap: 2.2cqh;
+  scale: .85; transition: scale .25s cubic-bezier(.3,1.5,.5,1); }
+#crNameGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.6cqh 1.4cqh; width: 100%; }
+#crNameGrid .item { aspect-ratio: auto; height: 8cqh; font-size: 3.4cqh; font-weight: 800; color: var(--ink); cursor: pointer; }
+#crNameGrid .item.worn::after { width: 3.2cqh; height: 3.2cqh; right: -.6cqh; top: -.8cqh; }
+
+/* ---- meet the group: the bio card over the empty side, Next bottom right, tags at the line-up */
+#mbTags { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+#mbBio { position: absolute; z-index: 4; top: 15cqh; width: 52cqh; pointer-events: none;
+  opacity: 0; scale: .8; transition: opacity .2s, scale .25s cubic-bezier(.3,1.5,.5,1); }
+#mbBio.show { opacity: 1; scale: 1; }
+#mbNext { position: absolute; right: 3cqh; bottom: 4cqh; display: none; }
+#mbNext.show { display: inline-flex; }
+#scrMembers .idbTitle { top: 3cqh; }
+
+/* ---- the audition's judges: a row in front of the crowd, their bubbles above them */
+#obJudges { position: absolute; left: 50%; bottom: 2cqh; translate: -50% 0; z-index: 8; display: none; gap: 5cqh; pointer-events: none; }
+body.onboarding[data-phase=concert] #obJudges.on { display: flex; }
+#obJudges .idbJudge { width: 12cqh; height: 12cqh; }
+#obJudges .idbJudgeSay { right: auto; left: 50%; top: auto; bottom: calc(100% + 1.8cqh); translate: -50% 0; transform-origin: 50% 100%; font-size: 2.8cqh; }
+#obJudges .idbJudgeSay::after { right: auto; left: 50%; top: 100%; margin: 0 0 0 -1.2cqh; border: 1.2cqh solid transparent; border-top: 1.6cqh solid #fff; border-bottom: 0; }
+
+/* ---- the logo elsewhere: the hub's corner, the debut popup */
+#hubLogo { position: absolute; left: 3cqh; bottom: 3cqh; pointer-events: none; transition: opacity .3s; }
+#hubLogo .idbLogo { --ls: 4.4cqh; }
+#scrHub.close #hubLogo, #scrHub.song #hubLogo { opacity: 0; }
+.obDebutLogo { padding: 1cqh 0 0; }
+.obDebutLogo .idbLogo { --ls: 9cqh; }
+
+/* ======== Idol Debut's rules ======== */
+  /* ---- shared pieces */
+  .idbTitle { position: absolute; top: 3cqh; left: 0; right: 0; text-align: center; pointer-events: none; }
+  .idbTitle h1 { margin: 0; font-weight: 700; font-size: 6.4cqh; letter-spacing: .1cqh; color: #fff;
+    -webkit-text-stroke: .35cqh #3a1670; paint-order: stroke fill; text-shadow: 0 .5cqh 0 #3a1670; }
+  .idbTitle p { margin: .4cqh 0 0; font-weight: 600; font-size: 3cqh; color: #ffe8ff; -webkit-text-stroke: .2cqh #3a1670; paint-order: stroke fill; }
+  .idbBtn { border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 1.2cqh;
+    height: 11cqh; min-width: 11cqh; padding: 0 3.6cqh; border-radius: 6cqh; color: #fff; font-weight: 700; font-size: 4.2cqh; letter-spacing: .1cqh;
+    background: linear-gradient(180deg, #ff7cc8, #e0389a); box-shadow: 0 .8cqh 0 #8f1c62, inset 0 .4cqh 0 rgba(255,255,255,.35);
+    -webkit-text-stroke: .15cqh rgba(90,10,60,.6); paint-order: stroke fill; transition: scale .12s; }
+  .idbBtn:active { translate: 0 .5cqh; box-shadow: 0 .3cqh 0 #8f1c62; }
+  .idbBtn.violet { background: linear-gradient(180deg, #b48cff, #7a4fe0); box-shadow: 0 .8cqh 0 #45228f, inset 0 .4cqh 0 rgba(255,255,255,.35); }
+  .idbBtn.violet:active { box-shadow: 0 .3cqh 0 #45228f; }
+  .idbBtn.round { padding: 0; width: 11cqh; }
+  .idbBtn svg { width: 5.6cqh; height: 5.6cqh; flex: none; }
+  .idbBtn img { width: 7cqh; height: 7cqh; object-fit: contain; flex: none; }
+  .idbBtn.off { filter: grayscale(.7) brightness(.8); }
+  .idbBtn.ready { animation: idbBreathe 1.4s ease-in-out infinite; }
+  @keyframes idbBreathe { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
+  .idbPanel { position: absolute; border-radius: 4cqh; background: linear-gradient(180deg, rgba(120,60,230,.95), rgba(80,30,190,.95));
+    box-shadow: 0 0 0 .5cqh rgba(255,200,255,.45), 0 2cqh 5cqh rgba(10,0,25,.45); }
+  .idbTabs { display: flex; gap: 1cqh; padding: .8cqh; border-radius: 5cqh; background: rgba(40,10,100,.55); }
+  .idbTab { flex: 1; height: 8cqh; border: 0; border-radius: 4cqh; background: transparent; color: #e8d8ff; font-weight: 700; font-size: 3.2cqh;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 1cqh; }
+  .idbTab img { height: 6cqh; }
+  .idbTab.on { background: #fff; color: #e0389a; box-shadow: 0 .5cqh 0 rgba(60,10,120,.4); }
+  .idbGrid { display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 1.8cqh; }
+  .idbCard { position: relative; width: 15cqh; height: 15cqh; border-radius: 3cqh; border: 0; cursor: pointer; padding: 1cqh;
+    background: linear-gradient(180deg, #fff, #f1e6ff); box-shadow: 0 .7cqh 0 rgba(50,10,110,.45);
+    display: flex; align-items: center; justify-content: center; transition: scale .12s; }
+  .idbCard img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+  .idbCard.on { background: linear-gradient(180deg, #fff3fb, #ffd8f0); box-shadow: 0 0 0 .6cqh #ffc83d, 0 .7cqh 0 rgba(50,10,110,.45); scale: 1.05; }
+  .idbCard.on::after { content: ''; position: absolute; right: -1.6cqh; top: -1.6cqh; width: 5.4cqh; height: 5.4cqh;
+    background: url('../onboard/assets/ui/style_check_badge.webp') center / contain no-repeat; }
+  .idbCard.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes idbCardPop { from { scale: .8; } to { scale: 1.05; } }
+  .idbCard .sw { width: 9cqh; height: 9cqh; border-radius: 50%; box-shadow: inset 0 -1cqh 0 rgba(0,0,0,.18), 0 0 0 .5cqh #fff, 0 0 0 .8cqh rgba(60,10,120,.25); }
+  .idbCard .none { width: 8cqh; height: 8cqh; border-radius: 50%; border: .8cqh solid #c9b6ee; position: relative; }
+  .idbCard .none::after { content: ''; position: absolute; left: 50%; top: -10%; width: .8cqh; height: 120%; margin-left: -.4cqh; background: #c9b6ee; rotate: 45deg; }
+  .idbPill { border: 0; font-family: inherit; display: flex; align-items: center; gap: 1.4cqh; padding: 1cqh 1cqh 1cqh 3.6cqh; border-radius: 6cqh; background: #fff;
+    color: #3a1670; font-weight: 700; font-size: 4.6cqh; box-shadow: 0 .7cqh 0 rgba(50,10,110,.45); cursor: pointer; }
+  @keyframes idbRoll { from { rotate: -200deg; scale: .6; } to { rotate: 0deg; scale: 1; } }
+  .idbPill span.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); display: inline-block; }
+
+  /* ---- create */
+  /* the Extras tab while a won extra waits to be seen, and Home's STYLE */
+  .idbTab.hasNew::after { content: 'NEW'; position: absolute; right: -1cqh; top: -1cqh; padding: .1cqh 1cqh; border-radius: 1.4cqh; font-size: 2cqh; font-weight: 800;
+    color: #fff; background: #ff3d8b; box-shadow: 0 .3cqh 0 rgba(40,10,90,.35); animation: idbDotPulse 1.2s ease-in-out infinite; }
+  /* the names window: a grid of names over the room, the dice for a surprise */
+  #crNames { position: absolute; inset: 0; z-index: 6; background: rgba(20,4,45,.45); display: flex; align-items: center; justify-content: center;
+    visibility: hidden; opacity: 0; transition: opacity .2s, visibility 0s .2s; }
+  #crNames.show { visibility: visible; opacity: 1; transition: opacity .2s; }
+  #crNames.show > div { scale: 1; }
+  /* the dice sits in the title row, clear of the name chips */
+  #crNames .nmHead { display: flex; align-items: center; justify-content: center; gap: 2.4cqh; }
+  .dice { width: 8.6cqh; height: 8.6cqh; border-radius: 50%; border: 0; cursor: pointer; flex: none;
+    background: linear-gradient(180deg, #b48cff, #7a4fe0); box-shadow: 0 .5cqh 0 #45228f, inset 0 0 0 .4cqh rgba(255,255,255,.5); position: relative; }
+  .dice { display: flex; align-items: center; justify-content: center; padding: 0; }
+  .dice img { width: 58%; height: 58%; margin-top: -.3cqh; }   /* the button's own drop shadow sits under it: nudged up to look centred */
+  .dice.roll img { animation: idbRoll .4s ease-out; }
+  /* likes: a LIKES row (3 slots) and a DISLIKES row (2), the open one lit; under them that side's topics */
+  .lkRow { width: 100%; border: 0; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1cqh; padding: 1cqh 1.4cqh;
+    border-radius: 3cqh; font-family: inherit; background: rgba(40,10,100,.45); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.25); }
+  .lkRow b { display: flex; align-items: center; gap: .8cqh; font-size: 3.2cqh; font-weight: 800; color: #fff; letter-spacing: .15cqh; }
+  .lkRow b img { width: 4.4cqh; height: 4.4cqh; }
+  .lkRow.likes.cur { background: linear-gradient(180deg, #ff8fd0, #e0389a); box-shadow: 0 0 0 .4cqh #fff; }
+  .lkRow.dislikes.cur { background: linear-gradient(180deg, #8fa2ff, #5a4fd0); box-shadow: 0 0 0 .4cqh #fff; }
+  .lkRow span { display: flex; gap: 1cqh; }
+  .lkSlot { width: 8.4cqh; height: 8.4cqh; border-radius: 2.2cqh; border: .35cqh dashed rgba(255,255,255,.7); background: rgba(255,255,255,.12);
+    display: flex; align-items: center; justify-content: center; padding: 0; }
+  .lkSlot.on { border: 0; background: #fff; cursor: pointer; box-shadow: 0 .5cqh 0 rgba(40,10,90,.35); }
+  .lkSlot img { width: 6cqh; height: 6cqh; }
+  .lkGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1cqh; margin-top: .6cqh; }
+  .idbTopic { display: flex; align-items: center; gap: .8cqh; color: #3a1670; }
+  .idbTopic img { width: 3.6cqh; height: 3.6cqh; object-fit: contain; flex: none; }
+  .idbTopic b { font-size: 2.4cqh; font-weight: 600; white-space: nowrap; }
+  #crRug { position: absolute; width: 46cqh; height: 9cqh; margin-left: -23cqh; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255,120,220,.55), rgba(255,120,220,0)); }
+
+  #audJudges { position: absolute; right: 3cqh; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 3cqh; z-index: 4; pointer-events: none; }
+  .idbJudge { position: relative; width: 17cqh; height: 17cqh; border-radius: 50%; overflow: visible;
+    background: radial-gradient(circle at 50% 40%, #fff 0 18%, var(--jc) 62%, #7a4fe0 100%); box-shadow: 0 0 0 .6cqh #fff, 0 0 2.4cqh var(--jc), 0 .8cqh 0 rgba(40,10,90,.45); }
+  /* the silhouette fills the frame to its white ring: no band of background between them */
+  .idbJudge .sil { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+  .idbJudge .sil img { position: absolute; left: -6%; top: 2%; width: 112%; height: 112%; object-fit: cover; object-position: 50% 0; }
+  .idbJudge .q { position: absolute; left: 50%; bottom: -1.6cqh; translate: -50% 0; padding: .1cqh 1.4cqh; border-radius: 2cqh; font-style: normal;
+    font-weight: 800; font-size: 2.2cqh; color: #3a1670; background: #fff; letter-spacing: .15cqh; box-shadow: 0 .4cqh 0 rgba(40,10,90,.4); }
+  .idbJudgeSay { position: absolute; right: calc(100% + 2.4cqh); top: 50%; translate: 0 -50%; padding: 1.2cqh 2.4cqh; border-radius: 3cqh; white-space: nowrap;
+    font-style: normal; font-weight: 800; font-size: 3.4cqh; color: #3a1670; background: #fff; box-shadow: 0 .6cqh 0 rgba(40,10,90,.4);
+    opacity: 0; scale: .4; transform-origin: 100% 50%; transition: opacity .2s, scale .3s cubic-bezier(.3,1.6,.5,1); }
+  .idbJudgeSay::after { content: ''; position: absolute; right: -1.6cqh; top: 50%; margin-top: -1.2cqh; border: 1.2cqh solid transparent; border-left: 1.8cqh solid #fff; border-right: 0; }
+  .idbJudge.say .idbJudgeSay { opacity: 1; scale: 1; }
+  .idbJudge.say { animation: idbJudgeHop .5s cubic-bezier(.3,1.6,.5,1); }
+  .idbJudge.no { animation: idbJudgeShake .5s ease-in-out; }
+  @keyframes idbJudgeHop { 0% { translate: 0 0; } 40% { translate: 0 -2.4cqh; } 100% { translate: 0 0; } }
+  @keyframes idbJudgeShake { 0%, 100% { rotate: 0deg; } 25% { rotate: -6deg; } 75% { rotate: 6deg; } }
+  .idbTag { position: absolute; width: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+  .idbTag b { padding: .5cqh 2.2cqh; border-radius: 3cqh; white-space: nowrap; font-size: 3.4cqh; font-weight: 700; color: var(--tc);
+    background: #fff; box-shadow: 0 .5cqh 0 rgba(40,10,90,.35), inset 0 0 0 .35cqh var(--tc); transition: background .2s, color .2s, scale .25s cubic-bezier(.3,1.6,.5,1); }
+  .idbTag small { margin-top: .6cqh; font-size: 2.4cqh; font-weight: 600; color: #3a1670; padding: .2cqh 1.4cqh; border-radius: 2cqh; background: rgba(255,255,255,.85); white-space: nowrap; }
+  /* the check sits over the name tag, centred, above it in paint order */
+  .idbTag .check { position: absolute; z-index: 2; top: -6.4cqh; left: 0; width: 6cqh; height: 6cqh; margin-left: -3cqh; opacity: 0; scale: .3; transition: opacity .2s, scale .3s cubic-bezier(.3,1.6,.5,1); }
+  .idbTag.on b { background: var(--tc); color: #fff; scale: 1.12; -webkit-text-stroke: .12cqh rgba(40,10,90,.5); paint-order: stroke fill; }
+  .idbTag.on .check { opacity: 1; scale: 1; }
+  .idbTag.dim { opacity: .6; }
+  .idbTag.leader b { background: linear-gradient(180deg, #ffe36b, #ffb020); color: #5a3000; box-shadow: 0 .5cqh 0 rgba(40,10,90,.35); }
+  /* ---- the bio card: name, tag, role, a line, likes and dislikes (the Unity Hub's) */
+  .idbBio { padding: 2.4cqh 3cqh 2.6cqh; border-radius: 3.4cqh; color: #3a1670;
+    background: linear-gradient(180deg, #fbf4ff, #ecdcff); box-shadow: 0 0 0 .5cqh var(--tc), 0 1cqh 0 rgba(40,10,90,.35); }
+  .idbBio .hi { margin: 0 0 1cqh; font-size: 3.2cqh; font-weight: 700; color: #fff; background: var(--tc); padding: .8cqh 2cqh; border-radius: 3cqh; display: inline-block; }
+  .idbBio h3 { margin: 0; display: flex; align-items: center; gap: 1cqh; font-size: 5.4cqh; color: var(--tc); -webkit-text-stroke: .15cqh #3a1670; paint-order: stroke fill; }
+  .idbBio h3 img { width: 4cqh; height: 4cqh; }
+  .idbBio em { display: inline-block; margin-top: .4cqh; font-style: normal; font-size: 2.4cqh; font-weight: 700; color: #fff; background: var(--tc); padding: .3cqh 1.6cqh; border-radius: 2cqh; }
+  .idbBio .role { margin: 1cqh 0 0; font-size: 2.6cqh; font-weight: 700; }
+  .idbBio .line { margin: .4cqh 0 0; font-size: 2.5cqh; font-weight: 500; }
+  .idbBio .both { margin: 1cqh 0 0; font-size: 2.6cqh; font-weight: 700; color: #d01878; }
+  .idbBio .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4cqh; margin-top: 1.6cqh; }
+  .idbBio .cols > div { display: flex; flex-direction: column; gap: .8cqh; padding: 1.2cqh 1.4cqh; border-radius: 2cqh; background: rgba(255,255,255,.85); }
+  .idbBio h4 { margin: 0 0 .2cqh; display: flex; align-items: center; gap: .6cqh; font-size: 2.4cqh; color: #7a4fe0; }
+  .idbBio h4 img { width: 2.8cqh; height: 2.8cqh; }
+  .idbBio .idbTopic b { font-size: 2.2cqh; }
+  .idbBio .idbTopic.shared { background: #fff1a8; border-radius: 1.4cqh; box-shadow: 0 0 0 .3cqh #ffc83d; }
+  /* ---- group identity makers: preview left, choices right */
+  #idPreview { left: 4cqh; top: 16cqh; bottom: 6cqh; width: calc(100cqw - 70cqh - 10cqh); border-radius: 4cqh; overflow: hidden;
+    background: radial-gradient(60% 60% at 50% 50%, rgba(255,230,255,.8), rgba(220,170,255,.55) 60%, rgba(170,110,240,.5));
+    box-shadow: 0 0 0 .5cqh rgba(255,255,255,.55), 0 2cqh 5cqh rgba(20,0,50,.35); display: flex; align-items: center; justify-content: center; }
+  #idPreview .idbLogo { --ls: 11cqh; }
+  #idPanel { right: 4cqh; top: 16cqh; bottom: 6cqh; width: 70cqh; padding: 2.4cqh; display: flex; flex-direction: column; gap: 2.4cqh; }
+  #idPanel .idbGrid { flex: 1; min-height: 0; align-content: center; }
+  #idPanel .idbCard { width: 14.5cqh; height: 14.5cqh; }
+  #idPanel[data-tab="letters"] .idbCard { width: 12.4cqh; height: 11cqh; }
+  #idPanel[data-tab="charm"] .idbCard { width: 11.4cqh; height: 11.4cqh; }
+  #idPanel[data-tab="extra"] .idbCard { width: 12cqh; height: 12cqh; }
+  #idPanel .idbCard.word { width: auto; min-width: 14cqh; height: 8.6cqh; padding: 0 2cqh; font-size: 3.6cqh; font-weight: 700; color: #5a2aa8; border-radius: 4.3cqh; }
+  #idPanel .idbCard.word.on::after { width: 4cqh; height: 4cqh; right: -1cqh; top: -1.2cqh; }
+  .idWords { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 2cqh; min-height: 0; }
+  .idWords > div { display: flex; flex-direction: column; gap: 1.2cqh; align-items: center; justify-content: center; }
+  .idWords h4 { margin: 0; font-size: 2.8cqh; color: #ffe8ff; letter-spacing: .2cqh; }
+  .idWords .idbGrid { gap: 1.1cqh; }
+  #idPanel .idWords .idbCard.word { min-width: 0; width: 14.4cqh; height: 6.6cqh; font-size: 3.1cqh; padding: 0 1cqh; }
+  #idFoot { display: flex; justify-content: space-between; align-items: center; }
+  #idMascotName { position: absolute; left: 50%; bottom: 3.5cqh; translate: -50% 0; }
+  .idFontCard { font-size: 7cqh !important; }
+  .idHueCard { width: 11cqh; height: 11cqh; border-radius: 50%; }
+  /* ---- the logo: a charm over the name, stroke layer under a gradient fill layer */
+  .idbLogo { --ls: 8cqh; position: relative; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+  .idbLogo .charm { width: calc(var(--ls) * 1.25); height: calc(var(--ls) * 1.25); margin-bottom: calc(var(--ls) * -.38); position: relative; z-index: 1;
+    object-fit: contain; filter: drop-shadow(0 calc(var(--ls) * .06) 0 rgba(40,10,90,.35)); animation: idbCharm 2.4s ease-in-out infinite; }
+  @keyframes idbCharm { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+  .idbLogo .txt { position: relative; display: grid; font-size: var(--ls); line-height: 1; white-space: nowrap; text-transform: uppercase; }
+  .idbLogo .txt > span { grid-area: 1 / 1; display: flex; }
+  .idbLogo .txt i { font-style: normal; display: inline-block; }
+  /* outlines are rings of text-shadows, never -webkit-text-stroke: a stroke traces every contour of
+     the font, and Fredoka's overlapping ones (the joins of W, M, K, A, V) showed as short dark strikes
+     inside the letters. The stroke layer is filled with the colour's bottom tone, so any seam in the
+     gradient layer above shows that colour, not black. */
+  .idbLogo .lgS i { color: var(--b); text-shadow: calc(var(--ls) * 0.100) calc(var(--ls) * 0.000) 0 var(--s), calc(var(--ls) * 0.092) calc(var(--ls) * 0.038) 0 var(--s), calc(var(--ls) * 0.071) calc(var(--ls) * 0.071) 0 var(--s), calc(var(--ls) * 0.038) calc(var(--ls) * 0.092) 0 var(--s), calc(var(--ls) * 0.000) calc(var(--ls) * 0.100) 0 var(--s), calc(var(--ls) * -0.038) calc(var(--ls) * 0.092) 0 var(--s), calc(var(--ls) * -0.071) calc(var(--ls) * 0.071) 0 var(--s), calc(var(--ls) * -0.092) calc(var(--ls) * 0.038) 0 var(--s), calc(var(--ls) * -0.100) calc(var(--ls) * 0.000) 0 var(--s), calc(var(--ls) * -0.092) calc(var(--ls) * -0.038) 0 var(--s), calc(var(--ls) * -0.071) calc(var(--ls) * -0.071) 0 var(--s), calc(var(--ls) * -0.038) calc(var(--ls) * -0.092) 0 var(--s), calc(var(--ls) * -0.000) calc(var(--ls) * -0.100) 0 var(--s), calc(var(--ls) * 0.038) calc(var(--ls) * -0.092) 0 var(--s), calc(var(--ls) * 0.071) calc(var(--ls) * -0.071) 0 var(--s), calc(var(--ls) * 0.092) calc(var(--ls) * -0.038) 0 var(--s), calc(var(--ls) * 0.100) calc(var(--ls) * 0.060) 0 var(--s), calc(var(--ls) * 0.087) calc(var(--ls) * 0.110) 0 var(--s), calc(var(--ls) * 0.050) calc(var(--ls) * 0.147) 0 var(--s), calc(var(--ls) * 0.000) calc(var(--ls) * 0.160) 0 var(--s), calc(var(--ls) * -0.050) calc(var(--ls) * 0.147) 0 var(--s), calc(var(--ls) * -0.087) calc(var(--ls) * 0.110) 0 var(--s), calc(var(--ls) * -0.100) calc(var(--ls) * 0.060) 0 var(--s), calc(var(--ls) * -0.087) calc(var(--ls) * 0.010) 0 var(--s), calc(var(--ls) * -0.050) calc(var(--ls) * -0.027) 0 var(--s), calc(var(--ls) * -0.000) calc(var(--ls) * -0.040) 0 var(--s), calc(var(--ls) * 0.050) calc(var(--ls) * -0.027) 0 var(--s), calc(var(--ls) * 0.087) calc(var(--ls) * 0.010) 0 var(--s); }
+  .idbLogo .lgF i { background: linear-gradient(180deg, var(--a) 15%, var(--b) 85%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .idbLogo.f-bubble .txt { font-weight: 700; letter-spacing: .02em; }
+  .idbLogo.f-chrome .txt { font-weight: 600; letter-spacing: .04em; transform: skewX(-10deg); }
+  .idbLogo.f-chrome .lgF i { background-image: linear-gradient(180deg, #fff 0%, var(--a) 30%, var(--b) 50%, #fff 52%, var(--a) 80%); }
+  .idbLogo.f-neon .txt { font-weight: 500; letter-spacing: .08em; }
+  .idbLogo.f-neon .lgS i { color: var(--b); text-shadow: calc(var(--ls) * 0.040) calc(var(--ls) * 0.000) 0 var(--b), calc(var(--ls) * 0.035) calc(var(--ls) * 0.020) 0 var(--b), calc(var(--ls) * 0.020) calc(var(--ls) * 0.035) 0 var(--b), calc(var(--ls) * 0.000) calc(var(--ls) * 0.040) 0 var(--b), calc(var(--ls) * -0.020) calc(var(--ls) * 0.035) 0 var(--b), calc(var(--ls) * -0.035) calc(var(--ls) * 0.020) 0 var(--b), calc(var(--ls) * -0.040) calc(var(--ls) * 0.000) 0 var(--b), calc(var(--ls) * -0.035) calc(var(--ls) * -0.020) 0 var(--b), calc(var(--ls) * -0.020) calc(var(--ls) * -0.035) 0 var(--b), calc(var(--ls) * -0.000) calc(var(--ls) * -0.040) 0 var(--b), calc(var(--ls) * 0.020) calc(var(--ls) * -0.035) 0 var(--b), calc(var(--ls) * 0.035) calc(var(--ls) * -0.020) 0 var(--b), 0 0 calc(var(--ls) * .25) var(--b), 0 0 calc(var(--ls) * .5) var(--b); }
+  .idbLogo.f-neon .lgF i { background: none; color: #fff; }
+  /* block: a deep 3D stack under the outline */
+  .idbLogo.f-block .txt { font-weight: 700; letter-spacing: .03em; }
+  .idbLogo.f-block .lgS i { text-shadow: calc(var(--ls) * 0.090) calc(var(--ls) * 0.000) 0 var(--s), calc(var(--ls) * 0.083) calc(var(--ls) * 0.034) 0 var(--s), calc(var(--ls) * 0.064) calc(var(--ls) * 0.064) 0 var(--s), calc(var(--ls) * 0.034) calc(var(--ls) * 0.083) 0 var(--s), calc(var(--ls) * 0.000) calc(var(--ls) * 0.090) 0 var(--s), calc(var(--ls) * -0.034) calc(var(--ls) * 0.083) 0 var(--s), calc(var(--ls) * -0.064) calc(var(--ls) * 0.064) 0 var(--s), calc(var(--ls) * -0.083) calc(var(--ls) * 0.034) 0 var(--s), calc(var(--ls) * -0.090) calc(var(--ls) * 0.000) 0 var(--s), calc(var(--ls) * -0.083) calc(var(--ls) * -0.034) 0 var(--s), calc(var(--ls) * -0.064) calc(var(--ls) * -0.064) 0 var(--s), calc(var(--ls) * -0.034) calc(var(--ls) * -0.083) 0 var(--s), calc(var(--ls) * -0.000) calc(var(--ls) * -0.090) 0 var(--s), calc(var(--ls) * 0.034) calc(var(--ls) * -0.083) 0 var(--s), calc(var(--ls) * 0.064) calc(var(--ls) * -0.064) 0 var(--s), calc(var(--ls) * 0.083) calc(var(--ls) * -0.034) 0 var(--s), calc(var(--ls) * 0.090) calc(var(--ls) * 0.070) 0 var(--s), calc(var(--ls) * 0.078) calc(var(--ls) * 0.115) 0 var(--s), calc(var(--ls) * 0.045) calc(var(--ls) * 0.148) 0 var(--s), calc(var(--ls) * 0.000) calc(var(--ls) * 0.160) 0 var(--s), calc(var(--ls) * -0.045) calc(var(--ls) * 0.148) 0 var(--s), calc(var(--ls) * -0.078) calc(var(--ls) * 0.115) 0 var(--s), calc(var(--ls) * -0.090) calc(var(--ls) * 0.070) 0 var(--s), calc(var(--ls) * -0.078) calc(var(--ls) * 0.025) 0 var(--s), calc(var(--ls) * -0.045) calc(var(--ls) * -0.008) 0 var(--s), calc(var(--ls) * -0.000) calc(var(--ls) * -0.020) 0 var(--s), calc(var(--ls) * 0.045) calc(var(--ls) * -0.008) 0 var(--s), calc(var(--ls) * 0.078) calc(var(--ls) * 0.025) 0 var(--s), calc(var(--ls) * 0.090) calc(var(--ls) * 0.130) 0 var(--b), calc(var(--ls) * 0.078) calc(var(--ls) * 0.175) 0 var(--b), calc(var(--ls) * 0.045) calc(var(--ls) * 0.208) 0 var(--b), calc(var(--ls) * 0.000) calc(var(--ls) * 0.220) 0 var(--b), calc(var(--ls) * -0.045) calc(var(--ls) * 0.208) 0 var(--b), calc(var(--ls) * -0.078) calc(var(--ls) * 0.175) 0 var(--b), calc(var(--ls) * -0.090) calc(var(--ls) * 0.130) 0 var(--b), calc(var(--ls) * -0.078) calc(var(--ls) * 0.085) 0 var(--b), calc(var(--ls) * -0.045) calc(var(--ls) * 0.052) 0 var(--b), calc(var(--ls) * -0.000) calc(var(--ls) * 0.040) 0 var(--b), calc(var(--ls) * 0.045) calc(var(--ls) * 0.052) 0 var(--b), calc(var(--ls) * 0.078) calc(var(--ls) * 0.085) 0 var(--b); }
+  /* outline: white letters, a thin dark rim, a thick colour rim */
+  .idbLogo.f-outline .txt { font-weight: 700; letter-spacing: .06em; }
+  .idbLogo.f-outline .lgS i { text-shadow: calc(var(--ls) * 0.130) calc(var(--ls) * 0.000) 0 var(--b), calc(var(--ls) * 0.120) calc(var(--ls) * 0.050) 0 var(--b), calc(var(--ls) * 0.092) calc(var(--ls) * 0.092) 0 var(--b), calc(var(--ls) * 0.050) calc(var(--ls) * 0.120) 0 var(--b), calc(var(--ls) * 0.000) calc(var(--ls) * 0.130) 0 var(--b), calc(var(--ls) * -0.050) calc(var(--ls) * 0.120) 0 var(--b), calc(var(--ls) * -0.092) calc(var(--ls) * 0.092) 0 var(--b), calc(var(--ls) * -0.120) calc(var(--ls) * 0.050) 0 var(--b), calc(var(--ls) * -0.130) calc(var(--ls) * 0.000) 0 var(--b), calc(var(--ls) * -0.120) calc(var(--ls) * -0.050) 0 var(--b), calc(var(--ls) * -0.092) calc(var(--ls) * -0.092) 0 var(--b), calc(var(--ls) * -0.050) calc(var(--ls) * -0.120) 0 var(--b), calc(var(--ls) * -0.000) calc(var(--ls) * -0.130) 0 var(--b), calc(var(--ls) * 0.050) calc(var(--ls) * -0.120) 0 var(--b), calc(var(--ls) * 0.092) calc(var(--ls) * -0.092) 0 var(--b), calc(var(--ls) * 0.120) calc(var(--ls) * -0.050) 0 var(--b), calc(var(--ls) * 0.120) calc(var(--ls) * 0.070) 0 var(--s), calc(var(--ls) * 0.104) calc(var(--ls) * 0.130) 0 var(--s), calc(var(--ls) * 0.060) calc(var(--ls) * 0.174) 0 var(--s), calc(var(--ls) * 0.000) calc(var(--ls) * 0.190) 0 var(--s), calc(var(--ls) * -0.060) calc(var(--ls) * 0.174) 0 var(--s), calc(var(--ls) * -0.104) calc(var(--ls) * 0.130) 0 var(--s), calc(var(--ls) * -0.120) calc(var(--ls) * 0.070) 0 var(--s), calc(var(--ls) * -0.104) calc(var(--ls) * 0.010) 0 var(--s), calc(var(--ls) * -0.060) calc(var(--ls) * -0.034) 0 var(--s), calc(var(--ls) * -0.000) calc(var(--ls) * -0.050) 0 var(--s), calc(var(--ls) * 0.060) calc(var(--ls) * -0.034) 0 var(--s), calc(var(--ls) * 0.104) calc(var(--ls) * 0.010) 0 var(--s); }
+  .idbLogo.f-outline .lgF i { background: none; color: #fff; text-shadow: calc(var(--ls) * 0.035) calc(var(--ls) * 0.000) 0 var(--s), calc(var(--ls) * 0.030) calc(var(--ls) * 0.017) 0 var(--s), calc(var(--ls) * 0.018) calc(var(--ls) * 0.030) 0 var(--s), calc(var(--ls) * 0.000) calc(var(--ls) * 0.035) 0 var(--s), calc(var(--ls) * -0.017) calc(var(--ls) * 0.030) 0 var(--s), calc(var(--ls) * -0.030) calc(var(--ls) * 0.017) 0 var(--s), calc(var(--ls) * -0.035) calc(var(--ls) * 0.000) 0 var(--s), calc(var(--ls) * -0.030) calc(var(--ls) * -0.017) 0 var(--s), calc(var(--ls) * -0.018) calc(var(--ls) * -0.030) 0 var(--s), calc(var(--ls) * -0.000) calc(var(--ls) * -0.035) 0 var(--s), calc(var(--ls) * 0.018) calc(var(--ls) * -0.030) 0 var(--s), calc(var(--ls) * 0.030) calc(var(--ls) * -0.018) 0 var(--s); }
+  /* wavy: the letters ride a still wave */
+  .idbLogo.f-wavy .txt { font-weight: 700; letter-spacing: .02em; }
+  .idbLogo.f-wavy .txt i:nth-child(4n+2) { translate: 0 calc(var(--ls) * -.13); }
+  .idbLogo.f-wavy .txt i:nth-child(4n) { translate: 0 calc(var(--ls) * .13); }
+  /* retro: a hard two-tone split, italic */
+  .idbLogo.f-retro .txt { font-weight: 700; letter-spacing: .03em; transform: skewX(-12deg); }
+  .idbLogo.f-retro .lgF i { background-image: linear-gradient(180deg, var(--a) 0 52%, var(--b) 52% 100%); }
+  /* glitter: sparkly dots over the colour */
+  .idbLogo.f-glitter .txt { font-weight: 700; letter-spacing: .04em; }
+  .idbLogo.f-glitter .lgF i { background-image: radial-gradient(circle, rgba(255,255,255,.95) 0 8%, transparent 10%), linear-gradient(180deg, var(--a), var(--b));
+    background-size: calc(var(--ls) * .16) calc(var(--ls) * .16), 100% 100%; }
+  .idbLogo.pop { animation: idbLogoPop .4s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes idbLogoPop { from { scale: .85; } to { scale: 1; } }

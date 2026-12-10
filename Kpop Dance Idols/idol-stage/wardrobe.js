@@ -10,7 +10,7 @@
 //             theme (IsCloset.fit: each girl wants a few pieces in it; a piece two girls share counts
 //             half), a little meter per girl, and "Go on stage!" to the concert.
 // All three idols are on stage as a carousel, the one being dressed in front, the other two behind and
-// dimmed; her chip or a tap on another brings that one forward. The camera frames the part being dressed
+// dimmed; her chip or a tap on another brings that one forward. The categories sit beside the items panel. The camera frames the part being dressed
 // (IS_WARD_VIEW).
 
 // The whole-body feet and height (cqh, Tour Loop's TL_STYLE_*); per category the zoom `z` onto the point
@@ -22,6 +22,8 @@ const IS_WARD_VIEW = {
   bottom: { z: 1.35, at: 0.37, y: 52 }, shoes: { z: 1.6, at: 0.07, y: 72 }, acc: { z: 1.2, at: 0.66, y: 46 },
 };
 const IS_WARD_SLOTS = { front: { dx: 0, up: 0, s: 1, lit: 1 }, side: { dx: 25, up: 7, s: 0.8, lit: 0.45 }, back: { dx: 0, up: 11, s: 0.66, lit: 0.3 }, ease: 9, closeIn: 0.22 };
+// The categories sit beside the items panel: they start this many cqh from the right (the idol is framed left of them).
+const IS_WARD_LEFT_OF = 76;
 const IS_WARD_REACT = ['kpop pose one shots/01 pose 2', 'kpop pose one shots/02 pose 4', 'kpop pose one shots/03 pose 1', 'kpop pose one shots/04 pose 3'];
 const IS_WARD_CHEER = 'kpop pose one shots/04 pose 1';
 // The category buttons' pictures: Tour Loop's for hair and make-up, a piece of the closet for the rest.
@@ -147,7 +149,7 @@ const IsWardrobe = {
   target() {
     const u = TlUI.H / 100;
     const v = IS_WARD_VIEW[this.cat];
-    const x = (22 * u + (TlUI.W - 62 * u)) / 2;   // between the category buttons and the panel
+    const x = (2 * u + (TlUI.W - IS_WARD_LEFT_OF * u)) / 2;   // left of the categories beside the panel
     const fy = (IS_WARD_BODY.feet - IS_WARD_BODY.h * v.at) * u;
     return { z: v.z, x, fy, ty: v.y * u };
   },
@@ -232,7 +234,7 @@ const IsWardrobe = {
       $('wtLabel').innerHTML = `<i></i>${theme.label}`;
       $('wtFill').style.width = `${pct}%`;
       $('wtPct').textContent = `${pct}%`;
-      $('wtWord').textContent = IsCloset.fitWord(fit.fit);
+      $('wtWord').textContent = `${IsCloset.fitWord(fit.fit)} · +${Math.round(fit.fit * IS_STYLE.fanBonus * 100)}% fans`;
       $('wardTheme').classList.toggle('full', fit.fit >= 1 - 1e-6);
     }
   },

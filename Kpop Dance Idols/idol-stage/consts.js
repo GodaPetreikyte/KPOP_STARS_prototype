@@ -85,16 +85,16 @@ const IS_SWIRLS = { wave: isSwirlPoints('wave'), circle: isSwirlPoints('circle')
 // wardrobe's bonus); `listeners`: the passive crowd to win; `swirl`: the share of phrases that are a
 // swirl (once one is learned).
 // The world map (map.js): `at` [longitude, latitude]; `tag`: which side of the pin its name card sits
-// ('n' above, 's' below: neighbours point apart); `lesson`: the IS_LESSONS id it needs learned (a city
-// also needs the one before it played).
+// ('n' above, 's' below: neighbours point apart); `level`: the player level it needs; `lesson`: the
+// IS_LESSONS id it needs learned (a city also needs the one before it played). See README "Progression".
 const IS_CITIES = [
-  { id: 'seoul', name: 'Seoul', banner: 'seoul', song: 'mirror', vibe: 'cutie', listeners: 600, swirl: 0, at: [127, 37.5], tag: 'n', lesson: 'basics' },
-  { id: 'tokyo', name: 'Tokyo', banner: 'tokyo', song: 'hearts', vibe: 'rainbow', listeners: 900, swirl: 0.1, at: [139.7, 35.7], tag: 's', lesson: 'swirls' },
-  { id: 'shanghai', name: 'Shanghai', banner: 'shanghai', song: 'idol', vibe: 'sparkly', listeners: 1200, swirl: 0.15, at: [121.5, 31.2], tag: 's', lesson: 'twirls' },
-  { id: 'sydney', name: 'Sydney', banner: 'sydney', song: 'mirror', vibe: 'wild', listeners: 1500, swirl: 0.2, at: [151.2, -33.9], tag: 's' },
-  { id: 'paris', name: 'Paris', banner: 'paris', song: 'hearts', vibe: 'denim', listeners: 1900, swirl: 0.22, at: [2.35, 48.85], tag: 's' },
-  { id: 'london', name: 'London', banner: 'london', song: 'idol', vibe: 'rock', listeners: 2400, swirl: 0.25, at: [-0.1, 51.5], tag: 'n' },
-  { id: 'newyork', name: 'New York', banner: 'newyork', song: 'hearts', vibe: 'sparkly', listeners: 3000, swirl: 0.25, at: [-74, 40.7], tag: 'n' },
+  { id: 'seoul', name: 'Seoul', banner: 'seoul', song: 'mirror', vibe: 'cutie', listeners: 600, swirl: 0, level: 1, at: [127, 37.5], tag: 'n', lesson: 'basics' },
+  { id: 'tokyo', name: 'Tokyo', banner: 'tokyo', song: 'hearts', vibe: 'rainbow', listeners: 900, swirl: 0.1, level: 2, at: [139.7, 35.7], tag: 's', lesson: 'swirls' },
+  { id: 'shanghai', name: 'Shanghai', banner: 'shanghai', song: 'idol', vibe: 'sparkly', listeners: 1200, swirl: 0.15, level: 3, at: [121.5, 31.2], tag: 's', lesson: 'twirls' },
+  { id: 'sydney', name: 'Sydney', banner: 'sydney', song: 'mirror', vibe: 'wild', listeners: 1500, swirl: 0.2, level: 4, at: [151.2, -33.9], tag: 's' },
+  { id: 'paris', name: 'Paris', banner: 'paris', song: 'hearts', vibe: 'denim', listeners: 1900, swirl: 0.22, level: 5, at: [2.35, 48.85], tag: 's' },
+  { id: 'london', name: 'London', banner: 'london', song: 'idol', vibe: 'rock', listeners: 2400, swirl: 0.25, level: 7, at: [-0.1, 51.5], tag: 'n' },
+  { id: 'newyork', name: 'New York', banner: 'newyork', song: 'hearts', vibe: 'sparkly', listeners: 3000, swirl: 0.25, level: 8, at: [-74, 40.7], tag: 'n' },
 ];
 // The world map (map.js). Map units: 10 per degree of longitude (Miller projection), the world
 // 3600 wide. The camera shows `span` map units of height: `span` while browsing (`min`..`max` with the
@@ -144,7 +144,12 @@ const IS_COMBO_TIERS = [
 // ---- the show
 // Stars come only from missed prompts: at most `three` of them missed -> 3, at most `two` -> 2, else 1.
 const IS_STARS = { three: 0.1, two: 0.3 };
-const IS_REWARD = { xpPerStar: 25, xpPerLevel: 100, coinsPerHundredFans: 5 };
+// A show's rewards, from its fans (the outfit's bonus included): 1 XP per `xpPerFans` fans and
+// `coinsPerHundredFans` coins per full hundred; plus `xpPerNewStar` for each star above the city's best (once).
+const IS_REWARD = { xpPerFans: 10, xpPerNewStar: 25, coinsPerHundredFans: 5 };
+// The level curve: XP from level L to L+1 = base + step * (L - 1) (100, 150, 200, ...).
+const IS_LEVEL = { base: 100, step: 50 };
+function isXpForLevel(level) { return IS_LEVEL.base + IS_LEVEL.step * (level - 1); }
 const IS_INTRO = { walkSec: 3.2, walkDelay: 0.6, bob: 0.012, dark: 0.16 };
 const IS_POSES = {
   start: ['kpop pose idles/01 pose 2 loop', 'kpop pose idles/02 pose 1 loop', 'kpop pose idles/01 pose 3 loop'],

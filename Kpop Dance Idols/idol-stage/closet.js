@@ -25,7 +25,7 @@ const IS_CLOSET_SPOTS = { head: /^accessories$/, ears: /earring/, eyes: /glasses
 // Her own parts a changed category takes off (by slot name).
 const IS_CLOSET_DROP = { top: /dressup\/top|dressup\/jacket|sleeve/, bottom: /dressup\/skirt|pants|shorts|dressup\/belt/, shoes: /shoe/ };
 // An outfit's price split over its pieces (shares, rounded to 5 coins).
-const IS_CLOSET_SPLIT = { top: 0.45, bottom: 0.35, shoes: 0.25 };
+const IS_CLOSET_SPLIT = { top: 0.4, bottom: 0.35, shoes: 0.25 };
 
 // The themes each piece suits. Outfit pieces by the outfit's family.
 const IS_CLOSET_TAGS = {
@@ -62,8 +62,9 @@ const IS_OWN_ICON_SLOTS = { top: ['dressup/top', 'dressup/jacket'], bottom: ['dr
 
 // Theme fit (comeback dress-up): each girl wants `need[city index]` pieces in the theme; a piece worn by
 // more than one girl counts `dupe` for each. The group's fit (0..1) is the mean of the girls' shares; the
-// concert's fans gain 1 + fit * `fanBonus`, and a full fit unlocks the theme's finale.
-const IS_STYLE = { need: [2, 3, 3, 4, 4, 5, 5], dupe: 0.5, fanBonus: 0.6, words: [[1, 'PERFECT VIBE!'], [0.67, 'Almost there!'], [0.34, 'Getting there'], [0, 'Dress for the theme']] };
+// concert's fans are times 1 + fit * `fanBonus`, above the city's listeners (so more coins and XP), and a full
+// fit unlocks the theme's finale effect.
+const IS_STYLE = { need: [2, 3, 3, 4, 4, 5, 5], dupe: 0.5, fanBonus: 0.5, words: [[1, 'PERFECT VIBE!'], [0.67, 'Almost there!'], [0.34, 'Getting there'], [0, 'Dress for the theme']] };
 
 const IsCloset = {
   items: [],      // { id, cat, name, price, tags, src: 'tl' | 'rig', ... }
@@ -185,7 +186,7 @@ const IsCloset = {
     if (this.keys[i] !== key) return;   // a newer look was asked for while these loaded
     const skin = new spine.Skin(`${d.def.id}-${key}`);
     skin.addSkin(data.findSkin('kpop_star_01'));
-    skin.addSkin(data.findSkin(`${d.def.id}/eyes`));
+    skin.addSkin(data.findSkin(`${look.eyes || d.def.id}/eyes`));   // eyes: an idol's eye skin (the onboarding's pick)
     if (!hair) skin.addSkin(data.findSkin(`${d.def.id}/hair`));
     for (const e of data.findSkin(`${d.def.id}/clothes`).getAttachments()) {
       const slot = data.slots[e.slotIndex].name;

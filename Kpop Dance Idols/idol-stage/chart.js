@@ -25,9 +25,11 @@ function isRandom(seedText) {
 }
 
 const IsChart = {
-  // city: an IS_CITIES entry; learned: move ids. Returns { phrases: [{ beat, move, clip }], prompts, beats, bpm }.
-  build(city, learned) {
-    const song = TL_SONGS[city.song];
+  // city: an IS_CITIES entry; learned: move ids; beats: the song cut short to this many (the onboarding's
+  // audition). Returns { phrases: [{ beat, move, clip }], prompts, beats, bpm }.
+  build(city, learned, beats) {
+    const song = { ...TL_SONGS[city.song] };
+    if (beats) song.beats = Math.min(song.beats, beats);
     const C = IS_CHART;
     const rnd = isRandom(`${city.id}|${learned.slice().sort().join()}`);
     const basics = learned.filter((m) => IS_MOVES[m]?.kind === 'basic');

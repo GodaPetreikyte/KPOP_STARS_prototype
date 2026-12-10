@@ -62,6 +62,7 @@ const IsStage = {
   punch: 0,        // extra zoom that decays (hits, combo events)
   pulse: false,    // the beat pulse (fever)
   holdUntil: -1e9, // a forced take (an event) is not cut away before this beat
+  solo: false,     // only Mina's slot on stage (set by IsConcert.enter)
 
   // Everyone on her formation spot.
   formation() { return IS_FORMATION.map(([u, v]) => this.spot(u, v)); },
@@ -156,8 +157,13 @@ const IsStage = {
     const i = this.takeNo++;
     const seq = fever ? IS_DIRECTOR.fever : IS_DIRECTOR.seq;
     let name = seq[i % seq.length];
-    const girl = Math.floor(i / 2) % 3;
+    let girl = Math.floor(i / 2) % 3;
     if (swirl && !['wide', 'push', 'pan', 'panBack'].includes(name)) name = i % 2 ? 'pan' : 'wide';
+    // solo (the onboarding's audition): every take on her, none across the empty spots
+    if (this.solo) {
+      girl = 1;
+      if (['pan', 'panBack', 'duo'].includes(name)) name = i % 2 ? 'close' : 'push';
+    }
     this.cut(name, true, girl, len);
   },
   // An event's take: it holds for len beats whatever the director wants.

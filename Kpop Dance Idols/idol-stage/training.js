@@ -94,7 +94,7 @@ const IsTrain = {
       const open = this.opened(l);
       const isNew = open && !d.lessonStars[l.id];
       const after = IS_CITIES.find((c) => c.id === l.after);
-      return `<button class="lessonCard ${open ? '' : 'locked'}" data-id="${l.id}">
+      return `<button class="lessonCard ${open ? '' : 'locked'}${isNew ? ' isNew' : ''}" data-id="${l.id}">
         ${isNew ? '<span class="newTag">NEW</span>' : ''}
         <b>${l.name}</b><small>&#9835; ${TL_SONGS[l.song].name}</small>
         <span class="glyphs">${l.moves.map((m) => this.glyph(m)).join('')}</span>
@@ -124,13 +124,15 @@ const IsTrain = {
   },
 
   // --- the lesson
-  async start(lesson) {
+  // opts (the onboarding): solo — only Mina's slot (the player's girl) in the studio; onDone(result) —
+  // the end popup has one button that calls it, instead of Training / Home / World map.
+  async start(lesson, opts = {}) {
     IsConcert.leave();
     IsMap.leave();
     IsHub.leave();
     IsWardrobe.leave();
     this.stop();
-    Object.assign(this, { lesson, move: 0, step: null, hits: 0, total: 0, result: null, prompts: [] });
+    Object.assign(this, { lesson, opts, move: 0, step: null, hits: 0, total: 0, result: null, prompts: [] });
     document.body.dataset.phase = 'lesson';
     this.room();
     IsSwipe.clear();
@@ -167,6 +169,7 @@ const IsTrain = {
     const u = TlUI.H / 100;
     const spread = Math.min(MS_SPREAD.h * u, MS_SPREAD.maxW * W);
     TL_MS_SLOT.forEach((star, i) => {
+      if (this.opts?.solo && i !== TL_LEAD) { TlIdols.hide(i); return; }
       const d = MS_IDOLS.find((x) => x.star === star);
       TlIdols.place(i, W / 2 + d.side * spread, (d.top + d.h) * u, d.h * u);
     });
@@ -298,7 +301,7 @@ const IsTrain = {
       TlUI.pop(IS_WORDS[quality], gd.end[0], Math.min(gd.end[1], gd.start[1]) - TlUI.H * 0.06, col);
       TlFx.burst(gd.end[0], gd.end[1], quality === 'perfect' ? '#ffe066' : '#ff9ad5', quality === 'perfect' ? 18 : 10);
     }
-    for (const i of p.kind === 'swirl' ? [1] : [0, 2]) {
+    for (const i of p.kind === 'swirl' || this.opts?.solo ? [1] : [0, 2]) {
       const d = TlIdols.list[i];
       if (d?.shown) TlFx.burst(d.x, d.y - d.h * 0.05, TL_IDOLS[d.i].color, 8);
     }
@@ -442,6 +445,18 @@ const IsTrain = {
     TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 70);
     TlAudio.sfxCheer();
     const moves = this.lesson.moves;
+    const onDone = this.opts?.onDone;
+    if (onDone) {   // the onboarding: on to the audition
+      TlUI.popup(`<div class="title">${IS_TRAIN.titles[stars]}</div>
+        ${TlUI.stars(stars)}
+        <p>${moves.length > 1 ? `${moves.length} new moves` : 'A new move'}! Ready for your audition?</p>
+        <div class="popGlyphs">${moves.map((m) => `<span>${this.glyph(m)}${IS_MOVES[m].name}</span>`).join('')}</div>
+        <div class="popBtns"><button class="btn" id="prOnDone">Audition &#9654;</button></div>`, {
+        prOnDone: () => { TlUI.closePopup(); onDone(this.result); },
+      });
+      [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+      return;
+    }
     TlUI.popup(`<div class="title">${IS_TRAIN.titles[stars]}</div>
       ${TlUI.stars(stars)}
       <p>${this.hits} of ${this.total} on the beat</p>

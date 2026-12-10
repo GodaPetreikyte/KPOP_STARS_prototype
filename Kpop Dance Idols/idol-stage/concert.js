@@ -35,8 +35,12 @@ const IsConcert = {
   killingUntil: -1,    // the beat the killing part's letterbox lifts
   callTimer: 0,
 
-  enter(cityId) {
-    const city = IS_CITIES.find((c) => c.id === cityId) || IS_CITIES[0];
+  // cityId: an IS_CITIES id, or a city-shaped object (the onboarding's audition). opts (the onboarding):
+  //   solo     only Mina's slot (the player's girl) on stage, every take on her
+  //   beats    the song cut short to this many beats
+  //   onDone   called with the outcome instead of the results popup; nothing is saved
+  enter(cityId, opts = {}) {
+    const city = typeof cityId === 'object' ? cityId : IS_CITIES.find((c) => c.id === cityId) || IS_CITIES[0];
     IsTrain.stop();
     IsMap.leave();
     IsHub.leave();
@@ -44,7 +48,9 @@ const IsConcert = {
     TlUI.closePopup();
     IsLife.clearMoods();
     this.city = city;
-    this.chart = IsChart.build(city, IsSave.d.learned);
+    this.opts = opts;
+    IsStage.solo = !!opts.solo;
+    this.chart = IsChart.build(city, IsSave.d.learned, opts.beats);
     this.spb = 60 / this.chart.bpm;
     Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
@@ -79,8 +85,8 @@ const IsConcert = {
     // the walk-in: Luna and Mina from the left wing, Sora from the right
     const spots = IsStage.formation();
     const from = [-260, -480, 1860];
-    this.walk = spots.map((to, i) => ({ from: { x: from[i], y: to.y }, to, delay: IS_INTRO.walkDelay + [0.35, 0, 0.2][i], arrived: false }));
-    IsStage.pos = this.walk.map((w) => ({ ...w.from }));
+    this.walk = spots.map((to, i) => ({ from: { x: from[i], y: to.y }, to, delay: IS_INTRO.walkDelay + [0.35, 0, 0.2][i], arrived: false, off: this.solo(i) }));
+    IsStage.pos = this.walk.map((w) => (w.off ? null : { ...w.from }));   // null: not on stage (IsStage.place hides her)
     TlIdols.setRendering(true);
     TL_IDOLS.forEach((def, i) => {
       IsCloset.apply(i);
@@ -92,6 +98,11 @@ const IsConcert = {
     $('cityLive').textContent = `${city.name} · LIVE`;
     this.phase = 'intro';
   },
+
+  // A solo concert leaves idol i off the stage.
+  solo(i) { return !!this.opts?.solo && i !== TL_LEAD; },
+  // What the show calls the group: the player's girl alone in a solo show.
+  groupName() { return this.opts?.solo ? isMeName() : isGroupName(); },
 
   // Off to Training (its picker or a lesson): the song, the murmur and the stage's dress stop.
   leave() {
@@ -167,6 +178,7 @@ const IsConcert = {
   intro(dt) {
     let all = true;
     this.walk.forEach((w, i) => {
+      if (w.off) return;
       const k = Math.max(0, Math.min(1, (this.t - w.delay) / IS_INTRO.walkSec));
       const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;   // in-out
       const hop = k > 0 && k < 1 ? Math.abs(Math.sin(k * Math.PI * 7)) * IS_INTRO.bob * 900 : 0;
@@ -191,7 +203,8 @@ const IsConcert = {
     this.t = 0;
     TlHand.hide();
     $('tapHint').classList.remove('on');
-    this.call(IS_LINES.hello(this.city.name)[1], IS_LINES.hello(this.city.name)[0], 2.4);
+    const hello = this.city.hello || IS_LINES.hello(this.city.name);
+    this.call(hello[1], hello[0], 2.4);
     tlReplay($('lightsFlash'), 'on');
     document.body.classList.remove('dark');
     TL_IDOLS.forEach((_, i) => TlIdols.tint(i, 1));
@@ -329,8 +342,8 @@ const IsConcert = {
       TlUI.pop(IS_WORDS[quality], x, Math.min(y, gd.start[1]) - TlUI.H * 0.06, col);
       TlFx.burst(x, y, quality === 'perfect' ? '#ffe066' : '#ff9ad5', quality === 'perfect' ? 18 : 10);
     });
-    // a sparkle at the idols: Luna and Sora for a two-handed move, Mina for a swirl
-    for (const i of p.kind === 'swirl' ? [1] : [0, 2]) {
+    // a sparkle at the idols: Luna and Sora for a two-handed move, Mina for a swirl (and when alone)
+    for (const i of p.kind === 'swirl' || this.opts?.solo ? [1] : [0, 2]) {
       const d = TlIdols.list[i];
       if (d?.shown) TlFx.burst(d.x, d.y - d.h * 0.05, TL_IDOLS[d.i].color, 8);
     }
@@ -351,7 +364,7 @@ const IsConcert = {
   // A center moment (the Initial idea's): one girl takes the camera, her name, hearts at her face.
   // Over a swirl in the middle the camera stays on its take (the swirl needs the centre clear).
   centerMoment() {
-    const g = this.centerTurn++ % TL_IDOLS.length;
+    const g = this.opts?.solo ? TL_LEAD : this.centerTurn++ % TL_IDOLS.length;
     const def = TL_IDOLS[g];
     const beat = this.beat();
     const swirlUp = this.chart.prompts.some((p) => p.kind === 'swirl' && p.state === 'wait' && beat >= p.beat - IS_PROMPT.show);
@@ -375,7 +388,7 @@ const IsConcert = {
   killingPart() {
     const beat = this.beat();
     this.killingUntil = beat + IS_DIRECTOR.killingBeats;
-    $('kpBanner').textContent = `★ ${IS_GROUP} ★`;
+    $('kpBanner').textContent = `★ ${this.groupName()} ★`;
     tlReplay(document.body, 'killing');
     IsStage.force('killing', 1, beat, IS_DIRECTOR.killingBeats, IS_DIRECTOR.punch.killing);
     TlShowFx.fire('sparklers');
@@ -399,7 +412,8 @@ const IsConcert = {
   },
 
   // Fans: each hit wins listeners (times the vibe bonus); the crowd shows the share won, keeping the
-  // last tenth for the finale.
+  // last tenth for the finale. Live, the count stops at the listeners; the result (finale) goes above
+  // them with the outfit's bonus.
   winFans() {
     const total = this.chart.prompts.length;
     this.fanShare = Math.min(1, (this.hits / total) * this.vibeMult);
@@ -441,8 +455,13 @@ const IsConcert = {
     const total = this.chart.prompts.length;
     const missShare = this.misses / Math.max(1, total);
     const stars = missShare <= IS_STARS.three ? 3 : missShare <= IS_STARS.two ? 2 : 1;
-    const fans = Math.round(Math.min(1, (this.hits / Math.max(1, total)) * this.vibeMult) * this.city.listeners);
-    this.outcome = { stars, fans, total, ...IsSave.completeConcert(this.city.id, stars, fans) };
+    const showFans = Math.round((this.hits / Math.max(1, total)) * this.city.listeners);   // the dancing alone
+    const fans = Math.round(showFans * this.vibeMult);                                     // plus the outfit's bonus
+    if (this.opts?.onDone) {   // the onboarding's audition: nothing saved
+      this.outcome = { stars, fans, showFans, total, xp: 0, coins: 0 };
+      return;
+    }
+    this.outcome = { stars, fans, showFans, total, ...IsSave.completeConcert(this.city.id, stars, fans) };
     IsLife.setMood(stars);   // they come home excited or tired
   },
 
@@ -451,6 +470,7 @@ const IsConcert = {
     this.t = 0;
     // the girls' cheer: arms up (each jumps into her clip just before its arms-up moment)
     this.cheer = IS_CHEER.clips.map(([clip, at], i) => {
+      if (this.solo(i)) return null;
       const st = TlIdols.state(i);
       const e = st?.setAnimation(0, clip, false);
       if (e) {
@@ -462,7 +482,7 @@ const IsConcert = {
     });
     IsStage.cut('push', false, 1, 8);
     $('swipeUp').classList.remove('on');
-    this.call(IS_GROUP, IS_LINES.thanks(this.city.name), 0, true);
+    this.call(this.groupName(), this.city.thanks || IS_LINES.thanks(this.city.name), 0, true);
     TlShowFx.fire('confetti');
     TlShowFx.fire('lights');
     if (this.vibeFull) TlShowFx.fire(this.city.vibe === 'rock' ? 'flames' : 'sparklers');
@@ -479,6 +499,7 @@ const IsConcert = {
     const C = IS_CHEER;
     const t = this.t;
     this.cheer.forEach((c, i) => {
+      if (!c) return;   // not on stage (solo)
       if (c.e && c.e.timeScale > 0 && c.e.trackTime >= c.at) { c.e.trackTime = c.at; c.e.timeScale = 0; }
       const k = Math.max(0, Math.min(1, (t - C.huddleAt) / C.huddleSec));
       const e = isEase(k);
@@ -492,29 +513,58 @@ const IsConcert = {
   results() {
     this.phase = 'results';
     const o = this.outcome;
+    if (this.opts?.onDone) {   // the onboarding shows its own result
+      this.call(null, null);
+      this.opts.onDone(o);
+      return;
+    }
     const i = IS_CITIES.indexOf(this.city);
     const next = IS_CITIES[(i + 1) % IS_CITIES.length];
     const head = IS_LINES.results[o.stars];
     this.call(null, null);
     TlAudio.sfxNice();
+    const bonus = o.fans - o.showFans;
+    const fansWhy = bonus > 0 ? `show ${o.showFans} + outfit +${bonus}` : 'new fans';
+    const xpWhy = o.starXp ? `+${o.starXp} new star${o.newStars > 1 ? 's' : ''}` : '';
+    const levelUp = o.levelAfter > o.levelBefore;
+    const btns = {
+      rsAgain: () => { TlUI.closePopup(); this.enter(this.city.id); },
+      rsHome: () => { TlUI.closePopup(); IsHub.enter(); },
+      rsNext: () => { TlUI.closePopup(); IsMap.enter({ select: next.id }); },
+    };
+    const btnRow = `<div class="popBtns">
+        <button class="btn violet" id="rsAgain">&#8635; Again</button>
+        <button class="btn violet" id="rsHome">Home</button>
+        <button class="btn" id="rsNext">World map &#9992;</button>
+      </div>`;
     TlUI.popup(`<div class="title">${head}</div>
       ${TlUI.stars(o.stars)}
       <p>${this.hits} of ${o.total} moves · best combo ${this.best}</p>
       <div class="rewards">
-        <div class="reward"><img class="rwIco" src="live-show/assets/emotes/heart.png" alt="fans">${o.fans}<small>new fans</small></div>
-        <div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${o.xp}</div>
+        <div class="reward"><img class="rwIco" src="live-show/assets/emotes/heart.png" alt="fans">${o.fans}<small>${fansWhy}</small></div>
+        <div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${o.xp}${xpWhy ? `<small>${xpWhy}</small>` : ''}</div>
         <div class="reward"><i class="rwCoin"></i>+${o.coins}</div>
       </div>
-      <div class="popBtns">
-        <button class="btn violet" id="rsAgain">&#8635; Again</button>
-        <button class="btn violet" id="rsHome">Home</button>
-        <button class="btn" id="rsNext">World map &#9992;</button>
-      </div>`, {
-      rsAgain: () => { TlUI.closePopup(); this.enter(this.city.id); },
-      rsHome: () => { TlUI.closePopup(); IsHub.enter(); },
-      rsNext: () => { TlUI.closePopup(); IsMap.enter({ select: next.id }); },
-    });
+      ${levelUp ? '<div class="popBtns"><button class="btn" id="rsLevel">Next &#9654;</button></div>' : btnRow}`,
+      levelUp ? { rsLevel: () => this.levelUp(o, btnRow, btns) } : btns);
     [0, 1, 2].slice(0, o.stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+  },
+
+  // A new level: what it opened (cities whose `level` it reached), or what the next one opens; then the
+  // results' buttons.
+  levelUp(o, btnRow, btns) {
+    const opened = IS_CITIES.filter((c) => c.level > o.levelBefore && c.level <= o.levelAfter);
+    const ahead = IS_CITIES.find((c) => c.level > o.levelAfter);
+    const what = opened.length
+      ? opened.map((c) => `<div class="lvOpen"><img src="tour-loop/assets/city/${c.banner}.webp" alt=""><b>${c.name}</b><span>unlocked!</span></div>`).join('')
+      : ahead ? `<p>Next: <b>${ahead.name}</b> at Lv ${ahead.level}</p>` : '<p>Every city is open!</p>';
+    TlUI.popup(`<div class="lvBadge"><img src="tour-loop/assets/ui/level.webp" alt=""><b>${o.levelAfter}</b></div>
+      <div class="title">LEVEL ${o.levelAfter}!</div>
+      <div class="lvList">${what}</div>
+      ${btnRow}`, btns);
+    TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 80);
+    TlAudio.sfxPerfect();
+    TlAudio.sfxCheer();
   },
 
   state() {

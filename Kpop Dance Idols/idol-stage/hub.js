@@ -72,8 +72,9 @@ const IsHub = {
   },
 
   renderHud() {
-    $('hubLevel').textContent = `Lv ${IsSave.d.level}`;
+    $('hubLevel').innerHTML = IsSave.levelHtml();
     $('hubCoins').textContent = IsSave.d.coins;
+    $('hubLogo').innerHTML = isLogoHtml();   // the group's logo (the onboarding's)
   },
 
   // Where the room's point (x, y) (its pixels) is on #stage, before the camera; k: room px -> stage px.
