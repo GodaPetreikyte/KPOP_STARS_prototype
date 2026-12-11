@@ -1,5 +1,5 @@
-// debug.js — the in-game debug panel for testing on a PC: a small DEBUG button in the bottom-right
-// corner (or the ` key) opens it. Options:
+// debug.js — the in-game debug panel for testing on a PC: the ` key opens and closes it (no button on
+// screen, so testers on touch devices never see it). Options:
 //   One hand counts for both  one swipe on either side completes a two-handed move (IsMain.oneHand,
 //                             remembered on this browser; a badge shows while it is on)
 //   All moves learned         every move, swirls too (off: nothing learned, as a fresh save); restarts
@@ -17,14 +17,10 @@ const IsDebug = {
   el: null,
 
   init() {
-    const btn = document.createElement('button');
-    btn.id = 'debugBtn';
-    btn.textContent = 'DEBUG';
-    btn.onclick = () => this.toggle();
     const el = document.createElement('div');
     el.id = 'debugPanel';
     el.hidden = true;
-    $('stage').append(btn, el);
+    $('stage').append(el);
     this.el = el;
     window.addEventListener('keydown', (e) => { if (e.key === '`') this.toggle(); });
   },

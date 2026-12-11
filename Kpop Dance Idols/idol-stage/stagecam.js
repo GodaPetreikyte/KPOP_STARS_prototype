@@ -63,9 +63,10 @@ const IsStage = {
   pulse: false,    // the beat pulse (fever)
   holdUntil: -1e9, // a forced take (an event) is not cut away before this beat
   solo: false,     // only Mina's slot on stage (set by IsConcert.enter)
+  style: null,     // this show's stage (isStageStyle: formation, the director's takes; set by IsConcert.enter)
 
   // Everyone on her formation spot.
-  formation() { return IS_FORMATION.map(([u, v]) => this.spot(u, v)); },
+  formation() { return (this.style?.formation || IS_FORMATION).map(([u, v]) => this.spot(u, v)); },
   // A floor spot in image px from formation units (u across, v toward the front).
   spot(u, v) {
     const F = IS_FLOOR;
@@ -155,7 +156,8 @@ const IsStage = {
   direct(beat, len, swirl, fever) {
     if (beat < this.holdUntil) return;
     const i = this.takeNo++;
-    const seq = fever ? IS_DIRECTOR.fever : IS_DIRECTOR.seq;
+    const S = this.style || isStageStyle(null);
+    const seq = fever ? S.fever : S.seq;
     let name = seq[i % seq.length];
     let girl = Math.floor(i / 2) % 3;
     if (swirl && !['wide', 'push', 'pan', 'panBack'].includes(name)) name = i % 2 ? 'pan' : 'wide';

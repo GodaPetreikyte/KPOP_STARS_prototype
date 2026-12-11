@@ -44,8 +44,9 @@ const IsChart = {
       const opts = list.length > 1 ? list.filter((m) => m !== lastMove) : list;
       return opts[Math.floor(rnd() * opts.length)];
     };
+    const choreo = isStageStyle(city).choreo;   // this city's own clip for a move, if it has one
     const phrase = (beat, move) => {
-      const clips = IS_MOVES[move].clips;
+      const clips = choreo[move] ? [choreo[move]] : IS_MOVES[move].clips;
       phrases.push({ beat, move, clip: clips[Math.floor(rnd() * clips.length)] });
       lastMove = move;
     };

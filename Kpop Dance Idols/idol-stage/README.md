@@ -19,7 +19,8 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
 
    A hand counts when its swipe starts on its half of the screen and goes the arrow's way. Straightness
    and position don't matter, but a wrong-way swipe doesn't count (its trail turns grey) and that hand
-   can try again. A swiped arrow disappears at once (a quick gold blink). Both hands make a hit; one hand only is a missed
+   can try again. On ↑↑ and ↓↓ one swipe starting in the middle third of the screen counts for both
+   hands (the ←→ pair still needs a hand each). A swiped arrow disappears at once (a quick gold blink). Both hands make a hit; one hand only is a missed
    move for the stars but keeps the combo; no hand is a miss. A swirl's shape only chooses the praise
    word. Each hit wins listeners as fans, and the idols dance the move being prompted.
 3. **Combo ("moves").** It resets only when a move passes with no right swipe at all. At 5, 10 and 16 the stage
@@ -31,6 +32,17 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
    When fever starts, the **killing part** brings black bars, the group's name and a hero shot. In
    fever, cuts come every bar and the camera pulses on the beat. Dutch and mirrored shots are left
    out, because CSS-rotating the Spine overlay misplaces the idols.
+
+   **Every city has its own stage** (`IS_STAGE_STYLES` in `consts.js`), so each song looks new: its
+   formation (a line, a V, a staircase, ...), its own loop dance for each move, the director's takes and
+   pace (Tokyo glides in pans, Shanghai cranes and close-ups, Sydney and New York cut every bar, Paris
+   holds long takes), its opening and ending poses, and in some (Shanghai, London, New York) the side
+   girls dance as each other's mirror image. Seoul is the house style, dancing Training's own clips.
+
+   **Hint hands** (`teachhands.js`) swipe along the guides with the player for a save's first 3
+   two-handed hits and first 2 swirl hits (`IS_TEACH`, counted down in the save's `teach`): one hand
+   on each arrow, together, the left one the art mirrored; the right hand alone on a swirl. The
+   audition uses up the two-handed ones; the swirls come at the first concert that has one.
 4. **Finale.** The idols hold their end pose. "Final pose!" asks for a swipe up, which sets off confetti and a "Thank you, Seoul!". The three throw
    their arms up (a frame from the dance one-shots, since the rig has no hug or cheer clip), close into a shoulder-to-shoulder
    huddle and hop together while the camera pushes in (`IS_CHEER` in `consts.js`). Then the results show
@@ -298,7 +310,8 @@ in `onboard-data.js`, art copied to `onboard/assets/`) and Idol Stage's own trai
    Its popup goes on to the audition.
 3. **Audition.** A short solo concert (48 beats of Mirror Mirror, about 26 s) in front of three judges
    (Idol Debut's silhouettes), who react to her moves. Under 35% of moves hit means "So close!" and a
-   retry. Nothing is saved for it (no city, no rewards).
+   retry. Nothing is saved for it (no city, no rewards). The top bar shows only the city: no fan bar,
+   outfit bonus or fan count (the concert's `opts.noFans`).
 4. **Meet the group.** In the lounge, Luna and then Sora walk in, each with her bio card ("Hi Lily,
    I'm Luna!", likes they share are marked). Then the line-up, with the player's girl as LEADER.
 5. **Group name** (two words) and **logo** (lettering, colour, charm), each with a dice.
@@ -338,6 +351,8 @@ Tuning is in `onboard-data.js` (`IS_OB_*`).
 | `onboard.css` | the onboarding's screens (Idol Debut's CSS, ported) |
 | `hints.js` | `IsHint`: the "what next" hint bubbles on the hub and map |
 | `debug.js` | `IsDebug`: the in-game debug panel |
+| `fonts.css`, `fonts/` | the type: Fredoka (real bold weights) for all text, Lilita One for the big headlines; embedded in `fonts.css` so the page works from a file and as one file (both SIL OFL, licences in `fonts/`) |
+| `teachhands.js` | `IsTeachHands`: the concert's teaching hint, a hand on each arrow (`hint_hand.png`, mirrored for the left) |
 | `main.js` | boot, URL switches, frame loop, `window.__game` |
 
 Shared, loaded unchanged from `../tour-loop/`: `consts.js`, `rules.js`, `idols.js`, `ui.js`, `fx.js`, `showfx.js`,
@@ -351,7 +366,7 @@ modified.
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
 `?onehand` (one-hand debug mode, this visit only).
 
-**Debug panel.** The small **DEBUG** button in the bottom-right corner (or the ` key) opens it:
+**Debug panel.** The ` key opens it (there is no button on screen):
 - **One hand counts for both:** for testing with a mouse, one swipe on either side completes a
   two-handed move. It is remembered on that browser, and a "DEBUG · one hand" badge shows while
   it is on.

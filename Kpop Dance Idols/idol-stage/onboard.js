@@ -351,7 +351,7 @@ const IsOnboard = {
   startAudition() {
     const A = IS_OB_AUDITION;
     this.seen = { hits: 0, misses: 0, lowAt: -9 };
-    IsConcert.enter(A.city, { solo: true, beats: A.beats, onDone: (o) => this.auditionResult(o) });
+    IsConcert.enter(A.city, { solo: true, noFans: true, beats: A.beats, onDone: (o) => this.auditionResult(o) });
     $('obJudges').classList.add('on');
     setTimeout(() => { if (this.step === 'audition') this.say('start'); }, 1200 / IS_RATE);
   },

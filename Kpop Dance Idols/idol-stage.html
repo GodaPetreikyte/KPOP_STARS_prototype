@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Idol Stage Prototype</title>
 <meta name="claude:search" content="A playable K-pop idol game prototype in landscape. You create and dress your idol, learn dance moves in training, pass an audition, name your group, then tour world cities giving rhythm concerts to win fans, coins and levels. Bright cartoon stage art with animated dancing idols; a rhythm and dress-up game.">
+<link rel="stylesheet" href="idol-stage/fonts.css">
 <style>
   /* #stage is the screen less its safe-area insets; sizes inside it are in cqh (1% of its height). The
      room (#bg) and its lit LED screen (#bgScreen) run to the screen's edges under everything. Shared
      pieces (buttons, popup, pop words, hint hand) are Tour Loop's, copied from tour-loop.html. */
-  @font-face { font-family: 'Fredoka'; src: url('live-show/assets/fonts/Fredoka-500.ttf') format('truetype'); font-weight: 400 900; }
+  /* fonts: idol-stage/fonts.css (Fredoka with real bold, Lilita One for headlines) */
   :root { --ink: #3a1670; --gold: #ffd23f; }
   * { box-sizing: border-box; }
   img { max-width: none; }
@@ -79,10 +80,7 @@
   /* ---- the concert's HUD: kept small (immersion first) */
   #debugBadge { position: absolute; left: 1.4cqh; bottom: 1.4cqh; z-index: 30; padding: .5cqh 1.2cqh; border-radius: 1cqh; background: rgba(20,4,40,.7); color: #ffe066; font: 700 1.6cqh/1.2 system-ui, sans-serif; letter-spacing: .05em; pointer-events: none; }
   #debugBadge[hidden] { display: none; }
-  /* the debug panel (debug.js): a small button bottom-right, the panel above everything */
-  #debugBtn { position: absolute; right: 1.4cqh; bottom: 1.4cqh; z-index: 40; padding: .6cqh 1.4cqh; border: 0; border-radius: 1cqh; cursor: pointer;
-    background: rgba(20,4,40,.6); color: #ffe066; font: 700 1.6cqh/1.2 system-ui, sans-serif; letter-spacing: .08em; opacity: .7; }
-  #debugBtn:hover { opacity: 1; }
+  /* the debug panel (debug.js, the ` key): above everything */
   #debugPanel { position: absolute; right: 1.4cqh; bottom: 6cqh; z-index: 40; width: 44cqh; padding: 1.6cqh; border-radius: 2cqh; display: flex; flex-direction: column; gap: 1.2cqh;
     background: rgba(20,4,40,.92); color: #fff; font: 600 2cqh/1.3 system-ui, sans-serif; box-shadow: 0 1cqh 4cqh rgba(0,0,0,.5); }
   #debugPanel[hidden] { display: none; }
@@ -124,6 +122,7 @@
   #fbPlus.go { animation: fbPlus .8s ease-out; }
   @keyframes fbPlus { 0% { opacity: 0; translate: -50% 1.5cqh; scale: .6; } 20% { opacity: 1; scale: 1.15; } 100% { opacity: 0; translate: -50% -3cqh; scale: 1; } }
   #fanPill.bump { animation: isBump .35s; }
+  #cHud.noFans :is(#fanBar, #fanPill) { visibility: hidden; }   /* the audition: judges, no fans to win */
   @keyframes isBump { 40% { scale: 1.12; } }
   #combo { position: absolute; left: 50%; top: 9cqh; translate: -50% 0; z-index: 8; display: flex; flex-direction: column; align-items: center; pointer-events: none;
     opacity: 0; transition: opacity .3s; text-shadow: 0 .4cqh 0 rgba(60,10,90,.6); }
@@ -221,8 +220,32 @@
   .tlPop { position: absolute; width: 0; display: flex; justify-content: center; white-space: nowrap; font-weight: 800; font-size: 3.6cqh; will-change: transform, opacity;
     color: var(--c, #ffe066); -webkit-text-stroke: .22cqh rgba(60,10,90,.85); paint-order: stroke fill; animation: tlPopUp .9s ease-out forwards; }
   @keyframes tlPopUp { 0% { opacity: 0; scale: .6; } 18% { opacity: 1; scale: 1.15; } 35% { scale: 1; } 75% { opacity: 1; } 100% { opacity: 0; translate: 0 -5cqh; } }
-  #hand { position: absolute; left: 0; top: 0; z-index: 9; width: 12cqh; pointer-events: none; opacity: 0; transform-origin: 3.6cqh 1.2cqh; will-change: transform, opacity; }
+  /* ---- headline type: Lilita One (fonts.css) for what matters most, in candy 3D: a bright fill, a thick
+     ink outline (drawn under the fill), a pink edge and a dark drop under it, and a glow. --hl: the fill. */
+  #call b, #popBox .title, #swipeUp b, #kpBanner, #combo b, .tlPop, #nameTag b, #lessonCall .title {
+    font-family: 'Lilita One', 'Fredoka', sans-serif; font-weight: 400; letter-spacing: .04em; paint-order: stroke fill; }
+  #call b, #popBox .title, #swipeUp b, #lessonCall .title {
+    color: var(--hl, #fff); -webkit-text-stroke: .55cqh var(--ink);
+    text-shadow: 0 .45cqh 0 #ff4fa8, 0 .9cqh 0 var(--ink), 0 0 3.5cqh rgba(255,110,210,.75); }
+  #call b { font-size: 9cqh; }
+  #call small { font-weight: 700; letter-spacing: .5cqh; color: #fff; -webkit-text-stroke: .35cqh var(--ink); text-shadow: 0 .3cqh 0 var(--ink); }
+  #call b { text-shadow: 0 .45cqh 0 #ff4fa8, 0 1cqh 0 var(--ink), 0 1.2cqh 2cqh rgba(30,0,70,.55), 0 0 3.5cqh rgba(255,110,210,.75); }
+  #popBox .title { --hl: #ffe45c; font-size: 7cqh; rotate: -2deg; margin-bottom: .6cqh; }
+  #swipeUp b { --hl: #ffe45c; font-size: 8cqh; }
+  #lessonCall .title { font-size: 7cqh; }
+  #kpBanner { font-size: 6.4cqh; color: #ffe45c; -webkit-text-stroke: .45cqh var(--ink); text-shadow: 0 .5cqh 0 #ff4fa8, 0 0 2.5cqh #ffd54a, 0 0 5cqh #ff5fb8; }
+  #combo b { font-size: 8cqh; -webkit-text-stroke: .5cqh var(--ink); text-shadow: 0 .45cqh 0 #ff4fa8, 0 .8cqh 0 var(--ink); }
+  #combo small { font-weight: 700; }
+  .tlPop { font-size: 4.6cqh; -webkit-text-stroke: .45cqh var(--ink); text-shadow: 0 .35cqh 0 #ff4fa8, 0 .7cqh 0 var(--ink); }
+  #nameTag b { font-size: 6cqh; text-shadow: 0 .35cqh 0 rgba(60,10,110,.55); }
+  /* the hint hand (idol-stage/hint_hand.png, 265x246, the finger pad at 24,13 px): 14cqh wide, shifted so the
+     pad sits where TlHand puts the fingertip (TL_HAND_TIP 3.6, 1.2 cqh) and it presses about the pad */
+  #hand { position: absolute; left: 0; top: 0; z-index: 9; width: 14cqh; margin: .51cqh 0 0 2.33cqh; pointer-events: none; opacity: 0; transform-origin: 1.27cqh .69cqh; will-change: transform, opacity; }
   #handTrail { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; overflow: visible; }
+  /* the concert's two teaching hands (teachhands.js): the left one is the right-hand art mirrored about its finger pad */
+  #teachTrail { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; overflow: visible; }
+  .teachHand { position: absolute; left: 0; top: 0; z-index: 9; width: 14cqh; pointer-events: none; opacity: 0; transform-origin: 1.27cqh .69cqh; will-change: transform, opacity; }
+  #teachHandL { transform: scaleX(-1); }
   .handRing { fill: none; stroke: #8ff7ff; stroke-width: .6cqh; transform-box: fill-box; transform-origin: center; opacity: 0; }
   .handDot { fill: #fff; stroke: #2a8ad0; stroke-width: .25cqh; opacity: 0; }
 
@@ -764,7 +787,10 @@
 
   <div id="pops"></div>
   <svg id="handTrail"></svg>
-  <img id="hand" src="piano-vocal/assets/ui/hint_finger.png" alt="">
+  <svg id="teachTrail"></svg>
+  <img class="teachHand" id="teachHandL" src="idol-stage/hint_hand.png" alt="">
+  <img class="teachHand" id="teachHandR" src="idol-stage/hint_hand.png" alt="">
+  <img id="hand" src="idol-stage/hint_hand.png" alt="">
   <div id="popup"><div id="popBox"></div></div>
   <div id="cutFlash"></div>
   <div id="lightsFlash"></div>
@@ -794,6 +820,7 @@
 <script src="idol-stage/stagecam.js"></script>
 <script src="idol-stage/swipe.js"></script>
 <script src="idol-stage/crowd.js"></script>
+<script src="idol-stage/teachhands.js"></script>
 <script src="idol-stage/concert.js"></script>
 <script src="idol-stage/trace.js"></script>
 <script src="idol-stage/training.js"></script>

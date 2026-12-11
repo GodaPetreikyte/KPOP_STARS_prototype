@@ -23,7 +23,7 @@
 //   ?onehand          the one-hand debug mode, for this visit (see below)
 //
 // One-hand debug mode (testing with a mouse): one swipe on either side completes a two-handed move.
-// Turn it on or off in the debug panel (debug.js: the DEBUG button bottom-right, or the ` key), or
+// Turn it on or off in the debug panel (debug.js: the ` key), or
 // from the browser console with __game.oneHand(true / false); it is remembered on this browser
 // (IS_ONE_HAND_KEY) and a badge shows while it is on.
 

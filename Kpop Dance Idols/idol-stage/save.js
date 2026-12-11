@@ -16,6 +16,7 @@ const IsSave = {
       bond: Object.fromEntries(TL_IDOLS.map((i) => [i.id, 0])),   // friendship hearts from the hub's close-ups
       sound: { music: true, sfx: true },
       tips: {},              // one-time explainers seen: key -> true (the first comeback's how-to)
+      teach: { ...IS_TEACH }, // concert hits per kind the hint hands still show (IsConcert.teach)
       // the first-time onboarding (onboard.js): its current step, or 'done'
       onboard: 'create',
       me: { name: '', likes: [], dislikes: [], styled: false },   // the player's girl (the rig's Mina slot)
@@ -47,6 +48,7 @@ const IsSave = {
     out.lessonStars = { ...d.lessonStars };
     out.bond = { ...f.bond, ...d.bond };
     out.tips = { ...d.tips };
+    out.teach = { ...f.teach, ...d.teach };   // a save from before the hint hands: they show from the start
     // a save from before the fan club: it starts from each city's best show
     if (typeof d.fans !== 'number') out.fans = Object.values(out.cities).reduce((a, c) => a + (c.fans || 0), 0);
     // a save from before the onboarding that has played: it skips it, the girls keep their names
@@ -65,6 +67,12 @@ const IsSave = {
 
   setSound(key, on) { this.d.sound[key] = on; this.write(); },
   seeTip(key) { this.d.tips[key] = true; this.write(); },
+  // A hit of `kind` the hint hands showed: one fewer to show. Returns how many are left.
+  taught(kind) {
+    this.d.teach[kind] = Math.max(0, (this.d.teach[kind] || 0) - 1);
+    this.write();
+    return this.d.teach[kind];
+  },
   setLearned(list) { this.d.learned = list.slice(); this.write(); },
   setTest(level, coins) {
     if (level) this.d.level = level;

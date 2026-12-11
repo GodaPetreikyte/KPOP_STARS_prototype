@@ -28,6 +28,8 @@ const IsConcert = {
   phase: 'off', t: 0, city: null, chart: null, spb: 0.5,
   combo: 0, best: 0, hits: 0, misses: 0, tier: 0, quality: { perfect: 0, great: 0, nice: 0 },
   phraseIdx: -1, clock: 0, songStarted: false, vibeMult: 1, fanShare: 0, liveFans: 0, fanMax: 1, fanBonusPopped: false, outcome: null, posed: false,
+  style: null,       // this city's stage (isStageStyle): formation, choreography, camera, poses
+  teaching: false,   // the save still has hint-hand hits to show (IsSave.d.teach); off in an autoplayed show
   cheer: null,         // the final cheer while it runs: per girl { e (track entry), at, from, to }
   walk: [],
   cutAt: 0,            // the beat of the director's next take
@@ -50,12 +52,17 @@ const IsConcert = {
     IsLife.clearMoods();
     this.city = city;
     this.opts = opts;
+    this.teaching = !IS_AUTO;
     IsStage.solo = !!opts.solo;
     this.chart = IsChart.build(city, IsSave.d.learned, opts.beats);
     this.spb = 60 / this.chart.bpm;
     Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
     document.body.classList.remove('killing');
+    // this city's stage: its formation, choreography, camera and poses (IS_STAGE_STYLES)
+    this.style = isStageStyle(city);
+    IsStage.style = this.style;
+    IsStage.facing = [1, 1, 1];
     IsStage.reset();
     IsStage.reframe();
     this.quality = { perfect: 0, great: 0, nice: 0 };
@@ -73,6 +80,7 @@ const IsConcert = {
     $('bgScreen').src = 'tour-loop/assets/bg/stage.webp';
     $('cityName').textContent = city.name;
     $('fanNum').textContent = '0';
+    $('cHud').classList.toggle('noFans', !!opts.noFans);   // the audition: judges, no fans to win
     this.buildFanBar();
     $('combo').classList.remove('on');
     // the fan club's look (its name, light stick, banners); the audition's judges' room has none
@@ -93,7 +101,7 @@ const IsConcert = {
     TlIdols.setRendering(true);
     TL_IDOLS.forEach((def, i) => {
       IsCloset.apply(i);
-      TlIdols.play(i, IS_POSES.walk, true);
+      TlIdols.play(i, this.style.poses.walk, true);
       TlIdols.tint(i, 0.04);
     });
     IsStage.cut('wide');
@@ -119,6 +127,7 @@ const IsConcert = {
     TlAudio.stop(0.3);
     TlAudio.murmur(false);
     IsSwipe.clear();
+    IsTeachHands.hide();
     TlShowFx.clear();
     TlFx.clear();
   },
@@ -188,7 +197,8 @@ const IsConcert = {
       IsStage.pos[i] = { x: w.from.x + (w.to.x - w.from.x) * e, y: w.to.y - hop * 0.15 };
       if (k >= 1 && !w.arrived) {
         w.arrived = true;
-        TlIdols.play(i, IS_POSES.start[i], true);
+        if (i === 0 && this.style.mirror) IsStage.facing[0] = -1;   // a mirrored show: Luna is Sora's reflection
+        TlIdols.play(i, this.style.poses.start[i], true);
       }
       if (!w.arrived) all = false;
     });
@@ -244,7 +254,7 @@ const IsConcert = {
     const fever = this.tier >= 3;
     IsStage.pulse = fever;
     if (!this.posed && beat >= this.cutAt) {
-      const len = fever ? IS_DIRECTOR.feverBeats : IS_DIRECTOR.beats;
+      const len = fever ? IS_DIRECTOR.feverBeats : this.style.beats;
       const swirl = C.prompts.some((p) => p.kind === 'swirl' && p.beat - IS_PROMPT.show < this.cutAt + len && this.closeBeat(p) > this.cutAt);
       IsStage.direct(this.cutAt, len, swirl, fever);
       this.cutAt += len;
@@ -253,6 +263,7 @@ const IsConcert = {
       this.killingUntil = -1;
       document.body.classList.remove('killing');
     }
+    if (this.teaching) this.teach(beat);
     // prompts left unanswered past their window are missed
     for (const p of C.prompts) {
       if (p.state === 'wait' && beat > this.closeBeat(p)) this.miss(p);
@@ -272,7 +283,7 @@ const IsConcert = {
     // the ending pose, then the finale when the song is over
     if (!this.posed && beat >= C.beats - 3) {
       this.posed = true;
-      TL_IDOLS.forEach((_, i) => TlIdols.play(i, IS_POSES.end[i], false));
+      TL_IDOLS.forEach((_, i) => TlIdols.play(i, this.style.poses.end[i], false));
       IsStage.cut('wide', true, 1, 6);
       IsStage.pulse = false;
       document.body.classList.remove('killing');
@@ -289,6 +300,23 @@ const IsConcert = {
       const dur = st.data.skeletonData.findAnimation(clip)?.duration || 4;
       TlIdols.play(i, clip, true, (dur / (IS_CLIP_BEATS * this.spb)) * IS_RATE);
     });
+  },
+
+  // The hint hands swipe along the earliest open prompt's guides (a hand on each arrow not done yet,
+  // both together; one hand on a swirl, or in the one-hand mode) while the save has hits of its kind
+  // left to teach (IsSave.d.teach: the first IS_TEACH of each kind, basic and swirl); off a prompt, they hide.
+  teach(beat) {
+    const p = this.open(beat)[0];
+    if (!p || !(IsSave.d.teach[p.kind] > 0)) { IsTeachHands.hide(); return; }
+    let gds = IsSwipe.parts(p).filter((g) => !p.done?.[g.side]);
+    if (IsMain.oneHand) gds = gds.slice(0, 1);
+    if (!gds.length) { IsTeachHands.hide(); return; }
+    const guides = gds.map((gd) => ({
+      side: gd.side,
+      pts: gd.pts.length > 2 ? gd.pts.filter((_, i) => i % 3 === 0 || i === gd.pts.length - 1)
+        : [0, 0.25, 0.5, 0.75, 1].map((k) => [gd.start[0] + (gd.end[0] - gd.start[0]) * k, gd.start[1] + (gd.end[1] - gd.start[1]) * k]),
+    }));
+    IsTeachHands.show(guides, `teach${p.id}${gds.map((g) => g.side).join('')}`);
   },
 
   closeBeat(p) { return p.beat + (p.kind === 'swirl' ? p.span : 0) + IS_PROMPT.close; },
@@ -333,6 +361,7 @@ const IsConcert = {
 
   hit(p, quality) {
     p.state = 'hit';
+    if (this.teaching && IsSave.d.teach[p.kind] > 0 && IsSave.taught(p.kind) === 0) IsTeachHands.hide();
     this.hits++;
     this.combo++;
     this.best = Math.max(this.best, this.combo);
@@ -492,6 +521,7 @@ const IsConcert = {
   finale() {
     this.phase = 'finale';
     this.t = 0;
+    IsTeachHands.hide();
     for (const p of this.chart.prompts) if (p.state === 'wait') this.miss(p);
     $('combo').classList.remove('on');
     $('swipeUp').classList.add('on');
@@ -559,6 +589,11 @@ const IsConcert = {
 
   results() {
     this.phase = 'results';
+    this.setTier(0);          // the combo's gold shimmer settles (it fades out under the popup)
+    IsStage.pulse = false;
+    // the finale's lights (8 s, pulsing on the beat) fade out now instead of beating behind the popup
+    if (TlShowFx.lightsT >= 0) TlShowFx.lightsT = Math.max(TlShowFx.lightsT, TL_SFX_LIGHTS_SEC - TL_SFX_LIGHTS_FADE);
+    TlShowFx.laserT = -1;
     const o = this.outcome;
     if (this.opts?.onDone) {   // the onboarding shows its own result
       this.call(null, null);
