@@ -382,6 +382,25 @@ A playtest of the swipe alone, like a playable ad: `<html data-mode="concert">` 
   the camera pushes in, and the intro's big lines sit low over the crowd, clear of their looks. The tap
   still starts the song (a browser plays no sound before one).
 
+## The TutoBits upload (release/)
+
+The concert-only test build as one HTML file for TutoBits, built from this page with the html-games skill's
+exporter: `release\build.cmd <out.html>` (prep_assets.py, then make_config.py, then export_single.py).
+The upload folder is `Kpop Dance Idols/idol-stage-release/`: the file, its icon, thumbnail, cover and
+`submission.txt`.
+- `prep_assets.py` writes trimmed copies of the generated assets into `release/build/` (not in git): the
+  rig with only the animations the code names and its atlas page cleared outside the regions the dressed
+  girls draw (`atlas_keep.json`, from `atlas_probe.js`), the looks without the wardrobe's art, the songs for
+  re-encoding (32 kbps Opus; the hub's loop left out), the fonts cut to the characters the page draws.
+- `make_config.py` holds every change to the page as a patch, each matched once: the concert-only mode,
+  no debug panel, the hidden load (a 1280x720 stand-in while TutoBits loads the page at 0x0, the first
+  frame drawn by hand, `{event:'ready'}` once the fonts and the room are loaded, a relayout on the first
+  visible frame), and the host's reserved edges (the HUD between its left slider strip and its close X,
+  the side arrows clear of the strip). `--baseline` leaves the edge patches out.
+- `adapter.mjs` drives the skill's host check (`release_checks.py`): it plays the first song with real input,
+  then opens the next. `kit_shots.mjs` captures the kit's frames.
+- Change the sets, accessories or rig: run `atlas_probe.js` again, or a piece will draw as a hole.
+
 ## Test switches
 
 `?reset` · `?onboard` (a fresh save, the onboarding from the start) · `?onboard=audition` (one step, the save kept) · `?concert=tokyo` (straight on stage, no dress-up) · `?map` · `?wardrobe` · `?comeback=tokyo` · `?training` · `?lesson=basics` (straight into a lesson, even a locked one) ·
