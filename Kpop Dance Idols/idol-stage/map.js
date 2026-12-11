@@ -207,7 +207,7 @@ const IsMap = {
   // ---- the HUD, route and pins
   renderHud() {
     $('mapLevel').innerHTML = IsSave.levelHtml();
-    $('mapCoins').textContent = IsSave.d.coins;
+    IsWallet.render($('mapTop'));   // fans and coins (a concert's earnings count up here)
   },
   renderRoute() {
     const segs = [];
@@ -250,6 +250,9 @@ const IsMap = {
     const best = IsSave.d.cities[c.id];
     const theme = TL_THEMES[c.vibe];
     const card = $('mapCard');
+    // the most a show here can win: every move hit, dressed fully for the theme
+    const maxFans = Math.round(c.listeners * (1 + IS_STYLE.fanBonus));
+    const maxCoins = Math.floor(maxFans / 100) * IS_REWARD.coinsPerHundredFans;
     // the comeback's card: the city's concept and theme (the wardrobe's markers are this star)
     card.style.setProperty('--c', theme.color);
     card.innerHTML = `<button class="mcX" id="mcClose" aria-label="Close">&#10005;</button>
@@ -258,7 +261,11 @@ const IsMap = {
       <div class="title">${c.name}</div>
       <div class="briefConcept">${theme.concert}</div>
       <div class="mcChips"><span class="briefChip"><i></i>${theme.label}</span><span class="mcChip">&#9835; ${TL_SONGS[c.song].name}</span></div>
-      <p>&#9829; ${c.listeners.toLocaleString('en')} fans to win · up to ${Math.round(c.listeners * (1 + IS_STYLE.fanBonus)).toLocaleString('en')} dressed for the theme</p>
+      <div class="mcGain">
+        <span><img src="${IS_WALLET.heart}" alt="">up to <b>${isFmt(maxFans)}</b> fans</span>
+        <span><img src="${IS_WALLET.coin}" alt="">up to <b>${isFmt(maxCoins)}</b> coins</span>
+      </div>
+      <p class="mcGainWhy"><i class="briefStar"></i> outfit = more fans!</p>
       ${TlUI.stars(best ? best.stars : 0)}
       ${st.ok
     ? '<button class="btn" id="mcGo">Prepare for concert &#10024;</button>'

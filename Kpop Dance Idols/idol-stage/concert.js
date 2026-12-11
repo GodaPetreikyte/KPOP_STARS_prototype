@@ -27,13 +27,14 @@
 const IsConcert = {
   phase: 'off', t: 0, city: null, chart: null, spb: 0.5,
   combo: 0, best: 0, hits: 0, misses: 0, tier: 0, quality: { perfect: 0, great: 0, nice: 0 },
-  phraseIdx: -1, clock: 0, songStarted: false, vibeMult: 1, fanShare: 0, outcome: null, posed: false,
+  phraseIdx: -1, clock: 0, songStarted: false, vibeMult: 1, fanShare: 0, liveFans: 0, fanMax: 1, fanBonusPopped: false, outcome: null, posed: false,
   cheer: null,         // the final cheer while it runs: per girl { e (track entry), at, from, to }
   walk: [],
   cutAt: 0,            // the beat of the director's next take
   centerTurn: 0,       // whose center moment is next
   killingUntil: -1,    // the beat the killing part's letterbox lifts
   callTimer: 0,
+  look: { name: null, stick: null, banner: null },   // the fan club's (IsFandom.concertLook) for this show
 
   // cityId: an IS_CITIES id, or a city-shaped object (the onboarding's audition). opts (the onboarding):
   //   solo     only Mina's slot (the player's girl) on stage, every take on her
@@ -52,7 +53,7 @@ const IsConcert = {
     IsStage.solo = !!opts.solo;
     this.chart = IsChart.build(city, IsSave.d.learned, opts.beats);
     this.spb = 60 / this.chart.bpm;
-    Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
+    Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
     document.body.classList.remove('killing');
     IsStage.reset();
@@ -72,9 +73,11 @@ const IsConcert = {
     $('bgScreen').src = 'tour-loop/assets/bg/stage.webp';
     $('cityName').textContent = city.name;
     $('fanNum').textContent = '0';
-    $('progress').style.width = '0%';
+    this.buildFanBar();
     $('combo').classList.remove('on');
-    IsCrowd.build();
+    // the fan club's look (its name, light stick, banners); the audition's judges' room has none
+    this.look = this.opts?.onDone ? { name: null, stick: null, banner: null } : IsFandom.concertLook();
+    IsCrowd.build(this.look);
     IsCrowd.light(0.12);
     IsCrowd.setBeat(this.spb);
     IsSwipe.clear();
@@ -94,7 +97,7 @@ const IsConcert = {
       TlIdols.tint(i, 0.04);
     });
     IsStage.cut('wide');
-    this.call(IS_LINES.intro[1], IS_LINES.intro[0]);
+    this.call(this.look.name ? `The ${this.look.name} are waiting…` : IS_LINES.intro[1], IS_LINES.intro[0]);
     $('cityLive').textContent = `${city.name} · LIVE`;
     this.phase = 'intro';
   },
@@ -204,6 +207,7 @@ const IsConcert = {
     TlHand.hide();
     $('tapHint').classList.remove('on');
     const hello = this.city.hello || IS_LINES.hello(this.city.name);
+    if (!this.city.hello && this.look.name) hello[1] = `Hi, ${this.look.name}! Dance with us!`;
     this.call(hello[1], hello[0], 2.4);
     tlReplay($('lightsFlash'), 'on');
     document.body.classList.remove('dark');
@@ -273,7 +277,6 @@ const IsConcert = {
       IsStage.pulse = false;
       document.body.classList.remove('killing');
     }
-    $('progress').style.width = `${Math.min(100, (beat / C.beats) * 100).toFixed(1)}%`;
     if (beat >= C.beats) this.finale();
   },
 
@@ -411,15 +414,58 @@ const IsConcert = {
     this.showCombo();
   },
 
-  // Fans: each hit wins listeners (times the vibe bonus); the crowd shows the share won, keeping the
-  // last tenth for the finale. Live, the count stops at the listeners; the result (finale) goes above
-  // them with the outfit's bonus.
+  // The fan bar's scale is a full outfit match's most (listeners x (1 + IS_STYLE.fanBonus)): the listeners
+  // (the usual most, a white mark), then the bonus this outfit can add (gold stripes, its number under
+  // it), and the rest of a full match (dim). No percentages: kids read numbers of fans.
+  buildFanBar() {
+    const L = this.city.listeners;
+    const max = L * (1 + IS_STYLE.fanBonus);
+    const bonus = Math.round(L * (this.vibeMult - 1));
+    const pct = (n) => `${((n / max) * 100).toFixed(2)}%`;
+    this.fanMax = max;
+    this.fanBonusPopped = false;
+    $('fbBonus').style.left = pct(L);
+    $('fbBonus').style.width = pct(bonus);
+    $('fbCap').style.left = pct(L);
+    $('fbCapNum').style.left = pct(L);
+    $('fbCapNum').innerHTML = `<img src="${IS_WALLET.heart}" alt="" style="height:2.6cqh">${isFmt(L)}`;
+    const tag = $('fbBonusTag');
+    tag.style.left = pct(bonus < 1 ? L + (max - L) / 2 : L + bonus / 2);
+    tag.classList.toggle('none', bonus < 1);
+    tag.querySelector('b').textContent = bonus < 1 ? '+0' : `+${isFmt(bonus)}`;
+    $('fbFill').style.width = '0%';
+    $('fbGold').style.left = pct(L);
+    $('fbGold').style.width = '0%';
+    $('fanBar').classList.remove('bonus');
+  },
+
+  // Fans: each hit wins the same number (listeners / prompts, times the outfit's bonus). The bar fills
+  // to the listeners, then on into the outfit's gold; a "+N" rises from its tip. The crowd shows the
+  // share of listeners won, keeping the last tenth for the finale.
   winFans() {
     const total = this.chart.prompts.length;
-    this.fanShare = Math.min(1, (this.hits / total) * this.vibeMult);
+    const L = this.city.listeners;
+    const fans = (this.hits / total) * L * this.vibeMult;
+    this.liveFans = fans;
+    this.fanShare = Math.min(1, fans / L);
     IsCrowd.update(this.fanShare * 0.9);
-    $('fanNum').textContent = String(Math.round(this.fanShare * this.city.listeners));
+    $('fanNum').textContent = isFmt(Math.round(fans));
     tlReplay($('fanPill'), 'bump');
+    const pct = (n) => `${((n / this.fanMax) * 100).toFixed(2)}%`;
+    $('fbFill').style.width = pct(Math.min(fans, L));
+    $('fbGold').style.width = pct(Math.max(0, fans - L));
+    const gold = fans > L + 0.5;
+    const plus = $('fbPlus');
+    plus.textContent = `+${Math.round((L * this.vibeMult) / total)}`;
+    plus.style.left = pct(fans);
+    plus.classList.toggle('gold', gold);
+    tlReplay(plus, 'go');
+    if (gold && !this.fanBonusPopped) {
+      this.fanBonusPopped = true;
+      $('fanBar').classList.add('bonus');
+      TlUI.pop(IS_LINES.outfitBonus, TlUI.W / 2, TlUI.H * 0.2, '#ffe066');
+      TlAudio.sfxLevel();
+    }
   },
 
   showCombo() {
@@ -462,6 +508,7 @@ const IsConcert = {
       return;
     }
     this.outcome = { stars, fans, showFans, total, ...IsSave.completeConcert(this.city.id, stars, fans) };
+    IsWallet.gain(fans, this.outcome.coins);   // the wallet pills count it up back home
     IsLife.setMood(stars);   // they come home excited or tired
   },
 
@@ -482,7 +529,7 @@ const IsConcert = {
     });
     IsStage.cut('push', false, 1, 8);
     $('swipeUp').classList.remove('on');
-    this.call(this.groupName(), this.city.thanks || IS_LINES.thanks(this.city.name), 0, true);
+    this.call(this.groupName(), this.city.thanks || IS_LINES.thanks(this.look.name || this.city.name), 0, true);
     TlShowFx.fire('confetti');
     TlShowFx.fire('lights');
     if (this.vibeFull) TlShowFx.fire(this.city.vibe === 'rock' ? 'flames' : 'sparklers');
@@ -491,7 +538,7 @@ const IsConcert = {
     TlAudio.sfxConfetti();
     TlAudio.sfxCheer();
     IsCrowd.all();
-    $('fanNum').textContent = String(this.outcome.fans);
+    $('fanNum').textContent = isFmt(this.outcome.fans);
   },
 
   // Every frame of the outro: hold each girl's arms-up moment, glide into the huddle, hop together.
@@ -524,7 +571,7 @@ const IsConcert = {
     this.call(null, null);
     TlAudio.sfxNice();
     const bonus = o.fans - o.showFans;
-    const fansWhy = bonus > 0 ? `show ${o.showFans} + outfit +${bonus}` : 'new fans';
+    const fansWhy = bonus > 0 ? `new fans (outfit +${isFmt(bonus)})` : 'new fans';
     const xpWhy = o.starXp ? `+${o.starXp} new star${o.newStars > 1 ? 's' : ''}` : '';
     const levelUp = o.levelAfter > o.levelBefore;
     const btns = {
@@ -541,13 +588,32 @@ const IsConcert = {
       ${TlUI.stars(o.stars)}
       <p>${this.hits} of ${o.total} moves · best combo ${this.best}</p>
       <div class="rewards">
-        <div class="reward"><img class="rwIco" src="live-show/assets/emotes/heart.png" alt="fans">${o.fans}<small>${fansWhy}</small></div>
+        <div class="reward"><span class="rwCol"><span class="rwNum"><img class="rwIco" src="${IS_WALLET.heart}" alt="fans"><b id="rwFans">+0</b></span><small>${fansWhy}</small></span></div>
+        <div class="reward"><span class="rwCol"><span class="rwNum"><i class="rwCoin"></i><b id="rwCoins">+0</b></span><small>coins</small></span></div>
         <div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${o.xp}${xpWhy ? `<small>${xpWhy}</small>` : ''}</div>
-        <div class="reward"><i class="rwCoin"></i>+${o.coins}</div>
       </div>
+      ${this.clubHtml(o)}
       ${levelUp ? '<div class="popBtns"><button class="btn" id="rsLevel">Next &#9654;</button></div>' : btnRow}`,
       levelUp ? { rsLevel: () => this.levelUp(o, btnRow, btns) } : btns);
     [0, 1, 2].slice(0, o.stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+    // the new fans count up and join the club (its bar fills), then the coins
+    IsWallet.countUp($('rwFans'), 0, o.fans, IS_WALLET.countSec, '+');
+    requestAnimationFrame(() => { const f = $('rwClubFill'); if (f) f.style.width = f.dataset.to; });
+    setTimeout(() => { if ($('rwCoins')) { IsWallet.countUp($('rwCoins'), 0, o.coins, 0.6, '+'); TlAudio.sfxCoin(); } }, IS_WALLET.countSec * 1000);
+  },
+
+  // The results' fan club line: its size, a bar from before the show to now toward the next unlock, and
+  // what this show unlocked (made in the hub).
+  clubHtml(o) {
+    const before = o.fanClub - o.fans;
+    const opened = IS_FAN_UNLOCKS.filter((u) => before < u.fans && o.fanClub >= u.fans);
+    const n = IsFandom.next();
+    // the bar starts where the club was (or empty when this show crossed an unlock)
+    const from = opened.length ? 0 : IsFandom.progress(before);
+    const bar = n ? `<span class="rwClubBar"><i id="rwClubFill" style="width:${Math.round(from * 100)}%" data-to="${Math.round(IsFandom.progress() * 100)}%"></i></span>
+        <span class="rwClubNext">${IsFandom.icon(n.id)}${isFmt(n.fans - o.fanClub)} to go</span>` : '';
+    const got = opened.map((u) => `<span class="rwUnlock">${IsFandom.icon(u.id)}<b>${u.name}</b> unlocked!</span>`).join('');
+    return `<div class="rwClub"><span class="rwClubHead"><img src="${IS_WALLET.heart}" alt="">Fan club <b>${isFmt(o.fanClub)}</b></span>${bar}</div>${got ? `<div class="rwUnlocks">${got}</div>` : ''}`;
   },
 
   // A new level: what it opened (cities whose `level` it reached), or what the next one opens; then the
@@ -569,6 +635,6 @@ const IsConcert = {
 
   state() {
     const clip = (i) => TlIdols.state(i)?.tracks[0]?.animation?.name;
-    return { phase: this.phase, clips: [0, 1, 2].map(clip), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.fanShare * (this.city?.listeners || 0)), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome };
+    return { phase: this.phase, clips: [0, 1, 2].map(clip), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.liveFans), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome };
   },
 };

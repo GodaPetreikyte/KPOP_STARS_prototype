@@ -27,6 +27,8 @@ const IsHint = {
     const st = next && IsMap.status(next);
     if (ph === 'hub') {
       if ($('scrHub').classList.contains('close') || $('scrHub').classList.contains('song')) return null;
+      const make = IsFandom.ready()[0];   // a fan club unlock waiting to be made
+      if (make) return { key: `hub:fans:${make.id}`, el: $('hubFans'), side: 'above', text: `New: ${make.name}! Tap to make it &#10024;` };
       if (newLesson) {
         return { key: `hub:lesson:${newLesson.id}`, el: $('hubTrain'), side: 'below',
           text: d.learned.length ? `New training: ${newLesson.name}! &#10024;` : 'Learn your first moves here!' };

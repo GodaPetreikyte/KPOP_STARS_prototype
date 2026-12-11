@@ -60,6 +60,8 @@ const IsMain = {
     IsTrain.init();
     IsMap.init();
     IsHub.init();
+    IsWallet.init();
+    IsFandom.init();
     IsCloseup.init();
     IsWardrobe.init();
     IsDebug.init();

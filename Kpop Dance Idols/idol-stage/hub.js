@@ -58,6 +58,8 @@ const IsHub = {
     const fresh = !IsSave.d.learned.length;
     $('hubTrain').classList.toggle('wish', fresh);
     if (fresh) setTimeout(() => { if (this.on) this.fxAt(1, 'bubble', 'Let’s learn our first move!', 3.5); }, 900 / IS_RATE);
+    // a fan club unlock reached since the last visit: its popup, once the count-up has played
+    setTimeout(() => { if (this.on && !TlUI.popupOpen()) IsFandom.announce(); }, (IS_WALLET.countSec * 1000 + 400) / IS_RATE);
   },
   leave() {
     if (!this.on) return;
@@ -73,7 +75,8 @@ const IsHub = {
 
   renderHud() {
     $('hubLevel').innerHTML = IsSave.levelHtml();
-    $('hubCoins').textContent = IsSave.d.coins;
+    IsFandom.renderCard();          // the fan club: fans, the bar to the next unlock
+    IsWallet.render($('scrHub'));   // a concert's fans and coins count up here
     $('hubLogo').innerHTML = isLogoHtml();   // the group's logo (the onboarding's)
   },
 

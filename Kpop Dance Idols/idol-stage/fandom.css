@@ -1,0 +1,126 @@
+/* fandom.css — the fan club (fandom.js): the hub's card, the fan club road, the unlock popup, the makers
+   (laid out as onboard.css's identity makers), light sticks, banners, and the crowd's sticks and banners
+   at concerts. Sizes in cqh (1% of #stage's height). */
+
+/* ---- light sticks and banners (anywhere) */
+.lstick { display: block; overflow: visible; filter: drop-shadow(0 0 .9cqh var(--g)) drop-shadow(0 0 .3cqh var(--g)); }
+.lstick.rainbow { animation: fdHue 3s linear infinite; }
+@keyframes fdHue { to { filter: drop-shadow(0 0 .9cqh var(--g)) drop-shadow(0 0 .3cqh var(--g)) hue-rotate(360deg); } }
+.fanBanner { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: .6em 1em; border-radius: .5em;
+  background: var(--b); color: #3a1670; font-weight: 800; white-space: nowrap; line-height: 1;
+  box-shadow: 0 0 0 .18em #fff, 0 .25em 0 .18em rgba(40,10,90,.35); }
+.fanBanner span { position: relative; z-index: 1; }
+.fanBanner .pole { position: absolute; bottom: -1.8em; width: .3em; height: 2.2em; background: #f4eefc; border-radius: .2em; }
+.fanBanner .pole.l { left: 18%; }
+.fanBanner .pole.r { right: 18%; }
+.fanBanner.icon { font-size: 1.2cqh; padding: .5em .6em; max-width: 10cqh; overflow: hidden; }
+.fanBanner.icon .pole { display: none; }
+.fanBanner.big { font-size: 6cqh; }
+.fdBadge { display: inline-block; width: 4.4cqh; height: 4.4cqh; border-radius: 50%; flex: none;
+  background: var(--b) url('../live-show/assets/emotes/heart.png') center / 62% no-repeat; box-shadow: 0 0 0 .35cqh #fff, 0 0 1.4cqh var(--b); }
+.fdBadge.big { width: 26cqh; height: 26cqh; box-shadow: 0 0 0 1.2cqh #fff, 0 0 6cqh var(--b); background-blend-mode: normal; }
+.lstick.icon { height: 4.6cqh; width: auto; }
+
+/* ---- the hub's fan club card (bottom left, the group's logo over it) */
+#hubLogo { bottom: 19cqh; }
+.fanClub { position: absolute; left: 3cqh; bottom: 3cqh; width: 40cqh; padding: 1.4cqh 2cqh 1.6cqh; border-radius: 3cqh; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: .9cqh; color: #fff; background: rgba(40,12,90,.78);
+  box-shadow: inset 0 0 0 .35cqh rgba(255,255,255,.35), 0 .8cqh 2cqh rgba(20,0,60,.35); transition: scale .12s, opacity .3s; }
+.fanClub:active { scale: .96; }
+.fanClub.new { box-shadow: inset 0 0 0 .45cqh #ffd23f, 0 0 3cqh rgba(255,210,63,.55); animation: fcGlow 1.4s ease-in-out infinite; }
+@keyframes fcGlow { 50% { box-shadow: inset 0 0 0 .45cqh #ffd23f, 0 0 5cqh rgba(255,210,63,.85); } }
+#scrHub.close .fanClub, #scrHub.song .fanClub { opacity: 0; pointer-events: none; }
+.fcTop { position: relative; display: flex; align-items: center; gap: 1cqh; }
+.fcTop img { height: 4.6cqh; }
+.fcTop b { font-size: 4cqh; font-variant-numeric: tabular-nums; }
+.fcTop small { font-size: 2.4cqh; font-weight: 700; opacity: .85; }
+.fcBar { display: block; height: 1.8cqh; border-radius: 1cqh; background: rgba(255,255,255,.18); overflow: hidden; }
+.fcBar i { display: block; height: 100%; border-radius: 1cqh; background: linear-gradient(90deg, #ff8fd0, #ffd23f); }
+.fcNext { display: flex; align-items: center; gap: 1cqh; font-size: 2.2cqh; font-weight: 700; opacity: .9; }
+.fcNext em { font-style: normal; }
+.fcNext .fdBadge { width: 3cqh; height: 3cqh; box-shadow: 0 0 0 .25cqh #fff; }
+.fcNext .lstick.icon { height: 3.8cqh; }
+.fcNew { position: absolute; right: -1.2cqh; top: -1.6cqh; padding: .4cqh 1.4cqh; border-radius: 2cqh; background: #ff3d8b; font-size: 2.2cqh; box-shadow: 0 0 0 .3cqh #fff; animation: isBump 1s infinite; }
+
+/* ---- the fan club popup: the road of unlocks */
+.fcCount { display: flex; align-items: center; justify-content: center; gap: 1cqh; font-weight: 700; font-size: 3cqh; margin-top: .4cqh; }
+.fcCount img { height: 4.6cqh; }
+.fcCount b { font-size: 4.4cqh; }
+.fcCount.small { font-size: 2.6cqh; }
+.fcRoad { display: flex; align-items: stretch; gap: 0; margin: 2.4cqh 0 1.4cqh; }
+.fcLink { align-self: center; width: 3cqh; height: .8cqh; background: rgba(255,255,255,.3); flex: none; }
+.fcNode { width: 21cqh; padding: 1.6cqh 1cqh; border-radius: 2.6cqh; display: flex; flex-direction: column; align-items: center; gap: .6cqh;
+  background: rgba(40,8,100,.55); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.2); }
+.fcNode.got { background: linear-gradient(180deg, rgba(255,120,200,.45), rgba(120,60,230,.5)); box-shadow: inset 0 0 0 .35cqh #ffd23f; }
+.fcNode.locked { opacity: .65; }
+.fcNode b { font-size: 2.6cqh; }
+.fcNode em { font-style: normal; font-size: 2.1cqh; opacity: .8; }
+.fcNode small { font-size: 2.1cqh; font-weight: 700; display: flex; align-items: center; gap: .5cqh; }
+.fcNode .fcBar { width: 100%; }
+.fcNode .btn { height: 6cqh; min-width: 0; padding: 0 2.4cqh; font-size: 2.4cqh; }
+.fcIco { height: 10cqh; display: flex; align-items: center; justify-content: center; }
+.fcIco .lstick.icon { height: 9.6cqh; }
+.fcIco .fdBadge { width: 8cqh; height: 8cqh; }
+.fcIco .fanBanner.icon { font-size: 1.6cqh; max-width: 18cqh; }
+.fcNode.locked .fcIco { filter: grayscale(.8) brightness(.8); }
+.fcIco.big { height: 22cqh; margin: 1cqh 0; }
+.fcIco.big .lstick.icon { height: 22cqh; }
+.fcIco.big .fdBadge { width: 18cqh; height: 18cqh; }
+.fcIco.big .fanBanner.icon { font-size: 3cqh; max-width: none; }
+.fcLock { display: inline-block; width: 2.6cqh; height: 2.6cqh; background: url('../tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+.fcSay { opacity: .85; }
+.fcUnlockTag { display: inline-block; padding: .4cqh 2.4cqh; border-radius: 3cqh; background: #ffd23f; color: #5a3000; font-weight: 800; font-size: 2.6cqh; letter-spacing: .5cqh; }
+
+/* ---- the results' fan club line */
+.rwClub { display: flex; align-items: center; justify-content: center; gap: 1.6cqh; margin: 1.6cqh auto 0; width: 100%; max-width: 80cqh; box-sizing: border-box; font-weight: 700; font-size: 2.6cqh; }
+.rwClubHead { display: flex; align-items: center; gap: .8cqh; white-space: nowrap; }
+.rwClubHead img { height: 3.6cqh; }
+.rwClubBar { flex: 1; min-width: 14cqh; height: 1.8cqh; border-radius: 1cqh; background: rgba(255,255,255,.18); overflow: hidden; }
+.rwClubBar i { display: block; height: 100%; border-radius: 1cqh; background: linear-gradient(90deg, #ff8fd0, #ffd23f); transition: width 1.2s cubic-bezier(.2,.8,.3,1); }
+.rwClubNext { display: flex; align-items: center; gap: .6cqh; white-space: nowrap; font-size: 2.2cqh; opacity: .9; }
+.rwClubNext .lstick.icon { height: 4.4cqh; }
+.rwClubNext .fdBadge { width: 3cqh; height: 3cqh; box-shadow: 0 0 0 .25cqh #fff; }
+.rwUnlocks { display: flex; justify-content: center; gap: 1.4cqh; margin-top: 1.2cqh; }
+.rwUnlock { display: flex; align-items: center; gap: 1cqh; padding: .6cqh 2cqh .6cqh 1cqh; border-radius: 3cqh; background: #ffd23f; color: #5a3000; font-size: 2.6cqh; font-weight: 700;
+  animation: isBump 1s 1.3s 2; }
+.rwUnlock .lstick.icon { height: 4cqh; }
+.rwUnlock .fdBadge { width: 3.4cqh; height: 3.4cqh; }
+.wlKeep { margin-top: 1.2cqh !important; font-size: 2.4cqh !important; opacity: .85; }
+
+/* ---- the makers: preview left, choices right (onboard.css's #idPreview / #idPanel) */
+body[data-phase=fanMake] #scrFanMake { visibility: visible; }
+body[data-phase=fanMake] #obRays { display: block; }
+#fmPreview { left: 4cqh; top: 16cqh; bottom: 6cqh; width: calc(100cqw - 70cqh - 10cqh); border-radius: 4cqh; overflow: hidden;
+  background: radial-gradient(60% 60% at 50% 50%, rgba(80,30,160,.9), rgba(40,10,100,.95) 70%);
+  box-shadow: 0 0 0 .5cqh rgba(255,255,255,.55), 0 2cqh 5cqh rgba(20,0,50,.35); display: flex; align-items: center; justify-content: center; }
+#fmPanel { right: 4cqh; top: 16cqh; bottom: 6cqh; width: 70cqh; padding: 2.4cqh; display: flex; flex-direction: column; gap: 2.4cqh; }
+#fmBody { flex: 1; min-height: 0; display: flex; }
+#fmBody > .idbGrid { flex: 1; align-content: center; }
+#fmPanel .idbCard { width: 14.5cqh; height: 14.5cqh; }
+#fmPanel .idbCard.word { width: 14.4cqh; height: 6.6cqh; font-size: 3.1cqh; padding: 0 1cqh; font-weight: 700; color: #5a2aa8; border-radius: 4.3cqh; }
+#fmPanel .idbCard.word.on::after { width: 4cqh; height: 4cqh; right: -1cqh; top: -1.2cqh; }
+#fmPanel .idbCard.slogan { width: 30cqh; height: 9cqh; font-size: 2.8cqh; font-weight: 700; color: #5a2aa8; }
+#fmPanel .idbCard .lstick.card { height: 12cqh; width: auto; }
+#fmPanel .idbCard.locked { cursor: default; flex-direction: column; gap: .4cqh; background: rgba(255,255,255,.35); box-shadow: none; color: #fff; font-weight: 700; font-size: 2.2cqh; }
+#fmPanel .idbCard.locked .fcLock { width: 5cqh; height: 5cqh; }
+#fmPanel .idbCard .sw { width: 9cqh; height: 9cqh; border-radius: 50%; box-shadow: inset 0 -1cqh 0 rgba(0,0,0,.18), 0 0 0 .5cqh #fff, 0 0 2cqh currentColor; }
+.sw.rainbow { background: conic-gradient(#ff5c8a, #ffd23f, #3fe0b0, #4fc3ff, #a77bff, #ff5c8a) !important; }
+#fmFoot { display: flex; justify-content: space-between; align-items: center; }
+.fmFandom { display: flex; flex-direction: column; align-items: center; gap: 3cqh; }
+.fmFandom b { font-size: 9cqh; color: #fff; -webkit-text-stroke: .5cqh var(--b); paint-order: stroke fill; text-shadow: 0 .8cqh 0 rgba(20,0,60,.4); line-height: 1; }
+.fmFandom small { font-size: 3.2cqh; font-weight: 700; color: #ffe8ff; }
+.fmStick .lstick.big { height: min(72cqh, calc((100cqw - 80cqh) * 1.05)); width: auto; transform-origin: 50% 95%; animation: fmWave 1.6s ease-in-out infinite alternate; }
+@keyframes fmWave { from { rotate: -12deg; } to { rotate: 12deg; } }
+.fmBanner { padding-bottom: 10cqh; }
+.fmBanner .fanBanner.big { animation: fmBob 1.6s ease-in-out infinite alternate; }
+@keyframes fmBob { to { translate: 0 -2cqh; } }
+.fmFandom.pop, .fmStick.pop, .fmBanner.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); }
+
+/* ---- at concerts: the crowd's official light sticks and banners */
+.fan .lstick.stick { position: absolute; left: 66%; top: -26%; width: 28%; height: auto; opacity: 0; transform-origin: 50% 95%; transition: opacity .3s;
+  background: none; box-shadow: none; border-radius: 0; }
+.fan.won .lstick.stick { opacity: 1; animation: isWave calc(var(--spb) * 2) ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1s); }
+.fan.won .lstick.stick.rainbow { animation: isWave calc(var(--spb) * 2) ease-in-out infinite alternate, fdHue 3s linear infinite; }
+.crowdBanner { position: absolute; z-index: 5; bottom: 13cqh; translate: -50% 12cqh; opacity: 0; font-size: 2.6cqh; transition: translate .6s cubic-bezier(.3,1.4,.5,1), opacity .4s; }
+.crowdBanner.up { translate: -50% 0; opacity: 1; animation: crowdBob calc(var(--spb) * 2) ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1s); }
+@keyframes crowdBob { from { translate: -50% 0; rotate: -3deg; } to { translate: -50% -1.2cqh; rotate: 3deg; } }

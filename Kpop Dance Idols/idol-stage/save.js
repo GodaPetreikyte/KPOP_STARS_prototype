@@ -7,6 +7,7 @@ const IsSave = {
   fresh() {
     return {
       level: 1, xp: 0, coins: IS_START_COINS,
+      fans: 0,               // the fan club: every fan won at every concert, added up
       learned: [], lessonStars: {},   // moves learned in Training; best stars per lesson id
       owned: [],             // closet item ids bought (IsCloset)
       looks: Object.fromEntries(TL_IDOLS.map((i) => [i.id, IsCloset.freshLook()])),   // per idol, IsCloset's look
@@ -20,6 +21,8 @@ const IsSave = {
       me: { name: '', likes: [], dislikes: [], styled: false },   // the player's girl (the rig's Mina slot)
       group: { w1: 'Star', w2: 'Glow' },                          // the group's name, two words
       logo: { font: 'bubble', color: 'sunset', charm: 'gemheart' },
+      // the fan club's makes (fandom.js): its name and colour, light stick, banners; unlocks announced, made
+      fandom: { w1: 'Star', w2: 'lights', color: 'pink', stick: 'heart', stickColor: 'pink', slogan: 0, bannerColor: 'lemon', seen: [], made: [] },
     };
   },
 
@@ -44,12 +47,15 @@ const IsSave = {
     out.lessonStars = { ...d.lessonStars };
     out.bond = { ...f.bond, ...d.bond };
     out.tips = { ...d.tips };
+    // a save from before the fan club: it starts from each city's best show
+    if (typeof d.fans !== 'number') out.fans = Object.values(out.cities).reduce((a, c) => a + (c.fans || 0), 0);
     // a save from before the onboarding that has played: it skips it, the girls keep their names
     out.onboard = d.onboard || (out.learned.length ? 'done' : 'create');
     out.me = { ...f.me, ...d.me };
     if (out.onboard === 'done' && !out.me.name) Object.assign(out.me, { name: 'Mina', styled: true });
     out.group = { ...f.group, ...d.group };
     out.logo = { ...f.logo, ...d.logo };
+    out.fandom = { ...f.fandom, ...d.fandom };
     return out;
   },
 
@@ -120,6 +126,7 @@ const IsSave = {
   setMe(patch) { Object.assign(this.d.me, patch); this.write(); },
   setGroup(patch) { Object.assign(this.d.group, patch); this.write(); },
   setLogo(patch) { Object.assign(this.d.logo, patch); this.write(); },
+  setFandom(patch) { Object.assign(this.d.fandom, patch); this.write(); },
 
   // A friendship heart (or n) for idol id, from the hub's close-up.
   addBond(id, n) { this.d.bond[id] = (this.d.bond[id] || 0) + n; this.write(); },
@@ -146,8 +153,8 @@ const IsSave = {
     return { newStars, xp, levelBefore, levelAfter: this.d.level };
   },
 
-  // After a concert: rewards, the city's best, where the plane is. Returns what was given: XP from the
-  // fans plus `starXp` for stars above the city's best (paid once), coins from the fans.
+  // After a concert: rewards, the fan club, the city's best, where the plane is. Returns what was given:
+  // XP from the fans plus `starXp` for stars above the city's best (paid once), coins from the fans.
   completeConcert(cityId, stars, fans) {
     const best = this.d.cities[cityId] || { stars: 0, fans: 0 };
     const newStars = Math.max(0, stars - best.stars);
@@ -157,9 +164,10 @@ const IsSave = {
     const levelBefore = this.d.level;
     this.addXp(xp);
     this.d.coins += coins;
+    this.d.fans += fans;
     this.d.cities[cityId] = { stars: Math.max(best.stars, stars), fans: Math.max(best.fans, fans) };
     this.d.atCity = cityId;
     this.write();
-    return { xp, starXp, newStars, coins, levelBefore, levelAfter: this.d.level };
+    return { xp, starXp, newStars, coins, fanClub: this.d.fans, levelBefore, levelAfter: this.d.level };
   },
 };

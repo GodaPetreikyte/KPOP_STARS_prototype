@@ -193,6 +193,7 @@ const IS_LINES = {
   ready: ["It's showtime!", 'Tap when you are ready'],
   hello: (city) => [`Hello, ${city}!`, 'Dance with us!'],
   tiers: ['', 'They love you!', 'Feel the crowd!', 'FEVER TIME!'],
+  outfitBonus: 'Outfit bonus fans!',   // the fan bar passing the listeners into the outfit's gold
   center: (name) => [`${name} ♥`, 'Center stage'],
   finale: ['Final pose!', 'Swipe up'],
   results: { 3: 'Superstars!', 2: 'What a show!', 1: 'Nice show!' },

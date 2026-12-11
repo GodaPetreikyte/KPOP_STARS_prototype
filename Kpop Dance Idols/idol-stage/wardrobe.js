@@ -198,7 +198,7 @@ const IsWardrobe = {
     const vibe = this.comeback ? this.city().vibe : null;
     const def = TL_IDOLS[this.idol];
     const look = d.looks[def.id];
-    $('wardCoins').textContent = d.coins;
+    IsWallet.render(null);
     // the girls, each with her theme meter in a comeback
     $('wardIdols').innerHTML = TL_IDOLS.map((x, i) => {
       const meter = fit ? `<span class="wiFit ${fit.girls[i].share >= 1 ? 'full' : ''}" style="--t:${theme.color}"><i style="width:${Math.round(fit.girls[i].share * 100)}%"></i></span>` : '';
@@ -233,8 +233,11 @@ const IsWardrobe = {
       $('wardTheme').style.setProperty('--t', theme.color);
       $('wtLabel').innerHTML = `<i></i>${theme.label}`;
       $('wtFill').style.width = `${pct}%`;
-      $('wtPct').textContent = `${pct}%`;
-      $('wtWord').textContent = `${IsCloset.fitWord(fit.fit)} · +${Math.round(fit.fit * IS_STYLE.fanBonus * 100)}% fans`;
+      // the bonus as fans, never a percentage: what this outfit adds to a perfect show, and a full match's most
+      const full = Math.round(this.city().listeners * IS_STYLE.fanBonus);
+      const bonus = Math.round(full * fit.fit);
+      $('wtPct').innerHTML = `<img src="${IS_WALLET.heart}" alt="">+${isFmt(bonus)} bonus fans`;
+      $('wtWord').textContent = fit.fit >= 1 - 1e-6 ? IsCloset.fitWord(fit.fit) : `${IsCloset.fitWord(fit.fit)} · full match: +${isFmt(full)}`;
       $('wardTheme').classList.toggle('full', fit.fit >= 1 - 1e-6);
     }
   },
@@ -261,6 +264,7 @@ const IsWardrobe = {
             tag.addEventListener('animationend', () => tag.classList.remove('shake'), { once: true });
           }
           TlUI.flash('wardCoinPill', 'shake');
+          IsWallet.poor($('wardCoinPill'), it.price);   // where coins come from
           return;
         }
         if (res === 'bought') { TlAudio.sfxCoin(); TlUI.flash('wardCoinPill', 'bump'); }

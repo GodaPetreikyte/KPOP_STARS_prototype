@@ -113,7 +113,8 @@ comeback brief).
   the first cities: 2 in Seoul, then 3, 4 and 5 later. A piece worn by two girls counts half for
   each, so a perfect fit takes different clothes for each girl, and that means buying.
   - The fans won on stage are multiplied by 1 + fit × 0.5, above the city's listeners (see
-    "Progression and balance"). The theme bar shows the bonus ("+25% fans").
+    "Progression and balance"). The theme bar shows the bonus as fans, never as a percentage:
+    "+150 bonus fans", and under it "full match: +300".
   - A full fit unlocks the theme's finale (flames for ROCK, sparklers for the rest).
 - **The closet** (`closet.js`). Six categories: hair, makeup, top, bottom, shoes and accessories ("bling").
   Pieces mix freely, and a category she hasn't changed keeps her own clothes.
@@ -134,8 +135,16 @@ clothes → a better outfit match → more fans.** The numbers are in `consts.js
 each city's `level`) and `closet.js` (`IS_STYLE.fanBonus`).
 
 - **Fans per show:** listeners × share of moves hit × (1 + outfit fit × 0.5). A perfect show gives the
-  listeners; a perfect show with a full outfit match gives 1.5 times that. The live count stops at the
-  listeners, and the bonus is added at the finale. The results show the split ("show 1500 + outfit +450").
+  listeners; a perfect show with a full outfit match gives 1.5 times that. Every hit wins the same
+  number (listeners ÷ prompts × the outfit's bonus), so the live count ends on the show's total.
+- **The fan bar** (the concert's top bar, in place of a song timer): its scale is a full match's most.
+  It fills pink up to the listeners (a white mark, "♥ 600" under it), then gold into the outfit's
+  bonus (striped as far as this outfit reaches, "👚 +150" under it; the rest of a full match stays
+  dim, and with no match the tag is grey "+0"). Each hit sends a "+29" up from the bar's tip, and the
+  first gold hit pops "Outfit bonus fans!". The results show the outfit's part ("new fans (outfit +450)").
+- **The fan club** (`IsSave.d.fans`): every fan won at every show, added up (replays too). A save from
+  before it starts from the sum of each city's best show. Fans are never spent: they measure how popular the
+  group is, and reaching a size unlocks something to make (see "The fan club and its unlocks").
 - **Coins:** 5 per full 100 fans. The wardrobe is the only place to spend them.
 - **XP:** 1 per 10 fans, plus 25 for each new star in a city (stars above its best, so only once).
   Lessons give 10 XP per new lesson star. Replays pay in full, apart from the star bonus.
@@ -169,8 +178,44 @@ each city's `level`) and `closet.js` (`IS_STYLE.fanBonus`).
 - **On screen:**
   - The level pills (hub and map) show an XP bar.
   - A locked pin shows its level ("Lv 7"), and its card says "Reach Lv 7" with the bar.
-  - The card also says how many fans a full match can win.
+  - The card shows the most a show there can win: "up to 900 fans", "up to 45 coins", and "★ outfit =
+    more fans!".
   - After a show that levels up, a level-up popup names the cities it opened.
+- **Coins on screen** (`wallet.js`):
+  - The hub and the map have a coin pill; the wardrobe's is the same. Fans are not a pill: they live on
+    the fan club card (below).
+  - Tapping a coin pill opens a picture explainer: Dance a show → Win fans → Get coins → Buy clothes,
+    "Every ♥100 new fans = 5 coins", and "Fans are never spent".
+  - The results show the new fans and the coins as separate rewards, then the fan club line.
+  - Back in the hub or on the map, the pill counts the show's coins up, with "+30".
+  - A piece that costs too much shakes its price and the coin pill, and a bubble under the pill says
+    "Need 10 more! Win fans at concerts".
+
+## The fan club and its unlocks (fandom.js)
+
+Fans add up and are never spent. The fan club's size is the group's popularity, and each size unlocks
+something to make (`IS_FAN_UNLOCKS`):
+
+| Fans | Unlock | What it does |
+|---|---|---|
+| 500 | Fandom name | Two words (Honey + lights) and a colour. The concert's lines use it ("The Honeylights are waiting…", "Hi, Honeylights!"), and the hub card calls the fans by it. |
+| 1,500 | Light stick | A shape (heart, star, round, moon) and a glow colour. Every won fan in the concert crowd waves it. |
+| 4,000 | Fan banners | A slogan and a colour. Three banners rise over the crowd once a quarter of it is won. |
+| 8,000 | Deluxe stick | Two more shapes (crown, bunny) and a rainbow glow. |
+
+On the expected path these land after Seoul, Tokyo, Sydney and London.
+
+- **The hub card** (bottom left): the club size, called by the fandom name once made; a bar to the
+  next unlock, with its icon and "Light stick at 1,500"; "NEW!" while an unlock waits to be made.
+  Tapping it opens the club road: every unlock as reached, next (with its bar) or locked, with
+  "Make it!" or "Edit".
+- **Reaching an unlock:** back in the hub, after the count-up, an "UNLOCKED!" popup offers "Let's make
+  it!" or "Later". A hint bubble over the card waits until it is made.
+- **The makers** (phase `fanMake`) reuse the onboarding's panel, tabs, cards and dice: a big preview on
+  the left, choices on the right, Done back to the hub. The choices are saved in `IsSave.d.fandom`.
+- **The results** show "Fan club 3,600", a bar filling from before the show to now, what is next with
+  "400 to go", and a chip for each unlock the show crossed.
+- The onboarding's audition concert uses none of these.
 
 ## "What next" hints (hints.js)
 
@@ -222,7 +267,7 @@ and the wardrobe all have a way home to it.
   - **Pose:** a cycle of camera poses, with a shutter flash.
   - **Back** returns her to her day. Every interaction adds to her bond (`IsSave.d.bond`), shown under
     her name.
-- **Top bar:** World Tour (the main button), Training, Wardrobe, Songs, the level and coins, and the
+- **Top bar:** World Tour (the main button), Training, Wardrobe, Songs, the level, the coin pill, and the
   settings gear (Music and Sound FX on or off, saved).
 - **Songs** (a jukebox). The girls line up on the rug and dance to the picked song: a learned move per
   8-beat phrase, timed to the beat, with confetti every two phrases. Stop sends them back to their day.
@@ -281,6 +326,9 @@ Tuning is in `onboard-data.js` (`IS_OB_*`).
 | `map.js` | `IsMap`: the world map, pins, a city's card, the flight |
 | `life.js` | `IsLife`: the hub girls' spots, activities, walks and chats |
 | `closeup.js` | `IsCloseup`: the close-up camera, its high five, hand heart and poses |
+| `wallet.js` | `IsWallet`: the coin pills, their explainer, count-ups, the "need more coins" hint |
+| `fandom.js` | `IsFandom`: the fan club unlocks, the hub card, the club road, the makers, the concert's look |
+| `fandom.css` | the fan club card, road, makers, light sticks and crowd banners |
 | `lyrics.js` | `IS_LYRICS`, `IsKaraoke`: the jukebox's lyrics and the karaoke line |
 | `hub.js` | `IsHub`: the lounge, its camera, top bar, settings and the jukebox |
 | `closet.js` | `IsCloset`: every piece and its themes, putting a look on the rig, icons, the theme fit |

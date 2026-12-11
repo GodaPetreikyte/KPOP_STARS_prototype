@@ -102,8 +102,27 @@
   .pill { height: 6cqh; display: flex; align-items: center; gap: 1cqh; padding: 0 2cqh 0 1cqh; border-radius: 4cqh;
     background: rgba(40,12,90,.7); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.3); font-weight: 800; font-size: 2.8cqh; white-space: nowrap; }
   .pill img { height: 4cqh; }
-  #progressBar { flex: 1; height: 1.2cqh; border-radius: 1cqh; background: rgba(255,255,255,.18); overflow: hidden; }
-  #progress { height: 100%; width: 0; background: linear-gradient(90deg, #ff8fd0, #ffd23f); }
+  /* the fan bar: the city's listeners (the usual most), then the outfit's bonus (gold, as far as this outfit
+     reaches; the rest of a full match stays dim) */
+  #fanBar { position: relative; flex: 1; height: 6cqh; display: flex; align-items: center; }
+  #fbTrack { position: relative; flex: 1; height: 2.8cqh; border-radius: 2cqh; background: rgba(40,12,90,.7); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.3); overflow: hidden; }
+  #fbTrack i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; }
+  #fbBonus { background: repeating-linear-gradient(-45deg, rgba(255,214,90,.28) 0 1cqh, rgba(255,214,90,.14) 1cqh 2cqh); }
+  #fbFill { background: linear-gradient(90deg, #ff8fd0, #ff5fae); border-radius: 2cqh 0 0 2cqh; transition: width .35s cubic-bezier(.3,1.4,.5,1); }
+  #fbGold { background: linear-gradient(90deg, #ffe066, #ffb020); transition: width .35s cubic-bezier(.3,1.4,.5,1); box-shadow: 0 0 1.4cqh #ffd23f; }
+  #fbCap { position: absolute; top: 0; bottom: 0; width: .5cqh; translate: -50% 0; background: #fff; box-shadow: 0 0 .8cqh rgba(255,255,255,.8); }
+  #fbCapNum, #fbBonusTag { position: absolute; top: 5.4cqh; translate: -50% 0; display: flex; align-items: center; gap: .4cqh; font-weight: 800; font-size: 2.2cqh; white-space: nowrap;
+    padding: .2cqh 1.2cqh; border-radius: 2cqh; background: rgba(40,12,90,.75); }
+  #fbBonusTag { color: #ffe066; box-shadow: inset 0 0 0 .25cqh rgba(255,214,90,.6); }
+  #fbBonusTag img { height: 3cqh; margin: -.4cqh 0; }
+  #fbBonusTag.none { color: #cbb8f0; box-shadow: none; opacity: .8; }
+  #fbBonusTag.none img { filter: grayscale(1); opacity: .7; }
+  #fanBar.bonus #fbBonusTag { animation: isBump .35s; background: #ffb020; color: #fff; }
+  #fbPlus { position: absolute; top: -.6cqh; translate: -50% 0; font-weight: 800; font-size: 2.8cqh; color: #fff; opacity: 0; pointer-events: none;
+    text-shadow: 0 .3cqh 0 rgba(120,20,90,.7); }
+  #fbPlus.gold { color: #ffe066; }
+  #fbPlus.go { animation: fbPlus .8s ease-out; }
+  @keyframes fbPlus { 0% { opacity: 0; translate: -50% 1.5cqh; scale: .6; } 20% { opacity: 1; scale: 1.15; } 100% { opacity: 0; translate: -50% -3cqh; scale: 1; } }
   #fanPill.bump { animation: isBump .35s; }
   @keyframes isBump { 40% { scale: 1.12; } }
   #combo { position: absolute; left: 50%; top: 9cqh; translate: -50% 0; z-index: 8; display: flex; flex-direction: column; align-items: center; pointer-events: none;
@@ -384,12 +403,54 @@
   .hubGear { width: 7cqh; height: 7cqh; border-radius: 50%; font-size: 4.6cqh; line-height: 1; background: rgba(40,12,90,.7); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.3); }
   @media (max-aspect-ratio: 3/2) {   /* 4:3 and the like: the bar gets tighter so the gear fits */
     #hubTop { left: 2cqh; right: 2cqh; gap: .9cqh; }
+    #hubTop .pill { padding: 0 1.4cqh 0 .8cqh; font-size: 2.5cqh; gap: .5cqh; }
+    #hubTop .pill img { height: 3.4cqh; }
+    #hubTop .pill.wallet span + img { margin-left: .5cqh; }
     .hubBtn { height: 7.4cqh; gap: .6cqh; padding: 0 1.6cqh 0 .8cqh; font-size: 2.5cqh; }
     .hubBtn img { width: 5.4cqh; height: 5.4cqh; }
     .hubBtn.main { height: 8.8cqh; font-size: 2.9cqh; }
     .hubBtn.main img { width: 6.4cqh; height: 6.4cqh; }
   }
-  #scrHub .pill { pointer-events: none; }
+  #scrHub .pill:not(.wallet) { pointer-events: none; }
+  /* the wallet (wallet.js): fans and coins, a tap explains them */
+  .pill.wallet { position: relative; cursor: pointer; gap: .7cqh; transition: scale .12s; }
+  .pill.wallet:active { scale: .94; }
+  .pill.wallet span { min-width: 3ch; font-variant-numeric: tabular-nums; }
+  .pill.wallet span + img { margin-left: 1cqh; }
+  .walletPlus { position: absolute; top: 100%; translate: -50% 0; font-size: 3cqh; font-weight: 800; color: #ffe066; text-shadow: 0 .3cqh 0 rgba(60,10,110,.8);
+    pointer-events: none; animation: walletPlus 1.8s ease-out forwards; }
+  @keyframes walletPlus { 0% { opacity: 0; translate: -50% 1cqh; } 15% { opacity: 1; translate: -50% 0; } 75% { opacity: 1; } 100% { opacity: 0; translate: -50% -4cqh; } }
+  .walletHint { position: absolute; right: 0; top: calc(100% + 1.4cqh); z-index: 20; padding: 1cqh 2cqh; border-radius: 2.4cqh; background: #fff; color: var(--ink);
+    font-size: 2.8cqh; font-weight: 800; white-space: nowrap; text-align: center; box-shadow: 0 .8cqh 2cqh rgba(40,10,90,.4); animation: walletHint .3s cubic-bezier(.3,1.4,.5,1); }
+  .walletHint::before { content: ''; position: absolute; right: 4cqh; top: -1.4cqh; border: .8cqh solid transparent; border-bottom: .9cqh solid #fff; }
+  .walletHint img { height: 3.2cqh; vertical-align: -.7cqh; margin: 0 .3cqh; }
+  .walletHint small { display: block; font-size: 2.2cqh; color: #7a4ab8; }
+  @keyframes walletHint { from { opacity: 0; scale: .7; } }
+  .wlHave { display: flex; gap: 2.4cqh; justify-content: center; }
+  .wlBig { display: flex; align-items: center; gap: 1cqh; padding: 1cqh 2.6cqh 1cqh 1.4cqh; border-radius: 3cqh; background: rgba(40,8,100,.55); }
+  .wlBig img { height: 6.4cqh; }
+  .wlBig b { font-size: 5cqh; font-variant-numeric: tabular-nums; }
+  .wlBig small { font-size: 2.4cqh; opacity: .8; align-self: flex-end; margin-bottom: 1.2cqh; }
+  .wlChain { display: flex; align-items: center; gap: 1cqh; margin-top: 2cqh; }
+  .wlChain > i { font-style: normal; font-size: 3.4cqh; color: #ffe066; }
+  .wlStep { width: 14cqh; display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.4cqh .6cqh; border-radius: 2.4cqh; background: rgba(255,255,255,.14); }
+  .wlStep img { height: 7cqh; }
+  .wlStep small { font-size: 2.2cqh; font-weight: 800; line-height: 1.1; }
+  .wlRate { margin-top: 1.6cqh; display: inline-flex; align-items: center; gap: .6cqh; padding: .6cqh 2cqh; border-radius: 3cqh; background: rgba(255,224,102,.2); font-weight: 800; font-size: 3cqh; }
+  .wlRate img { height: 4cqh; }
+  /* the results' fans -> coins, and the fan club */
+  .rwConv { gap: 1.6cqh; }
+  .rwCol { display: flex; flex-direction: column; align-items: center; }
+  .rwNum { display: flex; align-items: center; gap: 1cqh; }
+  .rwArrow { font-style: normal; color: #ffe066; font-size: 4cqh; }
+  .rwClub { display: flex; align-items: center; justify-content: center; gap: .8cqh; margin: 1.2cqh 0 0; font-weight: 700; font-size: 2.6cqh; }
+  .rwClub img { height: 3.4cqh; }
+  /* the map card's prize */
+  .mcGain { display: flex; gap: 1.2cqh; }
+  .mcGain span { display: flex; align-items: center; gap: .6cqh; padding: .4cqh 1.6cqh .4cqh .8cqh; border-radius: 2.4cqh; background: rgba(40,8,100,.55); font-weight: 700; font-size: 2.4cqh; }
+  .mcGain img { height: 3.6cqh; }
+  #mapCard .mcGainWhy { display: flex; align-items: center; gap: .6cqh; font-size: 2.2cqh; margin-top: -.6cqh; }
+  .mcGainWhy .briefStar { width: 2.8cqh; height: 2.8cqh; }
   #hubFx { position: absolute; left: 0; top: 0; width: 100%; height: 0; pointer-events: none; }
   .hubFx { position: absolute; translate: -50% -100%; white-space: nowrap; pointer-events: none; animation: hubFxUp 2s ease-out forwards; }
   .hubFx.bubble { padding: .6cqh 1.6cqh; border-radius: 3cqh; background: #fff; color: var(--ink); font-weight: 800; font-size: 3cqh; box-shadow: 0 0 0 .3cqh var(--c), 0 .6cqh 1.2cqh rgba(40,10,90,.35); }
@@ -487,7 +548,8 @@
   .wtBar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2cqh; background: var(--t); transition: width .45s cubic-bezier(.3,1.4,.5,1); }
   #wardTheme.full .wtBar i { background: linear-gradient(90deg, var(--t), #ffe066, var(--t)); background-size: 200% 100%; animation: wtShine 1.2s linear infinite; }
   @keyframes wtShine { to { background-position: -200% 0; } }
-  .wtBar b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2.4cqh; text-shadow: 0 .2cqh .4cqh rgba(0,0,0,.5); }
+  .wtBar b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .5cqh; font-size: 2.4cqh; text-shadow: 0 .2cqh .4cqh rgba(0,0,0,.5); white-space: nowrap; }
+  .wtBar b img { height: 2.8cqh; }
   #wtWord { font-weight: 800; font-size: 2.2cqh; color: #ffe066; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #wardGo { height: 8cqh; font-size: 2.8cqh; white-space: nowrap; }
   #scrWard.comeback #wardGo { animation: hubWish 1.4s ease-in-out infinite; }
@@ -550,6 +612,7 @@
   body.loaded #loading { display: none; }
 </style>
 <link rel="stylesheet" href="idol-stage/onboard.css">
+<link rel="stylesheet" href="idol-stage/fandom.css">
 </head>
 <body class="dark">
 <img id="bg" src="tour-loop/assets/bg/stage.webp" alt="">
@@ -578,13 +641,14 @@
       <button class="hubBtn" id="hubSongs"><b>&#9835;</b>Songs</button>
       <span class="hubGap"></span>
       <div class="pill"><img src="tour-loop/assets/ui/level.webp" alt=""><span id="hubLevel"></span></div>
-      <div class="pill"><img src="tour-loop/assets/ui/coin.webp" alt=""><span id="hubCoins"></span></div>
+      <button class="pill wallet" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
       <button class="hubGear" id="hubGear" aria-label="Settings">&#9881;</button>
     </div>
     <div id="hubSong"><span>&#9835; <b id="hubSongName"></b></span><button class="btn violet" id="hubStop">&#9632; Stop</button></div>
     <div id="karaoke"><div id="kNow"></div><div id="kNext"></div></div>
     <div id="cuName"></div>
     <div id="hubLogo"></div>
+    <button id="hubFans" class="fanClub" aria-label="Fan club"></button>
     <div id="fiveRing"><i></i></div>
     <div id="cuBar">
       <button class="cuBtn" id="cuFive"><b>&#9995;</b>High five</button>
@@ -597,7 +661,7 @@
   <section class="screen" id="scrWard">
     <button class="roundBtn homeBtn" id="wardHome"><img src="tour-loop/assets/ui/home.webp" alt="Back"></button>
     <div id="wardIdols"></div>
-    <div class="pill" id="wardCoinPill"><img src="tour-loop/assets/ui/coin.webp" alt=""><span id="wardCoins"></span></div>
+    <button class="pill wallet" id="wardCoinPill" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
     <div id="wardCats"></div>
     <div class="panel" id="wardPanel"><div class="title" id="wardTitle"></div><div id="wardGrid"></div></div>
     <!-- the comeback: how well the group fits the theme, and on to the stage -->
@@ -617,7 +681,7 @@
       <button class="pill" id="mapTrain"><img src="tour-loop/assets/ui/dance.webp" alt="">Training</button>
       <div class="title" id="mapTitle">World Tour</div>
       <div class="pill"><img src="tour-loop/assets/ui/level.webp" alt=""><span id="mapLevel"></span></div>
-      <div class="pill"><img src="tour-loop/assets/ui/coin.webp" alt=""><span id="mapCoins"></span></div>
+      <button class="pill wallet" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
     </div>
     <div class="panel" id="mapCard"></div>
   </section>
@@ -653,6 +717,19 @@
     <div id="mbBio"></div>
     <button id="mbNext" class="idbBtn ready">Next <svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
   </section>
+  <!-- the fan club's makers (fandom.js): fandom name, light stick, banners; laid out as the identity makers -->
+  <section class="screen" id="scrFanMake">
+    <div class="idbTitle"><h1 id="fmTitle"></h1><p id="fmSub"></p></div>
+    <div id="fmPreview" class="idbPanel"></div>
+    <div id="fmPanel" class="idbPanel">
+      <div id="fmTabs" class="idbTabs"></div>
+      <div id="fmBody"></div>
+      <div id="fmFoot">
+        <div class="idbPill" style="padding: 1cqh"><button class="dice" id="fmDice" aria-label="Surprise me"><img src="onboard/assets/ui/glyph_dice.webp" alt=""></button></div>
+        <button id="fmDone" class="idbBtn">Done <svg viewBox="0 0 24 24"><path fill="#fff" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></button>
+      </div>
+    </div>
+  </section>
   <section class="screen" id="scrIdentity">
     <div class="idbTitle"><h1 id="idTitle"></h1><p id="idSub"></p></div>
     <div id="idPreview" class="idbPanel"></div>
@@ -669,7 +746,12 @@
 
   <div id="cHud">
     <div class="pill"><img src="tour-loop/assets/ui/pin.webp" alt=""><span id="cityName"></span></div>
-    <div id="progressBar"><div id="progress"></div></div>
+    <div id="fanBar">
+      <div id="fbTrack"><i id="fbBonus"></i><i id="fbFill"></i><i id="fbGold"></i><span id="fbCap"></span></div>
+      <span id="fbCapNum"></span>
+      <span id="fbBonusTag"><img src="tour-loop/assets/ui/looks.webp" alt="outfit"><b></b></span>
+      <span id="fbPlus"></span>
+    </div>
     <div class="pill" id="fanPill"><img src="live-show/assets/emotes/heart.png" alt="fans"><span id="fanNum">0</span></div>
   </div>
   <div id="combo"><b>0</b><small>MOVES</small></div>
@@ -719,6 +801,8 @@
 <script src="idol-stage/map.js"></script>
 <script src="idol-stage/life.js"></script>
 <script src="idol-stage/closeup.js"></script>
+<script src="idol-stage/wallet.js"></script>
+<script src="idol-stage/fandom.js"></script>
 <script src="idol-stage/lyrics.js"></script>
 <script src="idol-stage/hub.js"></script>
 <script src="idol-stage/wardrobe.js"></script>
