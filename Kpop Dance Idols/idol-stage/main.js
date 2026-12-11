@@ -21,6 +21,7 @@
 //   ?coins=N ?level=N set coins / player level
 //   ?timer            drive the frame loop from a timer (headless tests: animation frames stall there)
 //   ?onehand          the one-hand debug mode, for this visit (see below)
+//   ?concertonly      the concert-only test build (testrun.js), with its own save
 //
 // One-hand debug mode (testing with a mouse): one swipe on either side completes a two-handed move.
 // Turn it on or off in the debug panel (debug.js: the DEBUG button bottom-right, or the ` key), or
@@ -42,7 +43,7 @@ const IsMain = {
     window.addEventListener('error', (e) => this.errors.push(String(e.message)));
     window.addEventListener('unhandledrejection', (e) => this.errors.push(String(e.reason)));
     const obStep = IS_Q.get('onboard');
-    IsSave.load(IS_Q.has('reset') || (IS_Q.has('onboard') && !obStep));
+    IsSave.load(IS_Q.has('reset') || IS_CONCERT_ONLY || (IS_Q.has('onboard') && !obStep));   // the test build starts fresh every visit
     if (obStep && !IsSave.d.me.name && obStep !== 'create') IsSave.setMe({ name: IS_OB_NAMES[0] });   // a later step needs a name
     isObApplyName();
     const lv = parseInt(IS_Q.get('level'), 10);
@@ -74,7 +75,9 @@ const IsMain = {
     document.body.classList.add('loaded');
     this.next();
     const lesson = IS_LESSONS.find((l) => l.id === IS_Q.get('lesson'));
-    if (IS_Q.has('onboard')) {
+    if (IS_CONCERT_ONLY) {
+      IsTestRun.start();
+    } else if (IS_Q.has('onboard')) {
       IsOnboard.enter(obStep || 'create');
     } else if (lesson) {
       IsTrain.allOpen = true;

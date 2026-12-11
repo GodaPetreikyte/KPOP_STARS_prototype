@@ -19,7 +19,8 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
 
    A hand counts when its swipe starts on its half of the screen and goes the arrow's way. Straightness
    and position don't matter, but a wrong-way swipe doesn't count (its trail turns grey) and that hand
-   can try again. A swiped arrow disappears at once (a quick gold blink). Both hands make a hit; one hand only is a missed
+   can try again. On ↑↑ and ↓↓ one swipe starting in the middle third of the screen counts for both
+   hands (the ←→ pair still needs a hand each). A swiped arrow disappears at once (a quick gold blink). Both hands make a hit; one hand only is a missed
    move for the stars but keeps the combo; no hand is a miss. A swirl's shape only chooses the praise
    word. Each hit wins listeners as fans, and the idols dance the move being prompted.
 3. **Combo ("moves").** It resets only when a move passes with no right swipe at all. At 5, 10 and 16 the stage
@@ -31,6 +32,12 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
    When fever starts, the **killing part** brings black bars, the group's name and a hero shot. In
    fever, cuts come every bar and the camera pulses on the beat. Dutch and mirrored shots are left
    out, because CSS-rotating the Spine overlay misplaces the idols.
+
+   **Every city has its own stage** (`IS_STAGE_STYLES` in `consts.js`), so each song looks new: its
+   formation (a line, a V, a staircase, ...), its own loop dance for each move, the director's takes and
+   pace (Tokyo glides in pans, Shanghai cranes and close-ups, Sydney and New York cut every bar, Paris
+   holds long takes), its opening and ending poses, and in some (Shanghai, London, New York) the side
+   girls dance as each other's mirror image. Seoul is the house style, dancing Training's own clips.
 4. **Finale.** The idols hold their end pose. "Final pose!" asks for a swipe up, which sets off confetti and a "Thank you, Seoul!". The three throw
    their arms up (a frame from the dance one-shots, since the rig has no hug or cheer clip), close into a shoulder-to-shoulder
    huddle and hop together while the camera pushes in (`IS_CHEER` in `consts.js`). Then the results show
@@ -338,11 +345,42 @@ Tuning is in `onboard-data.js` (`IS_OB_*`).
 | `onboard.css` | the onboarding's screens (Idol Debut's CSS, ported) |
 | `hints.js` | `IsHint`: the "what next" hint bubbles on the hub and map |
 | `debug.js` | `IsDebug`: the in-game debug panel |
+| `testrun.js` | `IsTestRun`: the concert-only test build (straight into a concert, the hint hand, next song) |
+| `fonts.css`, `fonts/` | the type: Fredoka (real bold weights) for all text, Lilita One for the big headlines; embedded in `fonts.css` so the page works from a file and as one file (both SIL OFL, licences in `fonts/`) |
+| `teachhands.js` | `IsTeachHands`: the concert's teaching hint, a hand on each arrow (`hint_hand.png`, mirrored for the left) |
 | `main.js` | boot, URL switches, frame loop, `window.__game` |
 
 Shared, loaded unchanged from `../tour-loop/`: `consts.js`, `rules.js`, `idols.js`, `ui.js`, `fx.js`, `showfx.js`,
 `ms/consts.js` (the clip names and the band's lineup), and the asset bundles. Tour Loop itself is not
 modified.
+
+## The concert-only test build (testrun.js)
+
+A playtest of the swipe alone, like a playable ad: `<html data-mode="concert">` (the artifact's page is
+`idol-stage.html` with that attribute), or `?concertonly` locally.
+- It opens straight on Seoul's concert: no onboarding, hub, map, city picker or dress-up, and a fresh
+  save every visit (its own key, `kpopIdolStage.concertTest.v1`).
+- Hint hands swipe along the guides for the first 3 basic hits and the first 2 swirl hits of the
+  visit (`IS_TEST_RUN.teach`; the concert's `opts.teach`): one on each arrow of a two-handed move,
+  together, the left one the art mirrored (`teachhands.js`); the right hand alone on a swirl.
+- With a mouse, one-hand mode is on (one swipe does a two-handed move), by touch it is off: each press
+  decides by its pointer type, so a touchscreen laptop works either way (the first guess, before any
+  press, is the device's main pointer). The debug button and badge are hidden.
+- No crowd silhouettes on stage (they clashed with the art): the fan bar and its "+N" per hit show the fans won.
+- The fan bar has no outfit part (`opts.plainBar`). The results show stars, moves, best combo and new
+  fans, then "Play again" or "Next song" (the next city, with the moves a player would know by then).
+- Fans add up over the visit, a reason to play on: the heart pill counts on from the total so far
+  (the concert's `opts.fanBase`), and the results show the total with a bar to the next goal
+  (`IS_TEST_RUN.goals`: Rising Stars 1,000, Hot Rookies 2,500, Chart Toppers 5,000, Megastars 10,000,
+  Legends 20,000, Global Icons 50,000), cheering when a song reaches one. "Play again" adds fans too.
+- Styled like a group: every song a new concept (`IS_TEST_RUN.sets`, in turn: Lilac Dream, Pink Pop,
+  Black & Bold, Blue Jean), one palette with a different set on each girl (pieces of two sets mixed
+  where that keeps the palette) and matching bling. The first song has the priciest hair and make-up
+  (`IS_TEST_RUN.hero`), later ones turn over the premium ones (`IsTestRun.dress`). "Play again" keeps
+  the looks. Outfits add no fans here.
+- A lit intro (the concert's `opts.lit`): the girls walk on in full light with the stage lights sweeping,
+  the camera pushes in, and the intro's big lines sit low over the crowd, clear of their looks. The tap
+  still starts the song (a browser plays no sound before one).
 
 ## Test switches
 

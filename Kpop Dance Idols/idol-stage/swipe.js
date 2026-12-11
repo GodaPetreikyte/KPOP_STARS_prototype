@@ -19,6 +19,16 @@
 
 const IS_SWIPE_DPR = 1.5;
 const IS_SWIPE_COLORS = { glow: '255,79,184', gold: '255,196,40', core: '255,255,255' };
+// A guide's look, in stage cqh (1 = 1% of the stage's height). The head is wider than the line's widest
+// layer (edge), so the line, which stops at the head's base, never shows around or through it.
+const IS_GUIDE_LOOK = {
+  edge: 7, edgeAlpha: 0.45,   // the dark edge under the line
+  glow: 4.6, glowAlpha: 0.8,  // the pink glow (wider on each beat)
+  core: 1.8,                  // the white core
+  blur: 2.5,                  // the glow's soft halo
+  head: 6.5, headAngle: 2.45, tip: 0.75,   // the arrowhead: its size, its back corners' angle (radians), its tip ahead of the end
+  dot: 2.6,                   // the start dot's radius
+};
 
 const IsSwipe = {
   cv: null, g: null, W: 1, H: 1,
@@ -93,6 +103,11 @@ const IsSwipe = {
   },
   // The halves of the screen: a basic swipe belongs to the side it starts on.
   halfAt(x) { return x < this.W / 2 ? 'L' : 'R'; },
+  // A basic prompt whose two arrows point the same way (↑↑, ↓↓): one stroke in the middle may do both.
+  sameWay(p) {
+    const { L, R } = IS_MOVES[p.move].dirs;
+    return L[0] === R[0] && L[1] === R[1];
+  },
   // A prompt's guides: basic -> one per side, swirl -> the middle one; each { side, pts, start, end }.
   parts(p) {
     return p.kind === 'swirl' ? [{ side: 'C', ...this.guide(p, 'C') }] : ['L', 'R'].map((side) => ({ side, ...this.guide(p, side) }));
@@ -121,7 +136,8 @@ const IsSwipe = {
   // first (only read on 'start'); on: { hand(p, half, quality), wrong(p, s), swirl(p, quality, s) ->
   // false when it does not count, short(p, s) optional }.
   //   start: the middle takes an open swirl (one stroke at a time); anywhere else the half of the screen
-  //          is the hand, taking the first open two-handed prompt that hand has not done yet;
+  //          is the hand, taking the first open two-handed prompt that hand has not done yet; a stroke
+  //          starting in the middle on a same-way pair (↑↑, ↓↓, neither hand done) is both hands at once;
   //   basic: judged once, when the stroke is IS_SWIPE.min long: its direction (first point to last)
   //          within IS_SWIPE.dirDeg of that hand's arrow -> on.hand, else on.wrong (the hand may swipe
   //          again while the prompt is open). Straightness and position never matter;
@@ -130,6 +146,9 @@ const IsSwipe = {
     if (kind === 'start') {
       const swirl = s.zone === 'C' && open.find((q) => q.kind === 'swirl' && !q.claimed);
       if (swirl) { s.prompt = swirl; swirl.claimed = s.id; return; }
+      // one stroke in the middle answers both hands of a same-way pair (↑↑, ↓↓) neither hand has done
+      const pair = s.zone === 'C' && open.find((q) => q.kind === 'basic' && this.sameWay(q) && !q.done.L && !q.done.R);
+      if (pair) { s.prompt = pair; s.half = 'LR'; return; }
       const half = this.halfAt(s.pts[0][0]);
       const p = open.find((q) => q.kind === 'basic' && !q.done[half]);
       if (p) { s.prompt = p; s.half = half; }
@@ -139,11 +158,15 @@ const IsSwipe = {
     if (!p || p.state !== 'wait') return;
     const len = this.length(s);
     if (p.kind === 'basic') {
-      if (len < IS_SWIPE.min * this.H || p.done[s.half]) return;   // not a swipe yet (or a tap)
-      const dir = IS_MOVES[p.move].dirs[s.half];
+      const halves = s.half === 'LR' ? ['L', 'R'] : [s.half];
+      if (len < IS_SWIPE.min * this.H || halves.some((h) => p.done[h])) return;   // not a swipe yet (or a tap)
+      const dir = IS_MOVES[p.move].dirs[halves[0]];
       s.prompt = null;
-      if (this.dirOk(s, dir)) { s.good = true; on.hand(p, s.half, this.angleQuality(s, dir)); }
-      else { s.bad = true; on.wrong(p, s); }
+      if (this.dirOk(s, dir)) {
+        s.good = true;
+        const q = this.angleQuality(s, dir);
+        for (const h of halves) on.hand(p, h, q);
+      } else { s.bad = true; on.wrong(p, s); }
     } else if (kind === 'end') {
       p.claimed = null;
       if (len < IS_SWIPE.swirlMin * this.H) { on.short?.(p, s); return; }
@@ -241,42 +264,58 @@ const IsSwipe = {
     const col = answered === 'miss' ? '170,160,200' : answered ? IS_SWIPE_COLORS.gold : IS_SWIPE_COLORS.glow;
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    const path = () => {
-      g.beginPath();
-      gd.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    };
-    // a soft dark edge (so it reads over the bright stage), the glow, then the core
-    path();
-    g.strokeStyle = `rgba(40,6,80,${0.32 * a})`;
-    g.lineWidth = 6 * u;
-    g.stroke();
-    path();
-    g.strokeStyle = `rgba(${col},${Math.min(1, (answered === 'hit' ? 0.95 : 0.55 + 0.35 * beatGlow)) * a})`;
-    g.lineWidth = (answered === 'hit' ? 4.4 : 3.6 + 1.4 * beatGlow) * u;
-    g.stroke();
-    path();
-    g.strokeStyle = `rgba(255,255,255,${(answered === 'hit' ? 1 : 0.85) * a})`;
-    g.lineWidth = 1.3 * u;
-    g.stroke();
-    // the arrowhead at the end (direction of the last segment)
+    // the arrowhead's size and where the line stops: at the head's back, so no line shows around or
+    // through the head (the line's widest layer, the dark edge, is narrower than the head)
+    const G = IS_GUIDE_LOOK;
+    const ah = G.head * u;
     const [ex, ey] = gd.end;
     const [px, py] = gd.pts[gd.pts.length - 2];
     const ang = Math.atan2(ey - py, ex - px);
-    const ah = 4.4 * u;
-    g.beginPath();
-    g.moveTo(ex + Math.cos(ang) * ah * 0.7, ey + Math.sin(ang) * ah * 0.7);
-    g.lineTo(ex + Math.cos(ang + 2.4) * ah, ey + Math.sin(ang + 2.4) * ah);
-    g.lineTo(ex + Math.cos(ang - 2.4) * ah, ey + Math.sin(ang - 2.4) * ah);
-    g.closePath();
-    g.lineWidth = 0.8 * u;
-    g.strokeStyle = `rgba(40,6,80,${0.4 * a})`;
+    const back = -Math.cos(G.headAngle) * ah;   // the head's base, behind the end
+    const line = isTrimEnd(gd.pts, back);
+    const path = () => {
+      g.beginPath();
+      line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    };
+    // a dark edge (so it reads over the bright stage), the glow, then the white core
+    path();
+    g.strokeStyle = `rgba(40,6,80,${G.edgeAlpha * a})`;
+    g.lineWidth = G.edge * u;
     g.stroke();
-    g.fillStyle = `rgba(255,255,255,${0.95 * a})`;
+    path();
+    g.save();
+    g.shadowColor = `rgba(${col},${0.9 * a})`;
+    g.shadowBlur = G.blur * u;
+    g.strokeStyle = `rgba(${col},${Math.min(1, (answered === 'hit' ? 1 : G.glowAlpha + 0.2 * beatGlow)) * a})`;
+    g.lineWidth = (answered === 'hit' ? G.glow + 0.6 : G.glow + 1.2 * beatGlow) * u;
+    g.stroke();
+    g.restore();
+    path();
+    g.strokeStyle = `rgba(255,255,255,${(answered === 'hit' ? 1 : 0.95) * a})`;
+    g.lineWidth = G.core * u;
+    g.stroke();
+    // the arrowhead: its tip ahead of the end, its base where the line stops
+    g.beginPath();
+    g.moveTo(ex + Math.cos(ang) * ah * G.tip, ey + Math.sin(ang) * ah * G.tip);
+    g.lineTo(ex + Math.cos(ang + G.headAngle) * ah, ey + Math.sin(ang + G.headAngle) * ah);
+    g.lineTo(ex + Math.cos(ang - G.headAngle) * ah, ey + Math.sin(ang - G.headAngle) * ah);
+    g.closePath();
+    g.lineWidth = 1.6 * u;
+    g.strokeStyle = `rgba(40,6,80,${G.edgeAlpha * a})`;
+    g.stroke();
+    g.save();
+    g.shadowColor = `rgba(${col},${0.9 * a})`;
+    g.shadowBlur = G.blur * u;
+    g.lineWidth = 0.9 * u;
+    g.strokeStyle = `rgba(${col},${a})`;
+    g.stroke();
+    g.restore();
+    g.fillStyle = `rgba(255,255,255,${a})`;
     g.fill();
     // the start point and, before the beat, a ring closing onto it
     const [sx, sy] = gd.start;
     g.beginPath();
-    g.arc(sx, sy, 2.2 * u, 0, Math.PI * 2);
+    g.arc(sx, sy, G.dot * u, 0, Math.PI * 2);
     g.fillStyle = `rgba(255,255,255,${0.95 * a})`;
     g.fill();
     g.lineWidth = 0.6 * u;
@@ -371,6 +410,25 @@ function isFit(pts) {
   return pts.map(([x, y]) => [(x - cx) * s, (y - cy) * s]);
 }
 // The point a share f (0..1) of the way along a polyline.
+// pts with `d` px cut off its end (a polyline; at least its first point stays).
+function isTrimEnd(pts, d) {
+  const out = pts.slice();
+  let left = d;
+  while (out.length > 1 && left > 0) {
+    const [x1, y1] = out[out.length - 1];
+    const [x0, y0] = out[out.length - 2];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len > left) {
+      const k = (len - left) / len;
+      out[out.length - 1] = [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+      return out;
+    }
+    left -= len;
+    out.pop();
+  }
+  return out;
+}
+
 function isAlong(pts, f) {
   if (pts.length === 2) return [pts[0][0] + (pts[1][0] - pts[0][0]) * f, pts[0][1] + (pts[1][1] - pts[0][1]) * f];
   return pts[Math.min(pts.length - 1, Math.round(f * (pts.length - 1)))];

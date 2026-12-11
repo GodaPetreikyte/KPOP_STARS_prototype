@@ -27,7 +27,10 @@
 const IsConcert = {
   phase: 'off', t: 0, city: null, chart: null, spb: 0.5,
   combo: 0, best: 0, hits: 0, misses: 0, tier: 0, quality: { perfect: 0, great: 0, nice: 0 },
-  phraseIdx: -1, clock: 0, songStarted: false, vibeMult: 1, fanShare: 0, liveFans: 0, fanMax: 1, fanBonusPopped: false, outcome: null, posed: false,
+  phraseIdx: -1, clock: 0, songStarted: false, vibeMult: 1, fanShare: 0, liveFans: 0, fanBase: 0, fanMax: 1, fanBonusPopped: false, outcome: null, posed: false,
+  callLow: false,   // the big call under the girls (a lit intro: their looks stay clear)
+  style: null,       // this city's stage (isStageStyle): formation, choreography, camera, poses
+  teachLeft: null,   // opts.teach: { basic, swirl } hits still to come with the hint hand (shared, so it counts on)
   cheer: null,         // the final cheer while it runs: per girl { e (track entry), at, from, to }
   walk: [],
   cutAt: 0,            // the beat of the director's next take
@@ -50,35 +53,43 @@ const IsConcert = {
     IsLife.clearMoods();
     this.city = city;
     this.opts = opts;
+    this.teachLeft = opts.teach || null;
+    this.callLow = !!opts.lit;
     IsStage.solo = !!opts.solo;
     this.chart = IsChart.build(city, IsSave.d.learned, opts.beats);
     this.spb = 60 / this.chart.bpm;
     Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
     document.body.classList.remove('killing');
+    // this city's stage: its formation, choreography, camera and poses (IS_STAGE_STYLES)
+    this.style = isStageStyle(city);
+    IsStage.style = this.style;
+    IsStage.facing = [1, 1, 1];
     IsStage.reset();
     IsStage.reframe();
     this.quality = { perfect: 0, great: 0, nice: 0 };
     // the comeback dress-up's bonus: how well the group fits the city's theme (IsCloset.fit)
     const style = IsCloset.fit(city.id);
     this.styleFit = style.fit;
-    this.vibeMult = 1 + style.fit * IS_STYLE.fanBonus;
+    this.vibeMult = this.opts.plainBar ? 1 : 1 + style.fit * IS_STYLE.fanBonus;   // the test build's bar has no outfit part
     this.vibeFull = style.fit >= 1 - 1e-6;
 
     document.body.dataset.phase = 'concert';
-    document.body.classList.add('dark');
+    document.body.classList.toggle('dark', !opts.lit);   // opts.lit (the test build): the girls walk on lit, looks first
     this.setTier(0);
     $('bg').src = 'tour-loop/assets/bg/stage.webp';
     $('bg').style.objectPosition = '';   // Training's studio sets its own
     $('bgScreen').src = 'tour-loop/assets/bg/stage.webp';
     $('cityName').textContent = city.name;
-    $('fanNum').textContent = '0';
+    // the heart pill: this show's fans; opts.fanBase (the test build): on top of the visit's so far
+    this.fanBase = opts.fanBase || 0;
+    $('fanNum').textContent = isFmt(this.fanBase);
     this.buildFanBar();
     $('combo').classList.remove('on');
     // the fan club's look (its name, light stick, banners); the audition's judges' room has none
     this.look = this.opts?.onDone ? { name: null, stick: null, banner: null } : IsFandom.concertLook();
     IsCrowd.build(this.look);
-    IsCrowd.light(0.12);
+    IsCrowd.light(opts.lit ? 0.45 : 0.12);
     IsCrowd.setBeat(this.spb);
     IsSwipe.clear();
     TlShowFx.clear();
@@ -93,10 +104,11 @@ const IsConcert = {
     TlIdols.setRendering(true);
     TL_IDOLS.forEach((def, i) => {
       IsCloset.apply(i);
-      TlIdols.play(i, IS_POSES.walk, true);
-      TlIdols.tint(i, 0.04);
+      TlIdols.play(i, this.style.poses.walk, true);
+      TlIdols.tint(i, opts.lit ? 1 : 0.04);
     });
     IsStage.cut('wide');
+    if (opts.lit) TlShowFx.fire('lights');
     this.call(this.look.name ? `The ${this.look.name} are waiting…` : IS_LINES.intro[1], IS_LINES.intro[0]);
     $('cityLive').textContent = `${city.name} · LIVE`;
     this.phase = 'intro';
@@ -104,8 +116,12 @@ const IsConcert = {
 
   // A solo concert leaves idol i off the stage.
   solo(i) { return !!this.opts?.solo && i !== TL_LEAD; },
-  // What the show calls the group: the player's girl alone in a solo show.
-  groupName() { return this.opts?.solo ? isMeName() : isGroupName(); },
+  // What the show calls the group: the player's girl alone in a solo show. The test build has no
+  // group name (its players never pick one): null there.
+  groupName() {
+    if (IS_CONCERT_ONLY) return null;
+    return this.opts?.solo ? isMeName() : isGroupName();
+  },
 
   // Off to Training (its picker or a lesson): the song, the murmur and the stage's dress stop.
   leave() {
@@ -119,6 +135,7 @@ const IsConcert = {
     TlAudio.stop(0.3);
     TlAudio.murmur(false);
     IsSwipe.clear();
+    IsTeachHands.hide();
     TlShowFx.clear();
     TlFx.clear();
   },
@@ -129,7 +146,7 @@ const IsConcert = {
   call(small, big, hold, high = false) {
     const el = $('call');
     clearTimeout(this.callTimer);
-    if (big != null) el.classList.toggle('high', high);
+    if (big != null) { el.classList.toggle('high', high); el.classList.toggle('low', this.callLow && !high); }
     if (big == null) {
       if (el.classList.contains('on')) { el.classList.remove('on'); tlReplay(el, 'off'); }
       return;
@@ -188,13 +205,15 @@ const IsConcert = {
       IsStage.pos[i] = { x: w.from.x + (w.to.x - w.from.x) * e, y: w.to.y - hop * 0.15 };
       if (k >= 1 && !w.arrived) {
         w.arrived = true;
-        TlIdols.play(i, IS_POSES.start[i], true);
+        if (i === 0 && this.style.mirror) IsStage.facing[0] = -1;   // a mirrored show: Luna is Sora's reflection
+        TlIdols.play(i, this.style.poses.start[i], true);
       }
       if (!w.arrived) all = false;
     });
     if (all && this.t > this.walk.reduce((m, w) => Math.max(m, w.delay), 0) + IS_INTRO.walkSec + 0.5) {
       this.phase = 'ready';
       this.t = 0;
+      if (this.opts.lit) { TlShowFx.fire('lights'); IsStage.cut('push', false, 1, 64); }   // the looks, up close
       this.call(IS_LINES.ready[1], IS_LINES.ready[0]);
       $('tapHint').classList.add('on');
       TlHand.tap(TlUI.W / 2, TlUI.H * 0.62);
@@ -203,6 +222,7 @@ const IsConcert = {
 
   lightsOn() {
     this.phase = 'lights';
+    this.callLow = false;
     this.t = 0;
     TlHand.hide();
     $('tapHint').classList.remove('on');
@@ -244,7 +264,7 @@ const IsConcert = {
     const fever = this.tier >= 3;
     IsStage.pulse = fever;
     if (!this.posed && beat >= this.cutAt) {
-      const len = fever ? IS_DIRECTOR.feverBeats : IS_DIRECTOR.beats;
+      const len = fever ? IS_DIRECTOR.feverBeats : this.style.beats;
       const swirl = C.prompts.some((p) => p.kind === 'swirl' && p.beat - IS_PROMPT.show < this.cutAt + len && this.closeBeat(p) > this.cutAt);
       IsStage.direct(this.cutAt, len, swirl, fever);
       this.cutAt += len;
@@ -253,6 +273,7 @@ const IsConcert = {
       this.killingUntil = -1;
       document.body.classList.remove('killing');
     }
+    if (this.teachLeft) this.teach(beat);
     // prompts left unanswered past their window are missed
     for (const p of C.prompts) {
       if (p.state === 'wait' && beat > this.closeBeat(p)) this.miss(p);
@@ -272,7 +293,7 @@ const IsConcert = {
     // the ending pose, then the finale when the song is over
     if (!this.posed && beat >= C.beats - 3) {
       this.posed = true;
-      TL_IDOLS.forEach((_, i) => TlIdols.play(i, IS_POSES.end[i], false));
+      TL_IDOLS.forEach((_, i) => TlIdols.play(i, this.style.poses.end[i], false));
       IsStage.cut('wide', true, 1, 6);
       IsStage.pulse = false;
       document.body.classList.remove('killing');
@@ -289,6 +310,23 @@ const IsConcert = {
       const dur = st.data.skeletonData.findAnimation(clip)?.duration || 4;
       TlIdols.play(i, clip, true, (dur / (IS_CLIP_BEATS * this.spb)) * IS_RATE);
     });
+  },
+
+  // opts.teach: the hint hands swipe along the earliest open prompt's guides (a hand on each arrow not
+  // done yet, both together; one hand on a swirl, or in the one-hand mode), for that many hits of its
+  // kind (basic, swirl); off a prompt, they hide.
+  teach(beat) {
+    const p = this.open(beat)[0];
+    if (!p || !(this.teachLeft[p.kind] > 0)) { IsTeachHands.hide(); return; }
+    let gds = IsSwipe.parts(p).filter((g) => !p.done?.[g.side]);
+    if (IsMain.oneHand) gds = gds.slice(0, 1);
+    if (!gds.length) { IsTeachHands.hide(); return; }
+    const guides = gds.map((gd) => ({
+      side: gd.side,
+      pts: gd.pts.length > 2 ? gd.pts.filter((_, i) => i % 3 === 0 || i === gd.pts.length - 1)
+        : [0, 0.25, 0.5, 0.75, 1].map((k) => [gd.start[0] + (gd.end[0] - gd.start[0]) * k, gd.start[1] + (gd.end[1] - gd.start[1]) * k]),
+    }));
+    IsTeachHands.show(guides, `teach${p.id}${gds.map((g) => g.side).join('')}`);
   },
 
   closeBeat(p) { return p.beat + (p.kind === 'swirl' ? p.span : 0) + IS_PROMPT.close; },
@@ -333,6 +371,7 @@ const IsConcert = {
 
   hit(p, quality) {
     p.state = 'hit';
+    if (this.teachLeft?.[p.kind] > 0 && --this.teachLeft[p.kind] === 0) IsTeachHands.hide();
     this.hits++;
     this.combo++;
     this.best = Math.max(this.best, this.combo);
@@ -391,7 +430,7 @@ const IsConcert = {
   killingPart() {
     const beat = this.beat();
     this.killingUntil = beat + IS_DIRECTOR.killingBeats;
-    $('kpBanner').textContent = `★ ${this.groupName()} ★`;
+    $('kpBanner').textContent = `★ ${this.groupName() || IS_LINES.killing} ★`;
     tlReplay(document.body, 'killing');
     IsStage.force('killing', 1, beat, IS_DIRECTOR.killingBeats, IS_DIRECTOR.punch.killing);
     TlShowFx.fire('sparklers');
@@ -419,7 +458,8 @@ const IsConcert = {
   // it), and the rest of a full match (dim). No percentages: kids read numbers of fans.
   buildFanBar() {
     const L = this.city.listeners;
-    const max = L * (1 + IS_STYLE.fanBonus);
+    const plain = !!this.opts?.plainBar;   // the test build: no dress-up, so no outfit part
+    const max = plain ? L : L * (1 + IS_STYLE.fanBonus);
     const bonus = Math.round(L * (this.vibeMult - 1));
     const pct = (n) => `${((n / max) * 100).toFixed(2)}%`;
     this.fanMax = max;
@@ -437,6 +477,7 @@ const IsConcert = {
     $('fbGold').style.left = pct(L);
     $('fbGold').style.width = '0%';
     $('fanBar').classList.remove('bonus');
+    $('fanBar').classList.toggle('plain', plain);
   },
 
   // Fans: each hit wins the same number (listeners / prompts, times the outfit's bonus). The bar fills
@@ -449,7 +490,7 @@ const IsConcert = {
     this.liveFans = fans;
     this.fanShare = Math.min(1, fans / L);
     IsCrowd.update(this.fanShare * 0.9);
-    $('fanNum').textContent = isFmt(Math.round(fans));
+    $('fanNum').textContent = isFmt(this.fanBase + Math.round(fans));
     tlReplay($('fanPill'), 'bump');
     const pct = (n) => `${((n / this.fanMax) * 100).toFixed(2)}%`;
     $('fbFill').style.width = pct(Math.min(fans, L));
@@ -492,6 +533,7 @@ const IsConcert = {
   finale() {
     this.phase = 'finale';
     this.t = 0;
+    IsTeachHands.hide();
     for (const p of this.chart.prompts) if (p.state === 'wait') this.miss(p);
     $('combo').classList.remove('on');
     $('swipeUp').classList.add('on');
@@ -538,7 +580,7 @@ const IsConcert = {
     TlAudio.sfxConfetti();
     TlAudio.sfxCheer();
     IsCrowd.all();
-    $('fanNum').textContent = isFmt(this.outcome.fans);
+    $('fanNum').textContent = isFmt(this.fanBase + this.outcome.fans);
   },
 
   // Every frame of the outro: hold each girl's arms-up moment, glide into the huddle, hop together.
@@ -559,6 +601,11 @@ const IsConcert = {
 
   results() {
     this.phase = 'results';
+    this.setTier(0);          // the combo's gold shimmer settles (it fades out under the popup)
+    IsStage.pulse = false;
+    // the finale's lights (8 s, pulsing on the beat) fade out now instead of beating behind the popup
+    if (TlShowFx.lightsT >= 0) TlShowFx.lightsT = Math.max(TlShowFx.lightsT, TL_SFX_LIGHTS_SEC - TL_SFX_LIGHTS_FADE);
+    TlShowFx.laserT = -1;
     const o = this.outcome;
     if (this.opts?.onDone) {   // the onboarding shows its own result
       this.call(null, null);
@@ -573,7 +620,8 @@ const IsConcert = {
     const bonus = o.fans - o.showFans;
     const fansWhy = bonus > 0 ? `new fans (outfit +${isFmt(bonus)})` : 'new fans';
     const xpWhy = o.starXp ? `+${o.starXp} new star${o.newStars > 1 ? 's' : ''}` : '';
-    const levelUp = o.levelAfter > o.levelBefore;
+    const levelUp = o.levelAfter > o.levelBefore && !IS_CONCERT_ONLY;   // the test build has no map to open
+    if (IS_CONCERT_ONLY) return this.testResults(o, head);
     const btns = {
       rsAgain: () => { TlUI.closePopup(); this.enter(this.city.id); },
       rsHome: () => { TlUI.closePopup(); IsHub.enter(); },
@@ -614,6 +662,30 @@ const IsConcert = {
         <span class="rwClubNext">${IsFandom.icon(n.id)}${isFmt(n.fans - o.fanClub)} to go</span>` : '';
     const got = opened.map((u) => `<span class="rwUnlock">${IsFandom.icon(u.id)}<b>${u.name}</b> unlocked!</span>`).join('');
     return `<div class="rwClub"><span class="rwClubHead"><img src="${IS_WALLET.heart}" alt="">Fan club <b>${isFmt(o.fanClub)}</b></span>${bar}</div>${got ? `<div class="rwUnlocks">${got}</div>` : ''}`;
+  },
+
+  // The test build's results (testrun.js): the show's numbers, then play again or the next song.
+  testResults(o, head) {
+    TlUI.popup(`<div class="title">${head}</div>
+      ${TlUI.stars(o.stars)}
+      <p>${this.hits} of ${o.total} moves · best combo ${this.best}</p>
+      <div class="rewards">
+        <div class="reward"><span class="rwCol"><span class="rwNum"><img class="rwIco" src="${IS_WALLET.heart}" alt="fans"><b id="rwFans">+0</b></span><small>new fans</small></span></div>
+      </div>
+      ${IsTestRun.totalHtml(o)}
+      <div class="popBtns">
+        <button class="btn violet" id="rsAgain">&#8635; Play again</button>
+        <button class="btn" id="rsNext">Next song &#9654;</button>
+      </div>`, {
+      rsAgain: () => { TlUI.closePopup(); IsTestRun.play(this.city.id); },
+      rsNext: () => { TlUI.closePopup(); IsTestRun.next(this.city.id); },
+    });
+    [0, 1, 2].slice(0, o.stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+    IsWallet.countUp($('rwFans'), 0, o.fans, IS_WALLET.countSec, '+');
+    // the visit's total counts up with it, its bar fills toward the next goal; a goal reached cheers
+    IsWallet.countUp($('rwTotal'), o.fanClub - o.fans, o.fanClub, IS_WALLET.countSec, '');
+    requestAnimationFrame(() => { const f = $('rwClubFill'); if (f) f.style.width = f.dataset.to; });
+    if (document.querySelector('#popBox .rwUnlock')) setTimeout(() => { TlAudio.sfxLevel(); TlFx.confetti(TlUI.W / 2, TlUI.H * 0.3, 60, 1, 0); }, IS_WALLET.countSec * 1000);
   },
 
   // A new level: what it opened (cities whose `level` it reached), or what the next one opens; then the
