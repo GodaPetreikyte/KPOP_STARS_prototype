@@ -310,8 +310,8 @@ in `onboard-data.js`, art copied to `onboard/assets/`) and Idol Stage's own trai
    Its popup goes on to the audition.
 3. **Audition.** A short solo concert (48 beats of Mirror Mirror, about 26 s) in front of three judges
    (Idol Debut's silhouettes), who react to her moves. Under 35% of moves hit means "So close!" and a
-   retry. Nothing is saved for it (no city, no rewards). The top bar shows only the city: no fan bar,
-   outfit bonus or fan count (the concert's `opts.noFans`).
+   retry. Nothing is saved for it (no city, no rewards). The fan bar has no outfit-bonus part (the
+   concert's `opts.plainBar`) and there is no crowd on stage, only the judges (`opts.noCrowd`).
 4. **Meet the group.** In the lounge, Luna and then Sora walk in, each with her bio card ("Hi Lily,
    I'm Luna!", likes they share are marked). Then the line-up, with the player's girl as LEADER.
 5. **Group name** (two words) and **logo** (lettering, colour, charm), each with a dice.

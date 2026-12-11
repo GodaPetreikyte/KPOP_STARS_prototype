@@ -69,7 +69,7 @@ const IsConcert = {
     // the comeback dress-up's bonus: how well the group fits the city's theme (IsCloset.fit)
     const style = IsCloset.fit(city.id);
     this.styleFit = style.fit;
-    this.vibeMult = 1 + style.fit * IS_STYLE.fanBonus;
+    this.vibeMult = opts.plainBar ? 1 : 1 + style.fit * IS_STYLE.fanBonus;   // a plain bar has no outfit part
     this.vibeFull = style.fit >= 1 - 1e-6;
 
     document.body.dataset.phase = 'concert';
@@ -80,7 +80,7 @@ const IsConcert = {
     $('bgScreen').src = 'tour-loop/assets/bg/stage.webp';
     $('cityName').textContent = city.name;
     $('fanNum').textContent = '0';
-    $('cHud').classList.toggle('noFans', !!opts.noFans);   // the audition: judges, no fans to win
+    $('crowd').classList.toggle('off', !!opts.noCrowd);   // the audition: the judges, no crowd
     this.buildFanBar();
     $('combo').classList.remove('on');
     // the fan club's look (its name, light stick, banners); the audition's judges' room has none
@@ -448,7 +448,8 @@ const IsConcert = {
   // it), and the rest of a full match (dim). No percentages: kids read numbers of fans.
   buildFanBar() {
     const L = this.city.listeners;
-    const max = L * (1 + IS_STYLE.fanBonus);
+    const plain = !!this.opts?.plainBar;   // the audition: no dress-up, so no outfit part
+    const max = plain ? L : L * (1 + IS_STYLE.fanBonus);
     const bonus = Math.round(L * (this.vibeMult - 1));
     const pct = (n) => `${((n / max) * 100).toFixed(2)}%`;
     this.fanMax = max;
@@ -466,6 +467,7 @@ const IsConcert = {
     $('fbGold').style.left = pct(L);
     $('fbGold').style.width = '0%';
     $('fanBar').classList.remove('bonus');
+    $('fanBar').classList.toggle('plain', plain);
   },
 
   // Fans: each hit wins the same number (listeners / prompts, times the outfit's bonus). The bar fills
