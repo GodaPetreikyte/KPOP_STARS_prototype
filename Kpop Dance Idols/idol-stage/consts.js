@@ -2,9 +2,11 @@
 // (tour-loop/consts.js: TL_IDOLS, TL_SONGS, TL_THEMES, loaded by path); everything the concert adds is here.
 
 // ---- moves: each is one swipe the player makes and the clips the idols dance while it is up.
-// kind 'basic': a two-handed straight swipe, the same move on both sides of the screen at once (one
-// finger each side); `dirs`: each side's direction in screen space (y down). Only the direction counts,
-// never the straightness or where on its side it is drawn. 'swirl': a curved one-hand shape in the
+// kind 'basic': a straight swipe; `dirs`: an arrow per side it is shown on, its direction in screen
+// space (y down, unit length): two sides (↑↑, ↓↓, ←→) or one (the Points lesson's diagonals). One hand
+// is always enough: the first right swipe is the hit, and the other side's arrow, if there is one, stays
+// up for a DOUBLE (IS_DOUBLE). Only the direction counts, never the straightness or where it is drawn.
+// A one-sided arrow takes a stroke from either half of the screen. 'swirl': a curved one-hand shape in the
 // middle; `shape`: a key of IS_SWIRLS. `clips`: a phrase dances one of them (the chart picks). Clips are
 // the rig's loop dances (`kpop dance moves loop/*`, 4.18 s, 12 beats of 6 bounces). Not `01 old/*`:
 // those were made for the old rig and squash the current one's face and hair (seen 2026-12-09).
@@ -15,6 +17,9 @@ const IS_MOVES = {
   up: { name: 'Hands Up', kind: 'basic', dirs: { L: [0, -1], R: [0, -1] }, clips: [MS_CLIPS.high.clip] },     // ↑↑
   down: { name: 'Drop', kind: 'basic', dirs: { L: [0, 1], R: [0, 1] }, clips: [MS_CLIPS.knee.clip] },        // ↓↓
   out: { name: 'Open Arms', kind: 'basic', dirs: { L: [-1, 0], R: [1, 0] }, clips: [MS_CLIPS.star.clip] },   // ←→
+  point: { name: 'Point Up', kind: 'basic', dirs: { R: [Math.SQRT1_2, -Math.SQRT1_2] }, clips: ['kpop dance moves loop/03 pose 4 dance'] },   // ↗ right
+  shine: { name: 'Shine', kind: 'basic', dirs: { L: [-Math.SQRT1_2, -Math.SQRT1_2] }, clips: ['kpop dance moves loop/03 pose 3 dance'] },    // ↖ left
+  swoop: { name: 'Swoop', kind: 'basic', dirs: { L: [-Math.SQRT1_2, Math.SQRT1_2] }, clips: ['kpop dance moves loop/04 pose 1 dance'] },     // ↙ left
   wave: { name: 'Wave Arm', kind: 'swirl', shape: 'wave', clips: [MS_CLIPS.wave.clip] },
   circle: { name: 'Flow', kind: 'swirl', shape: 'circle', clips: [MS_CLIPS.flow.clip] },
   spiral: { name: 'Twirl', kind: 'swirl', shape: 'spiral', clips: [MS_CLIPS.sky.clip] },
@@ -31,12 +36,13 @@ const IS_LESSONS = [
   { id: 'basics', name: 'First Steps', song: 'mirror', moves: ['up', 'down', 'out'], after: null },
   { id: 'swirls', name: 'Swirls', song: 'hearts', moves: ['wave', 'circle'], after: 'seoul' },
   { id: 'twirls', name: 'Twirls', song: 'idol', moves: ['spiral', 'eight'], after: 'tokyo' },
+  { id: 'points', name: 'Points', song: 'hearts', moves: ['point', 'shine', 'swoop'], after: 'seoul' },   // one-hand diagonals; no city needs it
 ];
 // A move's steps (beats are the lesson song's):
 //   trace  Tour Loop's tracing (trace.js): the move's real swipe (where and how the concert's guide is)
 //          as thick tracks with numbered dots, filled in behind the finger; a heart paces each track on
-//          the beat and the hint hand shows it when left alone `hintBeats`. Both arrows of a two-handed
-//          move (either hand first); the finger starts on dot 1, may stray `tol` cqh off the line, and
+//          the beat and the hint hand shows it when left alone `hintBeats`. One arrow of a two-arrow
+//          move is enough (either); the finger starts on dot 1, may stray `tol` cqh off the line, and
 //          lifting before the end starts that track again;
 //   beat   then the swipe as in a concert: `beatPrompts` prompts `beatStep` beats apart (a swirl
 //          `swirlStep`), the ring closing on the beat, the first after `leadBeats`; `beatPass` hits pass,
@@ -46,6 +52,7 @@ const IS_LESSONS = [
 const IS_TRAIN = {
   trace: { tol: 8, samples: { basic: 24, swirl: 64 }, dots: { basic: 3, swirl: 5 }, heartBeats: { basic: 2, swirl: 4 }, look: 0.18, reach: 0.04 },
   hintBeats: 6,
+  poseEase: 0.25,   // per frame: how fast the idols' pose follows the traced share while tracing
   beatPrompts: 3, beatStep: 4, swirlStep: 8, leadBeats: 6, beatPass: 2, rounds: 2,
   learnedBeats: 8,
   stars: { three: 0.9, two: 0.7 },
@@ -126,16 +133,24 @@ const IS_PROMPT = { show: 2, open: 2, close: 1, popBeats: 0.35 };
 const IS_ZONES = { left: 0.36, right: 0.64, sideX: 0.19, y: 0.5, len: 0.3, swirlSize: 0.42 };
 // A stroke is a swipe once this long (share of stage height); a swirl needs `swirlMin` drawn. A
 // basic swipe counts when its direction (first point to last) is within `dirDeg` of the arrow's; a
-// wrong direction does not count (the hand may swipe again inside the window). perfectDeg/greatDeg only
-// choose the praise word.
+// wrong direction does not count (the hand may swipe again inside the window). perfectDeg/greatDeg choose
+// Training's praise word; in a concert the word is the timing's: a stroke starting within beatPerfect
+// beats of the prompt's beat is PERFECT (a gold ring and a chime), within beatGreat GREAT, else NICE.
 // hitSec: a swiped arrow's quick gold blink out (it is gone at once: the next one is awaited);
 // missSec: how long a missed one takes to sink away grey.
-const IS_SWIPE = { min: 0.06, swirlMin: 0.3, trailSec: 0.32, hitSec: 0.18, missSec: 0.6, dirDeg: 55, perfectDeg: 22, greatDeg: 38, swirlPerfect: 0.28, swirlGreat: 0.45 };
-const IS_WORDS = { perfect: 'PERFECT!', great: 'GREAT!', nice: 'NICE!' };
+const IS_SWIPE = { min: 0.06, swirlMin: 0.3, trailSec: 0.32, hitSec: 0.18, missSec: 0.6, dirDeg: 55, perfectDeg: 22, greatDeg: 38, swirlPerfect: 0.28, swirlGreat: 0.45, beatPerfect: 0.25, beatGreat: 0.6 };
+const IS_WORDS = { perfect: 'PERFECT!', great: 'GREAT!', nice: 'NICE!', double: 'DOUBLE!' };
+// Two hands on a two-arrow move: the second arrow swiped inside the window is a DOUBLE, worth `fans` of
+// a hit's fans on top (never stars: one hand is a full hit).
+const IS_DOUBLE = { fans: 0.25 };
+// Be the idol: on a hit the whole group strikes, together, the key pose of the dance they are doing
+// ('kpop dance moves loop/0A pose B dance' -> 'kpop poses/0A pose B'), on track 1 over the dance: in
+// `inSec`, held `holdBeats`, out over `outSec`, back into the dance where it is.
+const IS_HIT_POSE = { inSec: 0.08, holdBeats: 0.75, outSec: 0.3 };
+const isPoseOf = (loopClip) => loopClip?.replace(/^kpop dance moves loop\/(\d+ pose \d+) dance$/, 'kpop poses/$1');
 
-// ---- the combo ("moves hit"): it only resets on a prompt left with no right swipe at all (one hand of
-// a two-handed move keeps it, but still counts as a missed move for the stars). Tiers change the show,
-// never the score.
+// ---- the combo ("moves hit"): it only resets on a prompt left with no right swipe at all (one hand is
+// a full hit). Tiers change the show, never the score.
 const IS_COMBO_TIERS = [
   { at: 5, name: 'gold' },       // a golden, brighter stage
   { at: 10, name: 'sparkle' },    // a sparkle layer on every hit, confetti every 4th swipe
@@ -184,6 +199,7 @@ const IS_DIRECTOR = {
   beats: 8, feverBeats: 4,
   punch: { hit: 0.025, tier: 0.12, center: 0.15, killing: 0.25 }, punchDecay: 4, beatPulse: 0.035,
   centerEvery: 8, centerAt: 5,   // a center moment at combo 5, 13, 21, ... (not on the fever one)
+  centerOrder: [TL_LEAD, 0, TL_LEAD, 2],   // whose: the player's idol first and every other time
   centerBeats: 4, killingBeats: 6,
 };
 
@@ -196,6 +212,7 @@ const IS_LINES = {
   tiers: ['', 'They love you!', 'Feel the crowd!', 'FEVER TIME!'],
   outfitBonus: 'Outfit bonus fans!',   // the fan bar passing the listeners into the outfit's gold
   center: (name) => [`${name} ♥`, 'Center stage'],
+  leader: (name) => [`${name} ♥`, 'LEADER'],   // the player's idol's center moment
   finale: ['Final pose!', 'Swipe up'],
   results: { 3: 'Superstars!', 2: 'What a show!', 1: 'Nice show!' },
   thanks: (city) => `Thank you, ${city}! ♥`,

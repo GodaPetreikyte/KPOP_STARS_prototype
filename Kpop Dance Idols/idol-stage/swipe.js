@@ -51,7 +51,7 @@ const IsSwipe = {
     touch.addEventListener('pointerdown', (e) => {
       try { touch.setPointerCapture(e.pointerId); } catch (err) { /* synthetic: nothing to capture */ }
       const [x, y] = pos(e);
-      const s = { id: e.pointerId, pts: [[x, y, this.now]], zone: this.zoneAt(x), prompt: null, half: null, good: false, bad: false };
+      const s = { id: e.pointerId, pts: [[x, y, this.now]], zone: this.zoneAt(x), prompt: null, half: null, good: false, bad: false, beat0: null };   // beat0: the concert's beat at the touch (its timing grade)
       this.strokes.set(e.pointerId, s);
       owner().stroke('start', s);
     });
@@ -106,11 +106,17 @@ const IsSwipe = {
   // A basic prompt whose two arrows point the same way (↑↑, ↓↓): one stroke in the middle may do both.
   sameWay(p) {
     const { L, R } = IS_MOVES[p.move].dirs;
-    return L[0] === R[0] && L[1] === R[1];
+    return !!L && !!R && L[0] === R[0] && L[1] === R[1];
   },
-  // A prompt's guides: basic -> one per side, swirl -> the middle one; each { side, pts, start, end }.
+  // The side a stroke from `half` answers on a basic prompt: its own, or a one-sided move's only arrow.
+  sideFor(p, half) {
+    const dirs = IS_MOVES[p.move].dirs;
+    return dirs[half] ? half : Object.keys(dirs)[0];
+  },
+  // A prompt's guides: basic -> one per side it has, swirl -> the middle one; each { side, pts, start, end }.
   parts(p) {
-    return p.kind === 'swirl' ? [{ side: 'C', ...this.guide(p, 'C') }] : ['L', 'R'].map((side) => ({ side, ...this.guide(p, side) }));
+    if (p.kind === 'swirl') return [{ side: 'C', ...this.guide(p, 'C') }];
+    return ['L', 'R'].filter((side) => IS_MOVES[p.move].dirs[side]).map((side) => ({ side, ...this.guide(p, side) }));
   },
   // One guide in stage px: { pts: [[x, y]...], start, end }. side: 'L' | 'R' (basic), ignored for swirls.
   guide(p, side) {
@@ -122,8 +128,10 @@ const IsSwipe = {
       const pts = IS_SWIRLS[IS_MOVES[p.move].shape].map(([x, y]) => [cx + x * r, cy + y * r]);
       return { pts, start: pts[0], end: pts[pts.length - 1] };
     }
-    const [dx, dy] = IS_MOVES[p.move].dirs[side];
-    const cx = (side === 'L' ? IS_ZONES.sideX : 1 - IS_ZONES.sideX) * this.W;
+    const dirs = IS_MOVES[p.move].dirs;
+    const [dx, dy] = dirs[side];
+    // a one-arrow move (the diagonals) is drawn in the middle, as the swirls are; a pair one each side
+    const cx = (!dirs.L || !dirs.R ? 0.5 : side === 'L' ? IS_ZONES.sideX : 1 - IS_ZONES.sideX) * this.W;
     const cy = IS_ZONES.y * H;
     const L = IS_ZONES.len * H / 2;
     const start = [cx - dx * L, cy - dy * L];
@@ -136,8 +144,10 @@ const IsSwipe = {
   // first (only read on 'start'); on: { hand(p, half, quality), wrong(p, s), swirl(p, quality, s) ->
   // false when it does not count, short(p, s) optional }.
   //   start: the middle takes an open swirl (one stroke at a time); anywhere else the half of the screen
-  //          is the hand, taking the first open two-handed prompt that hand has not done yet; a stroke
-  //          starting in the middle on a same-way pair (↑↑, ↓↓, neither hand done) is both hands at once;
+  //          is the hand, taking the first open basic prompt whose arrow on that side (or whose only
+  //          arrow) is not done yet; a stroke starting in the middle on a same-way pair (↑↑, ↓↓, neither
+  //          hand done) answers both arrows as one hand (on.hand once; no DOUBLE). Open prompts include a
+  //          hit one whose other arrow is still up (p.more: the DOUBLE);
   //   basic: judged once, when the stroke is IS_SWIPE.min long: its direction (first point to last)
   //          within IS_SWIPE.dirDeg of that hand's arrow -> on.hand, else on.wrong (the hand may swipe
   //          again while the prompt is open). Straightness and position never matter;
@@ -150,12 +160,12 @@ const IsSwipe = {
       const pair = s.zone === 'C' && open.find((q) => q.kind === 'basic' && this.sameWay(q) && !q.done.L && !q.done.R);
       if (pair) { s.prompt = pair; s.half = 'LR'; return; }
       const half = this.halfAt(s.pts[0][0]);
-      const p = open.find((q) => q.kind === 'basic' && !q.done[half]);
-      if (p) { s.prompt = p; s.half = half; }
+      const p = open.find((q) => q.kind === 'basic' && !q.done[this.sideFor(q, half)]);
+      if (p) { s.prompt = p; s.half = this.sideFor(p, half); }
       return;
     }
     const p = s.prompt;
-    if (!p || p.state !== 'wait') return;
+    if (!p || (p.state !== 'wait' && !p.more)) return;
     const len = this.length(s);
     if (p.kind === 'basic') {
       const halves = s.half === 'LR' ? ['L', 'R'] : [s.half];
@@ -165,7 +175,8 @@ const IsSwipe = {
       if (this.dirOk(s, dir)) {
         s.good = true;
         const q = this.angleQuality(s, dir);
-        for (const h of halves) on.hand(p, h, q);
+        if (halves.length > 1) { p.done.R = q; this.answered(p, 'R', true); }   // one hand for both arrows
+        on.hand(p, halves[0], q);
       } else { s.bad = true; on.wrong(p, s); }
     } else if (kind === 'end') {
       p.claimed = null;
@@ -224,12 +235,13 @@ const IsSwipe = {
       }
     }
     // answered arrows: a swiped one blinks out gold, a missed one sinks grey
-    this.fades = this.fades.filter((f) => this.now - f.t0 < (f.hit ? IS_SWIPE.hitSec : IS_SWIPE.missSec));
+    this.fades = this.fades.filter((f) => this.now - f.t0 < (f.hit === true ? IS_SWIPE.hitSec : IS_SWIPE.missSec));
     for (const f of this.fades) {
-      const k = (this.now - f.t0) / (f.hit ? IS_SWIPE.hitSec : IS_SWIPE.missSec);
+      const k = (this.now - f.t0) / (f.hit === true ? IS_SWIPE.hitSec : IS_SWIPE.missSec);
       const gd = this.parts(f.p).find((q) => q.side === f.side);
       if (!gd) continue;
-      if (f.hit) this.around(gd, 1 + k * 0.15, 0, () => this.drawGuide(f.p, gd, beat, u, (1 - k) ** 2, 'hit'));
+      if (f.hit === 'gone') this.around(gd, 1, 0, () => this.drawGuide(f.p, gd, beat, u, 1 - k, 'gone'));
+      else if (f.hit) this.around(gd, 1 + k * 0.15, 0, () => this.drawGuide(f.p, gd, beat, u, (1 - k) ** 2, 'hit'));
       else this.around(gd, 1 - k * 0.1, k * 3 * u, () => this.drawGuide(f.p, gd, beat, u, 1 - k, 'miss'));
     }
     // trails: live strokes and the fading ones
@@ -258,6 +270,7 @@ const IsSwipe = {
   drawGuide(p, gd, beat, u, alpha, answered) {
     const g = this.g;
     const inA = Math.min(1, Math.max(0, (beat - (p.beat - IS_PROMPT.show)) / IS_PROMPT.popBeats));
+    if (answered === 'gone') answered = false;   // a DOUBLE's arrow fading: drawn as waiting, no ring
     const beatGlow = answered ? 0 : this.pulse;   // waiting guides breathe with the beat
     const a = alpha * (answered ? 1 : inA);
     if (a <= 0.01) return;
@@ -378,9 +391,14 @@ const IsSwipe = {
     isStar(g, lx, ly, 1.4 * u * alpha, `rgba(255,255,255,${0.9 * alpha})`);
   },
 
-  // A guide's answer: it swells away (hit) or sinks grey (miss).
-  // An arrow answered: side 'L' | 'R' (one hand of a basic move) or 'C' (a swirl).
+  // An arrow answered: side 'L' | 'R' (one hand of a basic move) or 'C' (a swirl); hit: true (a gold
+  // blink), false (sinks grey), 'gone' (a DOUBLE's arrow left unswiped: it just fades, never grey).
   answered(p, side, hit) { this.fades.push({ p, side, t0: this.now, hit }); },
+  // A hit prompt's DOUBLE window closed: its arrows still up fade away.
+  closeMore(p) {
+    p.more = false;
+    for (const gd of this.parts(p)) if (!p.done[gd.side]) this.answered(p, gd.side, 'gone');
+  },
 };
 
 // ---- small geometry helpers

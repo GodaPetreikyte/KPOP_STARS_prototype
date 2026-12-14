@@ -211,6 +211,13 @@ const TlAudio = {
     this.noise(0.12, 0.08, 3000);
     this.tone(f, 0.16, 'triangle', quality === 'perfect' ? 0.13 : 0.09);
   },
+  // On the beat (a PERFECT): a bell on sfxSwipe's own pentatonic step, an octave up, with its fifth.
+  sfxOnBeat(combo) {
+    const steps = [0, 2, 4, 7, 9, 12, 14, 16];
+    const f = 1320 * Math.pow(2, steps[combo % steps.length] / 12);
+    this.tone(f, 0.35, 'sine', 0.12);
+    this.tone(f * 1.5, 0.28, 'sine', 0.06, 0.03);
+  },
   // The sparkle layer (combo tier 2): a high glittering chime over each hit.
   sfxSparkle() { [2093, 2637, 3136].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.05, i * 0.035)); },
   sfxMiss() { this.tone(300, 0.18, 'sine', 0.06, 0, 0.7); },

@@ -1,7 +1,7 @@
 // onboard.js — the first-time onboarding: the player's own debut, before the hub. Steps (IS_OB_FLOW; the
 // current one is saved in IsSave.d.onboard, so a reload resumes there):
 //   create    Create your idol, drawn as the wardrobe: hair, eyes, top, bottom, shoes (a short list each,
-//             the rest is wardrobe content; in order, Next leads on), her name (picked from a list, a dice for a surprise) and her likes and
+//             the rest is wardrobe content; in order, Next leads on), her name (a random one from the list to start; the pill changes it, with a dice for a surprise) and her likes and
 //             dislikes. She is the rig's Mina slot (TL_IDOLS[1]): her look is IsSave.d.looks.mina.
 //   training  Training's first lesson (IsTrain), her alone: ←→, ↓↓, ↑↑.
 //   audition  a short solo concert (IsConcert, IS_OB_AUDITION) in front of three judges; too few moves
@@ -18,6 +18,7 @@ const IsOnboard = {
   active: false, step: null,
   tab: 'hair', side: 'likes',
   reached: 0,          // create: the furthest category opened (IS_OB_TABS index); Next leads on, those up to it reopen
+  namesShown: false,   // create: the name list has been shown this visit (Next from likes shows it once)
   cam: null,          // the create screen's camera, eased to IS_OB_CAMS[tab] (null: snap)
   mb: null,            // the members scene: { stage 'luna'|'sora'|'team', t, arrived: {}, shown }
   idKind: 'name', idTab: '',
@@ -159,6 +160,11 @@ const IsOnboard = {
       IsSave.setEyes('mina', L.eyes);
       IsSave.setMe({ styled: true });
     }
+    // a name from the start (a random one), so no one meets an empty choice; the pill still changes it
+    if (!d.me.name) {
+      IsSave.setMe({ name: isObPick(IS_OB_NAMES) });
+      isObApplyName();
+    }
     TlAudio.play(TL_HUB_MUSIC);
     TlIdols.hide(0);
     TlIdols.hide(2);
@@ -287,6 +293,7 @@ const IsOnboard = {
   },
 
   openNames() {
+    this.namesShown = true;
     for (const b of $('crNameGrid').children) b.classList.toggle('worn', b.dataset.name === IsSave.d.me.name);
     $('crNames').classList.add('show');
   },
@@ -305,7 +312,8 @@ const IsOnboard = {
     this.setName(isObPick(IS_OB_NAMES.filter((n) => n !== IsSave.d.me.name)), false);
     tlReplay($('crNameDice'), 'roll');
   },
-  // Next: on to the next category; from the last one (likes), on to training once she has a name.
+  // Next: on to the next category; from the last one (likes), on to training once the name list has been
+  // shown (she already has a random name in it, so one tap on it keeps it).
   createNext() {
     const at = IS_OB_TABS.findIndex((t) => t.id === this.tab);
     if (at < IS_OB_TABS.length - 1) {
@@ -315,8 +323,8 @@ const IsOnboard = {
       tlReplay(b, 'pop');
       return;
     }
-    if (!IsSave.d.me.name) {
-      TlAudio.sfxBack();
+    if (!IsSave.d.me.name || !this.namesShown) {
+      TlAudio.sfxTap();
       this.openNames();
       return;
     }

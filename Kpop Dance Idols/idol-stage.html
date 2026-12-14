@@ -219,6 +219,11 @@
   .reward small { font-size: 2.2cqh; font-weight: 700; opacity: .85; }
   .rwIco { width: 5.4cqh; height: 5.4cqh; object-fit: contain; }
   .rwCoin { width: 5.6cqh; height: 5.6cqh; background: url('tour-loop/assets/ui/coin.webp') center / contain no-repeat; }
+  /* a PERFECT's gold ring (concert.js beatRing) */
+  .beatRing { position: absolute; width: 0; height: 0; pointer-events: none; }
+  .beatRing::after { content: ''; position: absolute; left: -6cqh; top: -6cqh; width: 12cqh; height: 12cqh; border-radius: 50%;
+    border: 1cqh solid #ffe066; box-shadow: 0 0 2cqh #ffe066, inset 0 0 2cqh #ffe066; animation: isBeatRing .55s ease-out forwards; }
+  @keyframes isBeatRing { 0% { opacity: 1; scale: .3; } 100% { opacity: 0; scale: 1.6; } }
   #pops { position: absolute; left: 0; top: 0; width: 100%; height: 0; z-index: 8; pointer-events: none; }
   .tlPop { position: absolute; width: 0; display: flex; justify-content: center; white-space: nowrap; font-weight: 800; font-size: 3.6cqh; will-change: transform, opacity;
     color: var(--c, #ffe066); -webkit-text-stroke: .22cqh rgba(60,10,90,.85); paint-order: stroke fill; animation: tlPopUp .9s ease-out forwards; }

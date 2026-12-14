@@ -8,12 +8,11 @@
 //           starts a moment later ->
 //   play    the song: every phrase the idols dance one move and the camera cuts; prompts come in on
 //           the beat (chart.js) and the player swipes them (swipe.js).
-//           basic: two hands at once, one swipe on each half of the screen (↑↑, ↓↓ or ←→). A hand counts
-//             when its stroke, started on its half inside the window, goes the arrow's way (within
-//             IS_SWIPE.dirDeg; straightness and position never matter); a wrong-way stroke does not
-//             count and the hand may try again. Both hands -> a hit. One hand -> 'half': a missed move
-//             for the stars, but the combo stays. No hand -> a miss, which resets the combo.
-//             IsMain.oneHand (a debug switch for testing with a mouse): one hand is a hit.
+//           basic: an arrow each side (↑↑, ↓↓ or ←→) or one (the diagonals). A hand counts when its
+//             stroke, started on its half inside the window (any half for a one-arrow move), goes the
+//             arrow's way (within IS_SWIPE.dirDeg; straightness and position never matter); a wrong-way
+//             stroke does not count and the hand may try again. The first hand is the hit; the other
+//             arrow swiped too is a DOUBLE (bonus fans, IS_DOUBLE). No hand -> a miss, which resets the combo.
 //           swirl: one hand in the middle; any long enough stroke there is a hit, its shape only
 //             chooses the praise word.
 //           Each hit wins listeners (crowd.js). Combo tiers dress the stage (IS_COMBO_TIERS).
@@ -26,14 +25,14 @@
 
 const IsConcert = {
   phase: 'off', t: 0, city: null, chart: null, spb: 0.5,
-  combo: 0, best: 0, hits: 0, misses: 0, tier: 0, quality: { perfect: 0, great: 0, nice: 0 },
+  combo: 0, best: 0, hits: 0, misses: 0, doubles: 0, tier: 0, quality: { perfect: 0, great: 0, nice: 0 },
   phraseIdx: -1, clock: 0, songStarted: false, vibeMult: 1, fanShare: 0, liveFans: 0, fanMax: 1, fanBonusPopped: false, outcome: null, posed: false,
   style: null,       // this city's stage (isStageStyle): formation, choreography, camera, poses
   teaching: false,   // the save still has hint-hand hits to show (IsSave.d.teach); off in an autoplayed show
   cheer: null,         // the final cheer while it runs: per girl { e (track entry), at, from, to }
   walk: [],
   cutAt: 0,            // the beat of the director's next take
-  centerTurn: 0,       // whose center moment is next
+  centerTurn: 0,       // whose center moment is next (an index into IS_DIRECTOR.centerOrder)
   killingUntil: -1,    // the beat the killing part's letterbox lifts
   callTimer: 0,
   look: { name: null, stick: null, banner: null },   // the fan club's (IsFandom.concertLook) for this show
@@ -56,7 +55,7 @@ const IsConcert = {
     IsStage.solo = !!opts.solo;
     this.chart = IsChart.build(city, IsSave.d.learned, opts.beats);
     this.spb = 60 / this.chart.bpm;
-    Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
+    Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, doubles: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
     document.body.classList.remove('killing');
     // this city's stage: its formation, choreography, camera and poses (IS_STAGE_STYLES)
@@ -124,6 +123,7 @@ const IsConcert = {
     this.setTier(0);
     document.body.classList.remove('dark', 'killing');
     for (const id of ['swipeUp', 'tapHint', 'combo', 'nameTag']) $(id).classList.remove('on');
+    this.clearPoses();
     TlAudio.stop(0.3);
     TlAudio.murmur(false);
     IsSwipe.clear();
@@ -183,7 +183,7 @@ const IsConcert = {
     }
     if (this.phase !== 'play' && this.phase !== 'lights') beat = this.t / this.spb;
     IsStage.place(dt, beat);
-    const show = this.phase === 'play' ? this.chart.prompts.filter((p) => p.state === 'wait' && beat >= p.beat - IS_PROMPT.show) : [];
+    const show = this.phase === 'play' ? this.chart.prompts.filter((p) => (p.state === 'wait' || p.more) && beat >= p.beat - IS_PROMPT.show) : [];
     IsSwipe.draw(dt, show, beat);
   },
 
@@ -267,6 +267,7 @@ const IsConcert = {
     // prompts left unanswered past their window are missed
     for (const p of C.prompts) {
       if (p.state === 'wait' && beat > this.closeBeat(p)) this.miss(p);
+      if (p.more && beat > this.closeBeat(p)) IsSwipe.closeMore(p);
     }
     // autoplay: answer each prompt near its beat (?autoplay=miss leaves some)
     if (IS_AUTO) {
@@ -283,6 +284,7 @@ const IsConcert = {
     // the ending pose, then the finale when the song is over
     if (!this.posed && beat >= C.beats - 3) {
       this.posed = true;
+      this.clearPoses();
       TL_IDOLS.forEach((_, i) => TlIdols.play(i, this.style.poses.end[i], false));
       IsStage.cut('wide', true, 1, 6);
       IsStage.pulse = false;
@@ -302,14 +304,13 @@ const IsConcert = {
     });
   },
 
-  // The hint hands swipe along the earliest open prompt's guides (a hand on each arrow not done yet,
-  // both together; one hand on a swirl, or in the one-hand mode) while the save has hits of its kind
-  // left to teach (IsSave.d.teach: the first IS_TEACH of each kind, basic and swirl); off a prompt, they hide.
+  // The hint hand swipes along the earliest open prompt's first arrow (one hand is enough; a swirl's
+  // line) while the save has hits of its kind left to teach (IsSave.d.teach: the first IS_TEACH of each
+  // kind, basic and swirl); off a prompt, it hides. It never shows the DOUBLE: that is for finding.
   teach(beat) {
-    const p = this.open(beat)[0];
+    const p = this.open(beat).find((q) => q.state === 'wait');
     if (!p || !(IsSave.d.teach[p.kind] > 0)) { IsTeachHands.hide(); return; }
-    let gds = IsSwipe.parts(p).filter((g) => !p.done?.[g.side]);
-    if (IsMain.oneHand) gds = gds.slice(0, 1);
+    const gds = IsSwipe.parts(p).filter((g) => !p.done?.[g.side]).slice(0, 1);
     if (!gds.length) { IsTeachHands.hide(); return; }
     const guides = gds.map((gd) => ({
       side: gd.side,
@@ -321,8 +322,9 @@ const IsConcert = {
 
   closeBeat(p) { return p.beat + (p.kind === 'swirl' ? p.span : 0) + IS_PROMPT.close; },
   // Prompts a stroke starting now may answer, earliest first.
+  // A hit two-arrow prompt stays open for its other arrow (p.more: the DOUBLE) until its window closes.
   open(beat) {
-    return this.chart.prompts.filter((p) => p.state === 'wait' && (p.kind === 'basic' || !p.claimed) && beat >= p.beat - IS_PROMPT.open && beat <= this.closeBeat(p));
+    return this.chart.prompts.filter((p) => (p.state === 'wait' || p.more) && (p.kind === 'basic' || !p.claimed) && beat >= p.beat - IS_PROMPT.open && beat <= this.closeBeat(p));
   },
 
   // ---- strokes (swipe.js): kind 'start' | 'move' | 'end'
@@ -337,26 +339,42 @@ const IsConcert = {
       return;
     }
     if (this.phase !== 'play') return;
-    // the rules are IsSwipe.judge's (shared with Training); any long enough swirl counts here
-    IsSwipe.judge(kind, s, kind === 'start' ? this.open(this.beat()) : [], {
-      hand: (p, half, q) => this.hand(p, half, q),
+    if (kind === 'start') s.beat0 = this.beat();
+    // the rules are IsSwipe.judge's (shared with Training); any long enough swirl counts here. Its
+    // praise (the angle's or the shape's) is Training's: here the word is the stroke's timing.
+    IsSwipe.judge(kind, s, kind === 'start' ? this.open(s.beat0) : [], {
+      hand: (p, half) => this.hand(p, half, this.onBeat(s, p)),
       wrong: () => TlAudio.sfxBack(),
-      swirl: (p, q) => this.hit(p, q),
+      swirl: (p) => this.hit(p, this.onBeat(s, p)),
     });
   },
 
-  // One hand of a basic prompt swiped the right way: its arrow blinks out; both hands (or one, in the
-  // one-hand debug mode) make the hit. The praise is the rougher hand's.
+  // The praise for a stroke answering prompt p: how near its start was to the prompt's beat (the ring
+  // closing). Timing changes only the word, the flash and the sound, never the stars.
+  onBeat(s, p) {
+    const off = Math.abs((s.beat0 ?? this.beat()) - p.beat);
+    return off <= IS_SWIPE.beatPerfect ? 'perfect' : off <= IS_SWIPE.beatGreat ? 'great' : 'nice';
+  },
+
+  // One hand of a basic prompt swiped the right way: its arrow blinks out. The first hand is the hit
+  // (one hand is always enough); the other arrow, if the move has two, stays up for a DOUBLE.
   hand(p, half, quality) {
     p.done[half] = quality;
     IsSwipe.answered(p, half, true);   // this hand's arrow is gone at once
     const gd = IsSwipe.guide(p, half);
     TlFx.burst(gd.end[0], gd.end[1], '#ffe066', 8);
-    const n = (p.done.L ? 1 : 0) + (p.done.R ? 1 : 0);
-    if (n < (IsMain.oneHand ? 1 : 2)) { TlAudio.sfxTap(); return; }
-    const order = ['nice', 'great', 'perfect'];
-    const q = [p.done.L, p.done.R].filter(Boolean).reduce((a, b) => (order.indexOf(a) <= order.indexOf(b) ? a : b));
-    this.hit(p, q);
+    if (p.state === 'hit') { this.double(p, gd); return; }
+    this.hit(p, quality);
+    p.more = IsSwipe.parts(p).some((g) => !p.done[g.side]);
+  },
+  // Both hands on a two-arrow move: a bonus pop and a quarter hit's fans more (IS_DOUBLE); no stars.
+  double(p, gd) {
+    p.more = false;
+    this.doubles++;
+    TlUI.pop(IS_WORDS.double, gd.end[0], Math.min(gd.end[1], gd.start[1]) - TlUI.H * 0.06, '#ffe066');
+    TlFx.burst(gd.end[0], gd.end[1], '#ffe066', 18);
+    TlAudio.sfxOnBeat(this.combo + 2);
+    this.winFans();
   },
 
   hit(p, quality) {
@@ -373,13 +391,16 @@ const IsConcert = {
       const [x, y] = gd.end;
       TlUI.pop(IS_WORDS[quality], x, Math.min(y, gd.start[1]) - TlUI.H * 0.06, col);
       TlFx.burst(x, y, quality === 'perfect' ? '#ffe066' : '#ff9ad5', quality === 'perfect' ? 18 : 10);
+      if (quality === 'perfect') this.beatRing(x, y);
     });
+    this.strikePose(p);
     // a sparkle at the idols: Luna and Sora for a two-handed move, Mina for a swirl (and when alone)
     for (const i of p.kind === 'swirl' || this.opts?.solo ? [1] : [0, 2]) {
       const d = TlIdols.list[i];
       if (d?.shown) TlFx.burst(d.x, d.y - d.h * 0.05, TL_IDOLS[d.i].color, 8);
     }
     TlAudio.sfxSwipe(this.combo, quality);
+    if (quality === 'perfect') TlAudio.sfxOnBeat(this.combo);
     if (this.tier >= 2) {
       TlAudio.sfxSparkle();
       if (this.combo % 4 === 0) { TlShowFx.fire('confetti'); TlAudio.sfxConfetti(); }
@@ -396,12 +417,13 @@ const IsConcert = {
   // A center moment (the Initial idea's): one girl takes the camera, her name, hearts at her face.
   // Over a swirl in the middle the camera stays on its take (the swirl needs the centre clear).
   centerMoment() {
-    const g = this.opts?.solo ? TL_LEAD : this.centerTurn++ % TL_IDOLS.length;
+    const order = IS_DIRECTOR.centerOrder;
+    const g = this.opts?.solo ? TL_LEAD : order[this.centerTurn++ % order.length];
     const def = TL_IDOLS[g];
     const beat = this.beat();
     const swirlUp = this.chart.prompts.some((p) => p.kind === 'swirl' && p.state === 'wait' && beat >= p.beat - IS_PROMPT.show);
     if (!swirlUp) IsStage.force('center', g, beat, IS_DIRECTOR.centerBeats, IS_DIRECTOR.punch.center);
-    const [big, small] = IS_LINES.center(def.name);
+    const [big, small] = g === TL_LEAD ? IS_LINES.leader(isMeName() || def.name) : IS_LINES.center(def.name);
     const tag = $('nameTag');
     tag.querySelector('b').textContent = big;
     tag.querySelector('small').textContent = small;
@@ -415,6 +437,37 @@ const IsConcert = {
     TlAudio.sfxSparkle();
   },
 
+  // Be the idol: on a hit the group strikes, as one, the key pose of the dance they are doing
+  // (IS_HIT_POSE: track 1, over the dance on track 0, which keeps its beat underneath). The pose is the
+  // prompt's own phrase's, so a late hit just after the dance changed still strikes its move.
+  strikePose(p) {
+    if (this.posed) return;
+    const phrase = this.chart.phrases[p.phrase];
+    const clip = isPoseOf(phrase?.clip);
+    if (!clip || clip === phrase.clip) return;
+    TL_IDOLS.forEach((_, i) => this.pose(i, clip));
+  },
+  pose(i, clip) {
+    const st = TlIdols.state(i);
+    if (!st || !TlIdols.list[i]?.shown || !st.data.skeletonData.findAnimation(clip)) return;
+    const P = IS_HIT_POSE;
+    st.setEmptyAnimation(1, 0);
+    st.addAnimation(1, clip, false, 0).mixDuration = P.inSec;
+    st.addEmptyAnimation(1, P.outSec, (P.holdBeats * this.spb) / IS_RATE);
+  },
+  // Off: the pose layer fades out (the end pose, leaving the show).
+  clearPoses() {
+    TL_IDOLS.forEach((_, i) => TlIdols.state(i)?.setEmptyAnimation(1, 0.15));
+  },
+  // A PERFECT: a gold ring opens from the arrow's end.
+  beatRing(x, y) {
+    const el = document.createElement('div');
+    el.className = 'beatRing';
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    $('pops').appendChild(el);
+    setTimeout(() => el.remove(), 600);
+  },
   // The killing part (the Initial idea's), when fever starts: black bars, the group's name, a wide hero
   // shot, sparklers and confetti.
   killingPart() {
@@ -429,14 +482,12 @@ const IsConcert = {
     TlAudio.sfxCheer();
   },
 
-  // A prompt's window closed unfinished: one hand of two -> 'half' (a missed move, the combo stays);
-  // nothing -> a miss (the combo resets).
+  // A prompt's window closed with no right swipe: a miss (the combo resets). (One hand is a hit, so
+  // there is no half-done move any more.)
   miss(p) {
-    const half = p.kind === 'basic' && (p.done.L || p.done.R);
-    p.state = half ? 'half' : 'miss';
+    p.state = 'miss';
     this.misses++;
     for (const gd of IsSwipe.parts(p)) if (!p.done?.[gd.side]) IsSwipe.answered(p, gd.side, false);
-    if (half) return;
     if (this.combo > 0) TlAudio.sfxMiss();
     this.combo = 0;
     this.setTier(0);
@@ -476,19 +527,20 @@ const IsConcert = {
   winFans() {
     const total = this.chart.prompts.length;
     const L = this.city.listeners;
-    const fans = (this.hits / total) * L * this.vibeMult;
+    const fans = ((this.hits + this.doubles * IS_DOUBLE.fans) / total) * L * this.vibeMult;   // the pill: DOUBLEs too
+    const bar = (this.hits / total) * L * this.vibeMult;   // the bar: hits and the outfit (its gold means the outfit's bonus)
     this.liveFans = fans;
     this.fanShare = Math.min(1, fans / L);
     IsCrowd.update(this.fanShare * 0.9);
     $('fanNum').textContent = isFmt(Math.round(fans));
     tlReplay($('fanPill'), 'bump');
     const pct = (n) => `${((n / this.fanMax) * 100).toFixed(2)}%`;
-    $('fbFill').style.width = pct(Math.min(fans, L));
-    $('fbGold').style.width = pct(Math.max(0, fans - L));
-    const gold = fans > L + 0.5;
+    $('fbFill').style.width = pct(Math.min(bar, L));
+    $('fbGold').style.width = pct(Math.max(0, bar - L));
+    const gold = bar > L + 0.5;
     const plus = $('fbPlus');
     plus.textContent = `+${Math.round((L * this.vibeMult) / total)}`;
-    plus.style.left = pct(fans);
+    plus.style.left = pct(bar);
     plus.classList.toggle('gold', gold);
     tlReplay(plus, 'go');
     if (gold && !this.fanBonusPopped) {
@@ -524,7 +576,10 @@ const IsConcert = {
     this.phase = 'finale';
     this.t = 0;
     IsTeachHands.hide();
-    for (const p of this.chart.prompts) if (p.state === 'wait') this.miss(p);
+    for (const p of this.chart.prompts) {
+      if (p.state === 'wait') this.miss(p);
+      if (p.more) IsSwipe.closeMore(p);
+    }
     $('combo').classList.remove('on');
     $('swipeUp').classList.add('on');
     $('swipeUp').querySelector('b').textContent = `${IS_LINES.finale[1]}!`;
@@ -533,7 +588,7 @@ const IsConcert = {
     const total = this.chart.prompts.length;
     const missShare = this.misses / Math.max(1, total);
     const stars = missShare <= IS_STARS.three ? 3 : missShare <= IS_STARS.two ? 2 : 1;
-    const showFans = Math.round((this.hits / Math.max(1, total)) * this.city.listeners);   // the dancing alone
+    const showFans = Math.round(((this.hits + this.doubles * IS_DOUBLE.fans) / Math.max(1, total)) * this.city.listeners);   // the dancing alone (DOUBLEs too)
     const fans = Math.round(showFans * this.vibeMult);                                     // plus the outfit's bonus
     if (this.opts?.onDone) {   // the onboarding's audition: nothing saved
       this.outcome = { stars, fans, showFans, total, xp: 0, coins: 0 };
@@ -672,6 +727,7 @@ const IsConcert = {
 
   state() {
     const clip = (i) => TlIdols.state(i)?.tracks[0]?.animation?.name;
-    return { phase: this.phase, clips: [0, 1, 2].map(clip), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.liveFans), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome };
+    const pose = (i) => TlIdols.state(i)?.tracks[1]?.animation?.name || null;
+    return { phase: this.phase, clips: [0, 1, 2].map(clip), poses: [0, 1, 2].map(pose), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, doubles: this.doubles, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.liveFans), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome };
   },
 };

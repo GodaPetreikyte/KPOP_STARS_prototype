@@ -3,7 +3,7 @@
 //
 // The song is cut into phrases of IS_CHART.phrase beats; the first and last IS_CHART.edge beats are free.
 // A phrase dances one move (and one of its clips):
-//   basic: a two-handed swipe every IS_CHART.step beats (the same move on both sides at once); every
+//   basic: a straight swipe every IS_CHART.step beats (two arrows or one, IS_MOVES.dirs); every
 //          IS_CHART.restEvery-th phrase only the first (a breath);
 //   swirl: one swirl in the middle over IS_CHART.swirlBeats beats, then nothing until the next phrase.
 // Basic moves are learned basics; a swirl phrase comes at the city's `swirl` rate once a swirl is

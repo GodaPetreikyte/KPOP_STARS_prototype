@@ -1,9 +1,9 @@
 # Idol Stage
 
-You perform *with* the idols. Swipe the moves you learned, on the beat, and turn passive listeners into fans.
+You *are* the idol. Swipe the moves you learned, on the beat, and turn passive listeners into fans.
 The game combines the flow of the Initial idea (hub, map, concert) with Tour Loop's art. It plays like a
 movement game (Just Dance or Beat Saber), not an arcade rhythm game: there is no score, a hit's word
-(PERFECT, GREAT or NICE) is only praise, and stars come only from missed swipes.
+(PERFECT, GREAT or NICE) says how near the beat the swipe was, and stars come only from missed swipes.
 
 Open `../idol-stage.html` by double-clicking it (it works from file://).
 
@@ -13,22 +13,36 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
    screen, and take a starting pose ("Places, everyone!"). "It's showtime!" invites the tap that
    turns the lights on, and the idols greet the city ("Hello, Seoul! · Dance with us!").
 2. **Play.** Guides fade in a little before their beat:
-   - **two-handed swipes**, the same move on both sides at once, one finger each: ↑↑, ↓↓ or ←→ (the
-     most common);
+   - **straight swipes**: an arrow on each side (↑↑, ↓↓ or ←→, the most common) or, for the Points
+     lesson's diagonals, one arrow in the middle of the screen, as the swirls (↗ Point Up, ↖ Shine, ↙ Swoop);
    - **swirls** in the middle, one hand, now and then.
 
    A hand counts when its swipe starts on its half of the screen and goes the arrow's way. Straightness
    and position don't matter, but a wrong-way swipe doesn't count (its trail turns grey) and that hand
-   can try again. On ↑↑ and ↓↓ one swipe starting in the middle third of the screen counts for both
-   hands (the ←→ pair still needs a hand each). A swiped arrow disappears at once (a quick gold blink). Both hands make a hit; one hand only is a missed
-   move for the stars but keeps the combo; no hand is a miss. A swirl's shape only chooses the praise
-   word. Each hit wins listeners as fans, and the idols dance the move being prompted.
+   can try again. A one-arrow move takes a swipe from either half. A swiped arrow disappears at once (a
+   quick gold blink). **One hand is always enough:** the first right swipe is the full hit (fans, combo,
+   pose, no lost star). On a two-arrow move the other arrow stays up until the window closes; swiping it
+   too is a **DOUBLE** (a gold pop, a bell, and a quarter of a hit's fans more, `IS_DOUBLE`; never
+   stars), and left alone it just fades (never grey). On ↑↑ and ↓↓ one swipe starting in the middle
+   third counts for both arrows as one hand (no DOUBLE). No right swipe is a miss. Each hit wins
+   listeners as fans, and the idols dance the move being prompted. The fan bar shows the hits and the
+   outfit; DOUBLE fans go to the fan number and the show's total.
+
+   **Be the idol.** The moment a hit lands, the whole group strikes, together, the key pose of the dance
+   they are doing (`IS_HIT_POSE`: `kpop poses/0A pose B` for the loop `0A pose B dance`, on track 1 over
+   the dance), then flows back into it; a missed move gives no pose. The player's idol is the middle
+   girl. The word is the timing's: a stroke
+   starting within 0.25 beat of the ring closing is PERFECT (a gold ring at the arrow and a bell on the
+   combo's note), within 0.6 GREAT, else NICE (`IS_SWIPE.beatPerfect` / `beatGreat`). The hit window
+   itself is unchanged, so timing never costs a move or a star. (Training still praises the angle or
+   the swirl's shape.)
 3. **Combo ("moves").** It resets only when a move passes with no right swipe at all. At 5, 10 and 16 the stage
    turns golden, then gets sparkle sounds and confetti, then fever lasers and flames.
    **Camera.** It's directed like a K-pop live stage, after the Initial idea's music-video director.
    Every phrase is a moving take (push in, pan across the girls, crane up from waist to face,
    drifting close-up, duo shot), cut with a flash and rotating through the girls. Hits bump the zoom.
-   A **center moment** (combo 5, 13, 21, ...) puts one girl on camera with a lower-third name caption.
+   A **center moment** (combo 5, 13, 21, ...) puts one girl on camera with a lower-third name caption:
+   the player's idol first and every other time (`IS_DIRECTOR.centerOrder`), captioned "LEADER".
    When fever starts, the **killing part** brings black bars, the group's name and a hero shot. In
    fever, cuts come every bar and the camera pulses on the beat. Dutch and mirrored shots are left
    out, because CSS-rotating the Spine overlay misplaces the idols.
@@ -40,8 +54,8 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
    girls dance as each other's mirror image. Seoul is the house style, dancing Training's own clips.
 
    **Hint hands** (`teachhands.js`) swipe along the guides with the player for a save's first 3
-   two-handed hits and first 2 swirl hits (`IS_TEACH`, counted down in the save's `teach`): one hand
-   on each arrow, together, the left one the art mirrored; the right hand alone on a swirl. The
+   straight hits and first 2 swirl hits (`IS_TEACH`, counted down in the save's `teach`): one hand on
+   the first arrow (one is enough; the DOUBLE is left to find), the right hand on a swirl. The
    audition uses up the two-handed ones; the swirls come at the first concert that has one.
 4. **Finale.** The idols hold their end pose. "Final pose!" asks for a swipe up, which sets off confetti and a "Thank you, Seoul!". The three throw
    their arms up (a frame from the dance one-shots, since the rig has no hug or cheer clip), close into a shoulder-to-shoulder
@@ -54,20 +68,24 @@ The player learns each move by doing the exact swipe the concert asks for, with 
 (`IsSwipe.judge` is shared), while the girls dance that move in the daylight studio. On a fresh save the
 hub's Training button pulses, because a concert only uses the moves that have been learned.
 
-- **Picker** (the cards are Tour Loop's Dance Practice's). Three lessons (`IS_LESSONS`). Each card shows
-  the moves' swipes (↑↑, ↓↓, ←→ or the swirl's line) and the best stars. First Steps (Hands Up, Drop,
-  Open Arms) is open from the start; Swirls opens after Seoul's concert and Twirls after Tokyo's. The
+- **Picker** (the cards are Tour Loop's Dance Practice's). Four lessons (`IS_LESSONS`). Each card shows
+  the moves' swipes (↑↑, ↓↓, ←→, a one-arrow diagonal or the swirl's line) and the best stars. First
+  Steps (Hands Up, Drop, Open Arms) is open from the start; Swirls and Points (Point Up ↗, Shine ↖,
+  Swoop ↙, one finger) open after Seoul's concert, and Twirls after Tokyo's. No city needs Points. The
   button below and the home button go to the world map.
 - **A move, step 1: trace it** (`trace.js`, Tour Loop's tracing pad). The swipe's tracks sit where the
-  concert puts its guides: both arrows for a basic move, the line in the middle for a swirl. Each has
+  concert puts its guides: the move's arrows (two or one), the line in the middle for a swirl. Each has
   numbered dots and a star at the end, and fills in behind the finger. A heart paces along each track
-  on the beat, and the hint hand traces it when the player has been idle for 6 beats. While tracing,
-  the idols hold the move's pose as far as it has been traced. Corrections:
+  on the beat, and the hint hand traces it when the player has been idle for 6 beats. The idols learn it
+  with the player: they stand still on the move's first frame and move only as far as the arrow or line
+  has been traced (eased, `IS_TRAIN.poseEase`; back again if the track starts over), then dance it once
+  it is traced. Corrections:
   - a start away from dot 1: "Start at 1!";
   - a lift before the star: the track empties ("Almost! Again from 1").
-  The two arrows may be traced one at a time ("Now the other side!").
+  One traced arrow is enough for a two-arrow move (one hand is, on stage).
 - **Step 2: on the beat.** Three prompts exactly as on stage, with the closing ring, the concert's
-  window and its rules (a wrong-way swipe doesn't count: "Other way!"). Two hits pass; otherwise the
+  window and its rules (a wrong-way swipe doesn't count: "Other way!"; one hand is a hit, both a
+  DOUBLE). Two hits pass; otherwise the
   run repeats once, then the move passes anyway.
 - **Step 3: learned.** The move's name and how it's done on stage. It's saved at once and used in
   concerts from then on.
@@ -301,9 +319,9 @@ in `onboard-data.js`, art copied to `onboard/assets/`) and Idol Stage's own trai
 
 1. **Create your idol.** Laid out and drawn as the wardrobe (its room, category buttons, panel, cards
    and camera). Categories: hair, eyes (3: the rig's eye skins), top, bottom, shoes (4 each), and likes and
-   dislikes (3 likes, 2 dislikes, Idol Debut's topics). Her name is picked from a list of 12, with a
+   dislikes (3 likes, 2 dislikes, Idol Debut's topics). She starts with a random name from a list of 12; the name pill opens the list, with a
    dice for a surprise. The categories go in order: Next opens the next one (the ones not reached yet are
-   locked), and any reached one can be reopened. From likes, Next goes on to training, asking for a name first. She is the rig's **Mina slot**: her look is
+   locked), and any reached one can be reopened. From likes, Next shows the name list once (her random name is already picked, so one tap on it keeps it), then goes on to training. She is the rig's **Mina slot**: her look is
    `IsSave.d.looks.mina` (with a new `eyes` field), and her name replaces Mina's everywhere. The pieces
    she debuts in are hers to keep in the wardrobe.
 2. **Training.** The first lesson with her alone: ←→, ↓↓, ↑↑ (it counts as the First Steps lesson).

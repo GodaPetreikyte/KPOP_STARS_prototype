@@ -17,7 +17,9 @@
 //            hits).
 // The beat is the lesson song's as heard; where no audio runs (a muted headless test) a clock of its own.
 
-const IS_ARROW = { '0,-1': '↑', '0,1': '↓', '-1,0': '←', '1,0': '→' };
+// An arrow's character, by its direction's signs (diagonals included).
+const IS_ARROW = { '0,-1': '↑', '0,1': '↓', '-1,0': '←', '1,0': '→', '1,-1': '↗', '-1,-1': '↖', '-1,1': '↙', '1,1': '↘' };
+const isArrowOf = ([dx, dy]) => IS_ARROW[`${Math.sign(Math.round(dx * 10))},${Math.sign(Math.round(dy * 10))}`];
 
 const IsTrain = {
   lesson: null, phase: 'off', step: null, move: 0, at: 0,
@@ -26,6 +28,7 @@ const IsTrain = {
   hits: 0, total: 0,  // on-the-beat prompts hit / given, the whole lesson (the stars)
   lastTouch: 0,       // the beat of the last finger down or track traced (the hint hand after IS_TRAIN.hintBeats)
   posing: false,      // the idols' pose follows the tracing (else they dance the move)
+  poseF: 0,           // how far into the move the idols are shown (0..1, eased toward the traced share)
   clock: 0, spb: 0.5, songKey: null, token: 0, nextId: 1,
   result: null,
   allOpen: false,     // debug: every lesson open
@@ -37,12 +40,15 @@ const IsTrain = {
 
   opened(l) { return this.allOpen || !l.after || !!IsSave.d.cities[l.after]; },
 
-  // A move's concert swipe as a small picture: two arrows (each hand's way), or the swirl's line.
+  // A move's concert swipe as a small picture: its arrows (two, each hand's way, or one in the middle),
+  // or the swirl's line.
   glyph(id, tint = '#7240e0') {
     const m = IS_MOVES[id];
     let art = '';
     if (m.kind === 'basic') {
-      for (const [side, cx] of [['L', 30], ['R', 70]]) {
+      const sides = ['L', 'R'].filter((side) => m.dirs[side]);
+      for (const side of sides) {
+        const cx = sides.length === 1 ? 50 : side === 'L' ? 30 : 70;
         const [dx, dy] = m.dirs[side];
         const tip = [cx + dx * 18, 50 + dy * 18];
         const tail = [cx - dx * 18, 50 - dy * 18];
@@ -60,10 +66,13 @@ const IsTrain = {
   howTo(id) {
     const m = IS_MOVES[id];
     if (m.kind === 'swirl') return 'Draw the line in the middle with one finger';
-    return `Swipe ${IS_ARROW[m.dirs.L]} ${IS_ARROW[m.dirs.R]} with both hands at once`;
+    if (!m.dirs.L || !m.dirs.R) return `Swipe ${isArrowOf(m.dirs.L || m.dirs.R)} with one finger`;
+    return `Swipe ${isArrowOf(m.dirs.L)} ${isArrowOf(m.dirs.R)}: one hand, or both for DOUBLE`;
   },
   traceTip(id) {
-    return IS_MOVES[id].kind === 'swirl' ? 'Trace the line from 1 to the star' : 'Trace both arrows from 1 to the star, one hand each side';
+    const m = IS_MOVES[id];
+    if (m.kind === 'swirl') return 'Trace the line from 1 to the end';
+    return m.dirs.L && m.dirs.R ? 'Trace an arrow from 1 to the end' : 'Trace the arrow from 1 to the end';
   },
 
   // The studio room, lit, not zoomed.
@@ -192,8 +201,7 @@ const IsTrain = {
     this.round = 0;
     this.prompts = [];
     this.renderMoves();
-    this.dance(IS_MOVES[this.moveId].clips[0]);
-    this.posing = false;
+    this.hold(IS_MOVES[this.moveId].clips[0]);   // they learn it with the player: still until it is traced
     this.step = 'trace';
     this.lastTouch = this.beat();
     IsTrace.setup(this.moveId, this.beat(), {
@@ -213,20 +221,22 @@ const IsTrain = {
     const [x, y] = t.pts[t.dots[k]];
     TlFx.burst(x, y, t.col, 6);
     if (k > 0) TlUI.pop(['NICE!', 'GREAT!', 'COOL!', 'WOW!', 'YES!'][(k - 1) % 5], x, y - TlUI.H * 0.06, '#ffe066');
-    if (!this.posing) {   // the idols are the finger's now
-      this.posing = true;
-      const clip = IS_MOVES[this.moveId].clips[0];
-      TL_IDOLS.forEach((_, i) => { const e = TlIdols.state(i)?.setAnimation(0, clip, false); if (e) e.timeScale = 0; });
-    }
+  },
+  // The idols stop on the move's first frame; from now on they move only as far as it is traced (pose).
+  hold(clip) {
+    this.posing = true;
+    this.poseF = 0;
+    TL_IDOLS.forEach((_, i) => {
+      const e = TlIdols.state(i)?.setAnimation(0, clip, false);
+      if (!e) return;
+      e.timeScale = 0;
+      e.trackTime = 0;
+    });
   },
   traceDone(t) {
     this.lastTouch = this.beat();
     TlFx.burst(t.pts[t.pts.length - 1][0], t.pts[t.pts.length - 1][1], '#ffe066', 18);
-    if (!IsTrace.allDone()) {
-      TlAudio.sfxNice();
-      TlUI.pop('Now the other side!', TlUI.W / 2, TlUI.H * 0.3, '#fff');
-      return;
-    }
+    if (this.step !== 'trace') return;   // one traced arrow is enough (one hand is): a second finishing does nothing more
     this.step = 'traced';
     this.at = this.beat() + 3;
     this.posing = false;
@@ -235,12 +245,14 @@ const IsTrain = {
     TlAudio.sfxLevel();
     this.callOut('You got it!', this.howTo(this.moveId), false);
   },
-  // While tracing, the idols hold the move as far as it is traced (its first phrase: 8 of its 12 beats).
+  // While tracing, the idols hold the move as far as the furthest-traced arrow (one is enough), over its
+  // first phrase (8 of its 12 beats); eased, so a finger's jumps and a track starting over glide.
   pose() {
-    const f = IsTrace.share();
+    const target = IsTrace.tracks.reduce((n, t) => Math.max(n, t.pos / (t.pts.length - 1)), 0);
+    this.poseF += (target - this.poseF) * IS_TRAIN.poseEase;
     TL_IDOLS.forEach((_, i) => {
       const e = TlIdols.state(i)?.tracks[0];
-      if (e && e.timeScale === 0) e.trackTime = f * e.animation.duration * (IS_CHART.phrase / IS_CLIP_BEATS);
+      if (e && e.timeScale === 0) e.trackTime = this.poseF * e.animation.duration * (IS_CHART.phrase / IS_CLIP_BEATS);
     });
   },
 
@@ -253,9 +265,10 @@ const IsTrain = {
     return p;
   },
   closeBeat(p) { return p.beat + (p.kind === 'swirl' ? p.span : 0) + IS_PROMPT.close; },
-  // Prompts a stroke starting now may answer: those in their window.
+  // Prompts a stroke starting now may answer: those in their window (a hit one too, while its other
+  // arrow is up for a DOUBLE: p.more).
   open(beat) {
-    return this.prompts.filter((p) => p.state === 'wait' && beat >= p.beat - IS_PROMPT.open && beat <= this.closeBeat(p));
+    return this.prompts.filter((p) => (p.state === 'wait' || p.more) && beat >= p.beat - IS_PROMPT.open && beat <= this.closeBeat(p));
   },
 
   // ---- strokes (swipe.js)
@@ -282,22 +295,28 @@ const IsTrain = {
     TlUI.pop(text, at[0], at[1] - TlUI.H * 0.06, '#ffd0f0');
   },
 
-  // One hand of a two-handed move swiped the right way; both (one in the debug one-hand mode) are a hit.
+  // One hand of a basic move swiped the right way: the first is the hit (one hand is enough, as on
+  // stage); the other arrow, if the move has two, stays up for a DOUBLE (praise only).
   hand(p, half, quality) {
     p.done[half] = quality;
     IsSwipe.answered(p, half, true);
     const gd = IsSwipe.guide(p, half);
     TlFx.burst(gd.end[0], gd.end[1], '#ffe066', 8);
-    const n = (p.done.L ? 1 : 0) + (p.done.R ? 1 : 0);
-    if (n < (IsMain.oneHand ? 1 : 2)) { TlAudio.sfxTap(); return; }
-    const order = ['nice', 'great', 'perfect'];
-    this.good(p, [p.done.L, p.done.R].filter(Boolean).reduce((a, b) => (order.indexOf(a) <= order.indexOf(b) ? a : b)));
+    if (p.state === 'hit') {
+      p.more = false;
+      TlUI.pop(IS_WORDS.double, gd.end[0], Math.min(gd.end[1], gd.start[1]) - TlUI.H * 0.06, '#ffe066');
+      TlFx.burst(gd.end[0], gd.end[1], '#ffe066', 18);
+      TlAudio.sfxOnBeat(this.roundHits + 2);
+      return;
+    }
+    this.good(p, quality);
+    p.more = IsSwipe.parts(p).some((g) => !p.done[g.side]);
   },
   good(p, quality) {
     p.state = 'hit';
     if (p.kind === 'swirl') IsSwipe.answered(p, 'C', true);
     const col = quality === 'perfect' ? '#ffe066' : quality === 'great' ? '#8ff7ff' : '#ffb3e6';
-    for (const gd of IsSwipe.parts(p)) {
+    for (const gd of IsSwipe.parts(p).filter((g) => p.kind === 'swirl' || p.done[g.side])) {
       TlUI.pop(IS_WORDS[quality], gd.end[0], Math.min(gd.end[1], gd.start[1]) - TlUI.H * 0.06, col);
       TlFx.burst(gd.end[0], gd.end[1], quality === 'perfect' ? '#ffe066' : '#ff9ad5', quality === 'perfect' ? 18 : 10);
     }
@@ -361,7 +380,7 @@ const IsTrain = {
     this.place();
     if (this.phase === 'on') this.tick(beat);
     const tracing = this.phase === 'on' && (this.step === 'trace' || this.step === 'traced');
-    IsSwipe.draw(dt, this.prompts.filter((p) => p.state === 'wait' && beat >= p.beat - IS_PROMPT.show), beat,
+    IsSwipe.draw(dt, this.prompts.filter((p) => (p.state === 'wait' || p.more) && beat >= p.beat - IS_PROMPT.show), beat,
       tracing ? (g, u) => IsTrace.draw(g, u, beat) : null);
   },
   tick(beat) {
@@ -377,7 +396,10 @@ const IsTrain = {
     } else if (this.step === 'traced' && beat >= this.at) {
       this.toBeat();
     } else if (this.step === 'beat') {
-      for (const p of this.prompts) if (p.state === 'wait' && beat > this.closeBeat(p)) this.miss(p);
+      for (const p of this.prompts) {
+        if (p.state === 'wait' && beat > this.closeBeat(p)) this.miss(p);
+        if (p.more && beat > this.closeBeat(p)) IsSwipe.closeMore(p);
+      }
     } else if (this.step === 'learned' && beat >= this.at) {
       if (this.move + 1 < this.lesson.moves.length) this.startMove(this.move + 1);
       else this.finish();
