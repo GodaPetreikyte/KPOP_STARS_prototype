@@ -35,6 +35,7 @@ const IsConcert = {
   centerTurn: 0,       // whose center moment is next (an index into IS_DIRECTOR.centerOrder)
   killingUntil: -1,    // the beat the killing part's letterbox lifts
   callTimer: 0,
+  ending: null,        // the bow and the ending fairy while they run: { bowed, bowAt, from (positions), picked, pickedAt }
   look: { name: null, stick: null, banner: null },   // the fan club's (IsFandom.concertLook) for this show
 
   // cityId: an IS_CITIES id, or a city-shaped object (the onboarding's audition). opts (the onboarding):
@@ -122,7 +123,9 @@ const IsConcert = {
     this.call(null, null);
     this.setTier(0);
     document.body.classList.remove('dark', 'killing');
-    for (const id of ['swipeUp', 'tapHint', 'combo', 'nameTag']) $(id).classList.remove('on');
+    for (const id of ['swipeUp', 'tapHint', 'combo', 'nameTag', 'fairyPicks']) $(id).classList.remove('on');
+    $('swipeUp').classList.remove('down');
+    this.ending = null;
     this.clearPoses();
     TlAudio.stop(0.3);
     TlAudio.murmur(false);
@@ -179,7 +182,12 @@ const IsConcert = {
       if (IS_AUTO && this.t > 1) IsMain.fakeStroke([[0.5, 0.75], [0.5, 0.35]], 1);
     } else if (this.phase === 'outro' || this.phase === 'results') {
       if (this.cheer) this.cheerUpdate();
-      if (this.phase === 'outro' && this.t > IS_CHEER.outroSec) this.results();
+      if (this.phase === 'outro' && this.t > IS_CHEER.outroSec) {
+        if (this.opts?.onDone) this.results();   // the audition stays short: no bow, no ending fairy
+        else this.toBow();
+      }
+    } else if (this.phase === 'bow' || this.phase === 'fairy') {
+      this.endingUpdate();
     }
     if (this.phase !== 'play' && this.phase !== 'lights') beat = this.t / this.spb;
     IsStage.place(dt, beat);
@@ -330,6 +338,14 @@ const IsConcert = {
   // ---- strokes (swipe.js): kind 'start' | 'move' | 'end'
   stroke(kind, s) {
     if (this.phase === 'ready' && kind === 'start') { this.lightsOn(); return; }
+    if (this.phase === 'bow') {   // a swipe down: the bow
+      if (kind === 'start' || this.ending.bowed) return;
+      const a = s.pts[0];
+      const b = s.pts[s.pts.length - 1];
+      const dy = b[1] - a[1];
+      if (dy > TlUI.H * 0.1 && Math.abs(b[0] - a[0]) < dy) this.bow();
+      return;
+    }
     if (this.phase === 'finale') {
       if (kind === 'start') return;
       const a = s.pts[0];
@@ -644,8 +660,110 @@ const IsConcert = {
     if (t > C.huddleAt + C.huddleSec + C.hops * C.hopSec) this.cheer = null;   // done: they hold the huddle
   },
 
+  // ---- the ending: the bow, then the ending fairy (IS_ENDING)
+  toBow() {
+    this.phase = 'bow';
+    this.t = 0;
+    this.ending = { bowed: false, bowAt: 0, from: IsStage.pos.map((p) => ({ ...p })), picked: false, pickedAt: 0 };
+    const up = $('swipeUp');
+    up.classList.add('down', 'on');
+    up.querySelector('b').textContent = `${IS_LINES.bow[1]}!`;
+    this.call(null, IS_LINES.bow[0]);
+  },
+  // The group bows together (the stand-in clip, and a dip down and back up), the crowd applauds.
+  bow() {
+    const E = this.ending;
+    E.bowed = true;
+    E.bowAt = this.t;
+    $('swipeUp').classList.remove('on');
+    this.call(null, null);
+    TL_IDOLS.forEach((_, i) => {
+      if (this.solo(i)) return;
+      TlIdols.state(i)?.setEmptyAnimation(1, 0.1);
+      const st = TlIdols.state(i);
+      const e = st?.setAnimation(0, IS_ENDING.bowClip, true);
+      if (e) e.mixDuration = 0.25;
+    });
+    TlAudio.sfxCheer();
+    IsCrowd.all();
+  },
+  // The ending fairy: the camera on the player's idol alone, three pose bubbles to pick her pose.
+  toFairy() {
+    this.phase = 'fairy';
+    this.t = 0;
+    this.ending.picked = false;
+    TL_IDOLS.forEach((_, i) => TlIdols.tint(i, i === TL_LEAD ? 1 : IS_ENDING.dim));
+    TlIdols.idle(TL_LEAD);
+    IsStage.cut('center', false, TL_LEAD, 4);   // it pushes in over 2 beats, then holds (no director outside the song)
+    const el = $('fairyPicks');
+    el.innerHTML = IS_ENDING.poses.map((p, k) => `<button data-k="${k}" aria-label="pose ${k + 1}">${p.icon}</button>`).join('');
+    el.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (b) this.pickFairy(+b.dataset.k);
+    };
+    el.classList.add('on');
+    TlAudio.sfxWhoosh();
+  },
+  // She holds the picked pose; a camera flash, sparkles round her face, her name as the leader.
+  pickFairy(k) {
+    const E = this.ending;
+    if (this.phase !== 'fairy' || E.picked) return;
+    E.picked = true;
+    E.pickedAt = this.t;
+    $('fairyPicks').classList.remove('on');
+    TlIdols.play(TL_LEAD, IS_ENDING.poses[k].clip, true);
+    tlReplay($('cutFlash'), 'on');
+    TlAudio.noise(0.08, 0.3, 5000);   // the camera's click
+    TlAudio.sfxSparkle();
+    setTimeout(() => TlAudio.sfxCheer(), 250 / IS_RATE);
+    IsStage.punch = Math.max(IsStage.punch, IS_DIRECTOR.punch.center);
+    const d = TlIdols.list[TL_LEAD];
+    if (d?.shown) {
+      for (let a = 0; a < 6; a++) {
+        const ang = (a / 6) * Math.PI * 2;
+        TlFx.burst(d.x + Math.cos(ang) * d.h * 0.16, d.y - d.h * 0.8 + Math.sin(ang) * d.h * 0.12, '#ffe066', 8);
+      }
+    }
+    const [big, small] = IS_LINES.leader(isMeName() || TL_IDOLS[TL_LEAD].name);
+    const tag = $('nameTag');
+    tag.querySelector('b').textContent = big;
+    tag.querySelector('small').textContent = small;
+    tag.style.setProperty('--c', TL_IDOLS[TL_LEAD].color);
+    tag.style.animationDuration = `${IS_ENDING.fairyHoldSec / IS_RATE}s`;
+    tlReplay(tag, 'on');
+  },
+  // Every frame of the bow and the fairy: the dip, the waits (nothing is needed: it goes on by itself).
+  endingUpdate() {
+    const E = this.ending;
+    const C = IS_ENDING;
+    const wait = (beats) => this.t > beats * this.spb;
+    if (this.phase === 'bow') {
+      if (!E.bowed) {
+        if (wait(C.bowWaitBeats) || (IS_AUTO && this.t > 1)) {
+          if (IS_AUTO) IsMain.fakeStroke([[0.5, 0.35], [0.5, 0.75]], 1);
+          else this.bow();
+        }
+        return;
+      }
+      const k = Math.min(1, (this.t - E.bowAt) / C.bowSec);
+      const dip = Math.sin(k * Math.PI) * C.dipPx;
+      TL_IDOLS.forEach((_, i) => { if (E.from[i]) IsStage.pos[i] = { x: E.from[i].x, y: E.from[i].y + dip }; });
+      if (k >= 1) this.toFairy();
+      return;
+    }
+    if (!E.picked) {
+      if (IS_AUTO && this.t > 1) $('fairyPicks').querySelectorAll('button')[Math.floor(Math.random() * C.poses.length)]?.click();
+      else if (wait(C.fairyWaitBeats)) this.pickFairy(Math.floor(Math.random() * C.poses.length));
+      return;
+    }
+    if (this.t - E.pickedAt > C.fairyHoldSec) this.results();
+  },
+
   results() {
     this.phase = 'results';
+    $('fairyPicks').classList.remove('on');
+    $('swipeUp').classList.remove('down');
+    TL_IDOLS.forEach((_, i) => { if (!this.solo(i)) TlIdols.tint(i, 1); });
     this.setTier(0);          // the combo's gold shimmer settles (it fades out under the popup)
     IsStage.pulse = false;
     // the finale's lights (8 s, pulsing on the beat) fade out now instead of beating behind the popup

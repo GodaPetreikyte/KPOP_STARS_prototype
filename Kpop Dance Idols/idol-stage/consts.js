@@ -189,6 +189,20 @@ const IS_CHEER = {
   hops: 3, hopSec: 0.38, hopPx: 22,                    // hops after the huddle (image px high)
   outroSec: 3.6,
 };
+// The ending, after the cheer (concert.js): the bow (a ↓ prompt; swiping down, or `bowWaitBeats` with
+// none, makes the group bow: `bowClip` and a dip of `dipPx` image px over `bowSec`), then the ending
+// fairy: the camera on the player's idol alone (the others tinted `dim`), three pose bubbles; a tap (or
+// `fairyWaitBeats` with none, a random one) and she holds it, a camera flash, for `fairyHoldSec`; then
+// the results. The rig has no bow: `bowClip` is a stand-in (hands together, head down) until it has one.
+const IS_ENDING = {
+  bowWaitBeats: 6, bowSec: 1.6, dipPx: 16, bowClip: '01 old/moonlet idles/shy (social 09)',
+  fairyWaitBeats: 6, fairyHoldSec: 2.8, dim: 0.06,   // dim: near a silhouette (a half tint reads as a different skin tone)
+  poses: [
+    { icon: '😉', clip: '01 old/poses/hands behind head wink' },
+    { icon: '✌️', clip: '01 old/poses/peace sign' },
+    { icon: '🫶', clip: 'kpop poses/01 pose 3' },
+  ],
+};
 // The camera director (stagecam.js, after the Initial idea's SHOW_SEQUENCE): a take per phrase (`beats`),
 // in fever one per bar (`feverBeats`) from the `fever` sequence; the girl changes every second take.
 // punch: extra zoom on a hit / a tier up / a center moment / the killing part, decaying at punchDecay
@@ -214,6 +228,7 @@ const IS_LINES = {
   center: (name) => [`${name} ♥`, 'Center stage'],
   leader: (name) => [`${name} ♥`, 'LEADER'],   // the player's idol's center moment
   finale: ['Final pose!', 'Swipe up'],
+  bow: ['Take a bow!', 'Swipe down'],
   results: { 3: 'Superstars!', 2: 'What a show!', 1: 'Nice show!' },
   thanks: (city) => `Thank you, ${city}! ♥`,
 };

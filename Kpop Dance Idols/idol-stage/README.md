@@ -59,8 +59,14 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
    audition uses up the two-handed ones; the swirls come at the first concert that has one.
 4. **Finale.** The idols hold their end pose. "Final pose!" asks for a swipe up, which sets off confetti and a "Thank you, Seoul!". The three throw
    their arms up (a frame from the dance one-shots, since the rig has no hug or cheer clip), close into a shoulder-to-shoulder
-   huddle and hop together while the camera pushes in (`IS_CHEER` in `consts.js`). Then the results show
-   1 to 3 stars (from the share of missed swipes), fans, XP and coins.
+   huddle and hop together while the camera pushes in (`IS_CHEER` in `consts.js`).
+   **The bow:** "Take a bow!" and chevrons running down; a swipe down (or 6 beats with none) makes the
+   group bow, a dip down and back up in a hands-together pose (a stand-in: the rig has no bow clip),
+   with applause. **The ending fairy:** the camera closes on the player's idol, the other two fall into
+   shadow, and three picture bubbles (😉 ✌️ 🫶, 16cqh) pick her closing pose (a wink behind the head, a
+   winking V, a finger heart; or a random one after 6 beats). A camera flash, sparkles round her face and
+   "<name> ♥ LEADER", then the results (`IS_ENDING`). The audition skips both. Then the results show
+   1 to 3 stars (from the share of missed swipes), fans, XP and coins. The bow and the pose never change them.
 
 ## Milestone 2: Training
 
