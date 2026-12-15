@@ -126,6 +126,8 @@ const IsOnboard = {
     IsMap.leave();
     IsHub.leave();
     IsWardrobe.leave();
+    IsKeys.stop();
+    IsPrep.leave();
     TlUI.closePopup();
     TlHand.hide();
     IsSwipe.clear();

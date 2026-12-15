@@ -16,6 +16,9 @@
 //           swirl: one hand in the middle; any long enough stroke there is a hit, its shape only
 //             chooses the praise word.
 //           Each hit wins listeners (crowd.js). Combo tiers dress the stage (IS_COMBO_TIERS).
+//           The song as learned in Melody Keys (IS_SONG_PARTS, IsSave.d.songParts): a part not learned
+//           plays muffled with no lyrics; a learned one plays full, its lyrics over the crowd
+//           (#cKaraoke) and the fans chanting at its start. A mastered move's NICE counts as GREAT.
 //   finale  the song ends, the idols hold their ending pose: "Swipe up!" ->
 //   outro   confetti from both cannons, the whole crowd won, a cheer; then
 //   results the popup: stars from misses only, fans, XP, coins; play again, home (the hub), or the world map (the next city picked).
@@ -37,6 +40,9 @@ const IsConcert = {
   callTimer: 0,
   ending: null,        // the bow and the ending fairy while they run: { bowed, bowAt, from (positions), picked, pickedAt }
   look: { name: null, stick: null, banner: null },   // the fan club's (IsFandom.concertLook) for this show
+  parts: null,         // the song's IS_SONG_PARTS (null in the audition: it plays full, no lyrics)
+  curPart: undefined,  // the part playing now (null between parts), to notice a new one
+  muffled: false,      // the music muffled now (a part not learned)
 
   // cityId: an IS_CITIES id, or a city-shaped object (the onboarding's audition). opts (the onboarding):
   //   solo     only Mina's slot (the player's girl) on stage, every take on her
@@ -48,6 +54,8 @@ const IsConcert = {
     IsMap.leave();
     IsHub.leave();
     IsWardrobe.leave();
+    IsKeys.stop();
+    IsPrep.leave();
     TlUI.closePopup();
     IsLife.clearMoods();
     this.city = city;
@@ -55,6 +63,9 @@ const IsConcert = {
     this.teaching = !IS_AUTO;
     IsStage.solo = !!opts.solo;
     this.chart = IsChart.build(city, IsSave.d.learned, opts.beats);
+    this.parts = opts.onDone ? null : IS_SONG_PARTS[city.song] || null;
+    this.curPart = undefined;
+    this.muffled = false;
     this.spb = 60 / this.chart.bpm;
     Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, doubles: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
@@ -127,6 +138,7 @@ const IsConcert = {
     $('swipeUp').classList.remove('down');
     this.ending = null;
     this.clearPoses();
+    this.unmuffle();
     TlAudio.stop(0.3);
     TlAudio.murmur(false);
     IsSwipe.clear();
@@ -245,12 +257,40 @@ const IsConcert = {
       if (this.phase !== 'lights') return;
       this.songStarted = true;
       this.clock = -0.05;
+      if (this.parts) IsKaraoke.start(this.city.song, $('cKaraoke'), { lineOk: (i) => this.lineLearned(i) });
     });
+  },
+
+  // ---- the song as learned (Melody Keys)
+  // The part a lyric line is in, or null (the intro, the outro, a line in no part).
+  partOfLine(i) { return this.parts?.find((p) => i >= p.lines[0] && i < p.lines[1]) || null; },
+  partLearned(part) { return IsSave.partStars(this.city.song, part.id) > 0; },
+  lineLearned(i) {
+    const part = this.partOfLine(i);
+    return !part || this.partLearned(part);
+  },
+  // At `beat`: a new part muffles the music (not learned) or opens it and the fans chant (learned).
+  songPart(beat) {
+    const lyr = IS_LYRICS[this.city.song];
+    if (!this.parts || !lyr) return;
+    if (beat < this.chart.beats) IsKaraoke.update(beat);
+    const part = beat < this.chart.beats ? this.partOfLine(Math.floor((beat - lyr.start) / IS_CHART.phrase)) : null;
+    if (part === this.curPart) return;
+    this.curPart = part;
+    const muffle = !!part && !this.partLearned(part);
+    if (muffle !== this.muffled) { this.muffled = muffle; TlAudio.muffle(muffle); }
+    if (part && !muffle) TlAudio.sfxChant(this.spb);
+  },
+  unmuffle() {
+    IsKaraoke.stop();
+    if (this.muffled) TlAudio.muffle(false);
+    this.muffled = false;
   },
 
   // ---- the song
   play(beat) {
     const C = this.chart;
+    this.songPart(beat);
     // a new phrase: the idols' move and a camera cut
     const next = C.phrases[this.phraseIdx + 1];
     if (next && beat >= next.beat) {
@@ -369,7 +409,8 @@ const IsConcert = {
   // closing). Timing changes only the word, the flash and the sound, never the stars.
   onBeat(s, p) {
     const off = Math.abs((s.beat0 ?? this.beat()) - p.beat);
-    return off <= IS_SWIPE.beatPerfect ? 'perfect' : off <= IS_SWIPE.beatGreat ? 'great' : 'nice';
+    const q = off <= IS_SWIPE.beatPerfect ? 'perfect' : off <= IS_SWIPE.beatGreat ? 'great' : 'nice';
+    return q === 'nice' && IsSave.mastered(p.move) ? 'great' : q;   // a mastered move (Training's stars)
   },
 
   // One hand of a basic prompt swiped the right way: its arrow blinks out. The first hand is the hit
@@ -591,6 +632,7 @@ const IsConcert = {
   finale() {
     this.phase = 'finale';
     this.t = 0;
+    this.unmuffle();
     IsTeachHands.hide();
     for (const p of this.chart.prompts) {
       if (p.state === 'wait') this.miss(p);
@@ -846,6 +888,6 @@ const IsConcert = {
   state() {
     const clip = (i) => TlIdols.state(i)?.tracks[0]?.animation?.name;
     const pose = (i) => TlIdols.state(i)?.tracks[1]?.animation?.name || null;
-    return { phase: this.phase, clips: [0, 1, 2].map(clip), poses: [0, 1, 2].map(pose), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, doubles: this.doubles, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.liveFans), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome };
+    return { phase: this.phase, clips: [0, 1, 2].map(clip), poses: [0, 1, 2].map(pose), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, doubles: this.doubles, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.liveFans), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome, part: this.curPart?.id ?? null, muffled: this.muffled, karaoke: IsKaraoke.state() };
   },
 };

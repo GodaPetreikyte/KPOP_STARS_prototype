@@ -49,6 +49,11 @@ const IS_LESSONS = [
 //          else the run again (after `rounds` the move passes anyway);
 //   learned the move's name and how it is swiped on stage, for `learnedBeats`; then the next move.
 // Stars: the share of on-the-beat prompts hit (`stars`: 3 / 2 at or above).
+// A move already learned skips the tracing (the tutorial is once): its run is `studioPrompts` prompts,
+// no second round, and `fastStep` beats apart once the move has `fastFrom` stars. Each run's share
+// is the move's stars (IsSave.d.moveStars, the best); `mastered` stars make it count more on stage
+// (IS_MASTERY). Studio: the comeback prep's practice of a city's moves (prep.js), `studioMoves` of
+// them, the least practised first.
 const IS_TRAIN = {
   trace: { tol: 8, samples: { basic: 24, swirl: 64 }, dots: { basic: 3, swirl: 5 }, heartBeats: { basic: 2, swirl: 4 }, look: 0.18, reach: 0.04 },
   hintBeats: 6,
@@ -58,6 +63,36 @@ const IS_TRAIN = {
   stars: { three: 0.9, two: 0.7 },
   xpPerNewStar: 10,
   titles: ['Good try!', 'Good try!', 'Great job!', 'Superstar!'],
+  studioPrompts: 6, fastStep: 2, fastFrom: 2, studioMoves: 3,
+};
+// A mastered move (IS_TRAIN's stars at `stars`) on stage: a NICE timing counts as a GREAT.
+const IS_MASTERY = { stars: 3 };
+
+// ---- Comeback prep (prep.js): before a city's concert the group learns its song (Melody Keys,
+// keys.js), practises its dance (Training's Studio) and dresses for its theme (the wardrobe). A song
+// is learned part by part: `lines` [from, to) are IS_LYRICS line indices (a line is IS_CHART.phrase
+// beats, the first at the lyrics' `start`, as the concert's phrases); the `key` part unlocks the
+// concert. On stage a part not learned yet plays muffled (`muffleHz`, a low-pass on the music) with
+// no lyrics; a learned one plays full, its lyrics over the crowd, the fans chanting at its first line.
+const IS_SONG_PARTS = {
+  mirror: [{ id: 'verse', name: 'Verse', lines: [0, 6] }, { id: 'chorus', name: 'Chorus', lines: [6, 10], key: true }, { id: 'finale', name: 'Finale', lines: [10, 12] }],
+  hearts: [{ id: 'verse', name: 'Verse', lines: [0, 5] }, { id: 'chorus', name: 'Chorus', lines: [5, 11], key: true }, { id: 'finale', name: 'Finale', lines: [11, 15] }],
+  idol: [{ id: 'verse', name: 'Verse', lines: [0, 6] }, { id: 'chorus', name: 'Chorus', lines: [6, 10], key: true }, { id: 'finale', name: 'Finale', lines: [10, 16] }],
+};
+const IS_SONG_LEARN = { muffleHz: 650, openHz: 20000, rampSec: 0.25 };
+// Melody Keys (keys.js): the part's sung words fall as tiles onto `lanes` keys, one tile a word (its
+// start from the karaoke's syllable timing; a word less than `minGap` beats after the last tile joins
+// it). The song plays from `leadBeats` before the part; a tile falls for `fallBeats`, from `topY` to the
+// hit line at `hitY` (shares of the stage height). A tap within `perfect` beats of its word is PERFECT,
+// within `good` GOOD; later it is missed. Stars: the share of tiles hit (`stars`); one star learns the
+// part. `laneW`: a key's width (share of the height, at most `maxW` of the width each); `teachHits`:
+// the hint hand taps the next tile's key until this many are hit (a save's first game only);
+// `xpPerNewStar` for stars above the part's best.
+const IS_KEYS = {
+  lanes: 3, minGap: 0.5, leadBeats: 4, fallBeats: 2.5, topY: 0.16, hitY: 0.8, perfect: 0.18, good: 0.45,
+  stars: { one: 0.4, two: 0.7, three: 0.9 }, laneW: 0.27, maxW: 0.2, teachHits: 3, xpPerNewStar: 5,
+  colors: ['#ff8fd0', '#ffe066', '#7ff3dd'], tones: [587, 740, 880],
+  titles: ['Almost!', 'Part learned!', 'Great singing!', 'Superstar!'],
 };
 
 // Swirl templates: points in a box of longest side 2 around (0, 0), y down, in drawing order.

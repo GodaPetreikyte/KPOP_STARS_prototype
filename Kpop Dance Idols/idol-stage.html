@@ -329,6 +329,9 @@
   #lessonReps i.miss { background: #8a80a8; }
   .popGlyphs { display: flex; gap: 2cqh; justify-content: center; }
   .popGlyphs span { display: flex; flex-direction: column; align-items: center; gap: .6cqh; font-weight: 800; font-size: 2.2cqh; }
+  .popGlyphs.studio .stars i { width: 3cqh; height: 3cqh; }
+  .popGlyphs.studio small { color: #ffe066; font-size: 1.8cqh; }
+  .popGlyphs.studio span.best .mvGlyph { box-shadow: 0 0 0 .35cqh #ffd23f; }
 
   /* ---- the world map (map.js): the SVG under #stage, the pins / plane / card on it */
   #mapSvg { position: fixed; inset: 0; width: 100%; height: 100%; display: none; }
@@ -514,14 +517,71 @@
     background: linear-gradient(rgba(40,12,90,.55), rgba(40,12,90,.82)); box-shadow: 0 1cqh 3cqh rgba(20,0,60,.4); text-align: center; pointer-events: none;
     transition: translate .45s cubic-bezier(.3,1.3,.5,1); }
   #scrHub.song #karaoke.on { translate: -50% 0; }
-  #kNow { min-height: 5.6cqh; font-size: 4.6cqh; font-weight: 800; line-height: 1.2; letter-spacing: .02em; color: #fff; }
-  #kNow.pop { animation: kPop .35s cubic-bezier(.3,1.4,.5,1); }
-  #kNow.rest { color: #ffd2ec; opacity: .85; }
+  .kNow { min-height: 5.6cqh; font-size: 4.6cqh; font-weight: 800; line-height: 1.2; letter-spacing: .02em; color: #fff; }
+  .kNow.pop { animation: kPop .35s cubic-bezier(.3,1.4,.5,1); }
+  .kNow.rest { color: #ffd2ec; opacity: .85; }
   @keyframes kPop { from { opacity: 0; translate: 0 1.4cqh; scale: .94; } }
   .kw { display: inline-block; color: transparent; filter: drop-shadow(0 .35cqh 0 rgba(30,6,70,.9));
     background: linear-gradient(90deg, #ffe066 0 var(--p), #fff var(--p) 100%); -webkit-background-clip: text; background-clip: text; transition: scale .15s; }
   .kw.sung { scale: 1.04; }
-  #kNext { margin-top: .1cqh; font-size: 2.6cqh; font-weight: 700; color: rgba(255,230,250,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kNext { margin-top: .1cqh; font-size: 2.6cqh; font-weight: 700; color: rgba(255,230,250,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---- the comeback prep (prep.js): three step cards over the studio, "Go on stage!" under them */
+  body[data-phase=prep] #scrPrep, body[data-phase=keys] #scrKeys { visibility: visible; }
+  #prepTitle { position: absolute; left: 50%; top: 3.4cqh; translate: -50% 0; text-align: center; font-size: 6cqh; line-height: 1; }
+  #prepTitle small { display: block; margin-top: .8cqh; font-size: 2.6cqh; color: #ffe066; }
+  #prepCards { position: absolute; left: 50%; top: 16cqh; translate: -50% 0; display: flex; gap: 2.4cqh; width: min(164cqh, 96cqw); }
+  .prCard { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1.2cqh; padding: 2cqh 1.8cqh; border-radius: 3cqh;
+    background: #fbefff; color: var(--ink); box-shadow: inset 0 0 0 .4cqh #fff, 0 1cqh 2.4cqh rgba(20,0,60,.4); }
+  .prCard.shake { animation: prShake .45s; }
+  @keyframes prShake { 20% { translate: -1.4cqh 0; } 40% { translate: 1.4cqh 0; } 60% { translate: -.8cqh 0; } 80% { translate: .8cqh 0; } }
+  .prCard > small { font-size: 2.4cqh; font-weight: 800; color: #7a4fc0; }
+  .prCard > p { margin: auto 0 0; font-size: 2.2cqh; font-weight: 700; color: #7a4fc0; text-align: center; }
+  .prHead { display: flex; align-items: center; gap: 1.2cqh; font-size: 3.4cqh; }
+  .prN { display: grid; place-items: center; width: 4.6cqh; height: 4.6cqh; border-radius: 50%; background: #7240e0; color: #fff; font-weight: 800; font-size: 2.8cqh; }
+  .prParts { display: flex; flex-direction: column; gap: 1cqh; width: 100%; }
+  .prPart { display: flex; align-items: center; gap: 1cqh; padding: 1cqh 1.4cqh; border-radius: 2.2cqh; background: #ecdcff; color: var(--ink); font: inherit; text-align: left;
+    box-shadow: inset 0 -.5cqh 0 rgba(90,40,180,.18); transition: scale .12s; }
+  .prPart:active { scale: .96; }
+  .prPart b { font-size: 2.8cqh; }
+  .prPart em { font-style: normal; font-size: 1.8cqh; font-weight: 800; padding: .2cqh .9cqh; border-radius: 2cqh; background: #ff3d6e; color: #fff; }
+  .prPart.key:not(.done) { box-shadow: 0 0 0 .45cqh #ffd23f, inset 0 -.5cqh 0 rgba(90,40,180,.18); animation: lessonNew 1.6s ease-in-out infinite; }
+  .prPart .stars { margin-left: auto; }
+  .prPart .stars i { width: 3.2cqh; height: 3.2cqh; }
+  .prPlay { font-style: normal; display: grid; place-items: center; width: 4.4cqh; height: 4.4cqh; border-radius: 50%; background: #7240e0; color: #fff; font-size: 2cqh; }
+  .prMoves { display: flex; flex-wrap: wrap; justify-content: center; gap: 1cqh; }
+  .prMove { display: flex; flex-direction: column; align-items: center; gap: .3cqh; }
+  .prMove .mvGlyph { width: 6.4cqh; height: 6.4cqh; }
+  .prMove .stars i { width: 2cqh; height: 2cqh; }
+  .prMove.mastered .mvGlyph { box-shadow: 0 0 0 .35cqh #ffd23f, 0 0 1.6cqh #ffd23f; }
+  .prFit { width: 90%; height: 2.6cqh; border-radius: 2cqh; background: #e0d0f5; overflow: hidden; box-shadow: inset 0 0 0 .3cqh #fff; }
+  .prFit i { display: block; height: 100%; background: var(--c); border-radius: 2cqh; }
+  .prCard .btn { height: 8cqh; padding: 0 3cqh; font-size: 3cqh; }
+  #prepGo { position: absolute; left: 50%; bottom: 3.4cqh; translate: -50% 0; height: 10cqh; padding: 0 5cqh; font-size: 4cqh; }
+
+  /* ---- Melody Keys (keys.js): the keys' canvas, the tap layer, the sung line and the call */
+  #keysCv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none !important; }
+  #keysTouch { position: absolute; inset: 0; }
+  #keysTitle { position: absolute; right: 3cqh; top: 3cqh; text-align: right; font-size: 3.6cqh; pointer-events: none !important; }
+  #keysTitle small { display: block; font-size: 2.6cqh; color: #ffe066; }
+  #keysLyric { position: absolute; left: 50%; top: 2.4cqh; translate: -50% 0; width: min(100cqh, 58cqw); padding: .6cqh 2.6cqh .8cqh; border-radius: 3cqh;
+    background: rgba(40,12,90,.6); text-align: center; pointer-events: none !important; }
+  #keysLine { min-height: 5cqh; font-size: 4.2cqh; font-weight: 800; line-height: 1.2; }
+  #keysLine.pop { animation: kPop .35s cubic-bezier(.3,1.4,.5,1); }
+  #keysLine span { display: inline-block; margin: 0 .18em; transition: color .15s, scale .15s; }
+  #keysLine span.sung { color: #ffe066; scale: 1.08; }
+  #keysLine span.missed { color: #a99cc8; }
+  #keysNext { font-size: 2.4cqh; font-weight: 700; color: rgba(255,230,250,.6); min-height: 2.8cqh; }
+  #keysCall { position: absolute; left: 50%; top: 40%; translate: -50% -50%; text-align: center; pointer-events: none !important; opacity: 0; }
+  #keysCall.on { animation: keysCall 2.6s ease-out both; }
+  #keysCall b { display: block; font-size: 9cqh; color: #ffe066; -webkit-text-stroke: .3cqh rgba(60,10,110,.9); paint-order: stroke fill; }
+  #keysCall small { font-size: 3cqh; font-weight: 800; padding: .4cqh 2cqh; border-radius: 3cqh; background: rgba(40,8,100,.7); }
+  @keyframes keysCall { 0% { opacity: 0; scale: .7; } 12% { opacity: 1; scale: 1.05; } 20%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+  /* the concert's lyrics (concert.js through lyrics.js): a learned part's lines, low over the crowd */
+  #cKaraoke { position: absolute; left: 50%; bottom: 1.2cqh; translate: -50% 0; width: min(80%, 100cqh); padding: .5cqh 2.4cqh .7cqh; border-radius: 3cqh; z-index: 6;
+    background: rgba(40,12,90,.5); text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  body[data-phase=concert] #cKaraoke.on { opacity: 1; }
+  #cKaraoke .kNow { min-height: 4.4cqh; font-size: 3.6cqh; }
+  #cKaraoke .kNext { font-size: 2.1cqh; }
   #cuBar { position: absolute; left: 50%; bottom: 3cqh; translate: -50% 24cqh; display: flex; gap: 1.6cqh; padding: 1.4cqh; border-radius: 4cqh;
     background: rgba(40,12,90,.82); box-shadow: inset 0 0 0 .35cqh var(--c, #ff6fb5), 0 1cqh 3cqh rgba(20,0,60,.45); transition: translate .35s cubic-bezier(.3,1.3,.5,1); }
   #scrHub.close #cuBar { translate: -50% 0; }
@@ -689,7 +749,7 @@
       <button class="hubGear" id="hubGear" aria-label="Settings">&#9881;</button>
     </div>
     <div id="hubSong"><span>&#9835; <b id="hubSongName"></b></span><button class="btn violet" id="hubStop">&#9632; Stop</button></div>
-    <div id="karaoke"><div id="kNow"></div><div id="kNext"></div></div>
+    <div id="karaoke"><div id="kNow" class="kNow"></div><div id="kNext" class="kNext"></div></div>
     <div id="cuName"></div>
     <div id="hubLogo"></div>
     <button id="hubFans" class="fanClub" aria-label="Fan club"></button>
@@ -728,6 +788,20 @@
       <button class="pill wallet" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
     </div>
     <div class="panel" id="mapCard"></div>
+  </section>
+  <section class="screen" id="scrPrep">
+    <button class="roundBtn homeBtn" id="prepHome"><img src="tour-loop/assets/ui/home.webp" alt="World map"></button>
+    <div class="title" id="prepTitle"></div>
+    <div id="prepCards"></div>
+    <button class="btn" id="prepGo"></button>
+  </section>
+  <section class="screen" id="scrKeys">
+    <canvas id="keysCv"></canvas>
+    <div id="keysTouch"></div>
+    <button class="roundBtn homeBtn" id="keysHome"><img src="tour-loop/assets/ui/home.webp" alt="Back"></button>
+    <div class="title" id="keysTitle"></div>
+    <div id="keysLyric"><div id="keysLine"></div><div id="keysNext"></div></div>
+    <div id="keysCall"><b></b><small></small></div>
   </section>
   <section class="screen" id="scrPicker">
     <button class="roundBtn homeBtn" id="pickHome"><img src="tour-loop/assets/ui/home.webp" alt="World map"></button>
@@ -799,6 +873,7 @@
     <div class="pill" id="fanPill"><img src="live-show/assets/emotes/heart.png" alt="fans"><span id="fanNum">0</span></div>
   </div>
   <div id="combo"><b>0</b><small>MOVES</small></div>
+  <div id="cKaraoke"><div class="kNow"></div><div class="kNext"></div></div>
   <div id="letterbox"><div id="kpBanner"></div></div>
   <div id="cityLive"></div>
   <div id="nameTag"><b></b><small></small></div>
@@ -853,6 +928,8 @@
 <script src="idol-stage/wallet.js"></script>
 <script src="idol-stage/fandom.js"></script>
 <script src="idol-stage/lyrics.js"></script>
+<script src="idol-stage/keys.js"></script>
+<script src="idol-stage/prep.js"></script>
 <script src="idol-stage/hub.js"></script>
 <script src="idol-stage/wardrobe.js"></script>
 <script src="idol-stage/onboard-data.js"></script>

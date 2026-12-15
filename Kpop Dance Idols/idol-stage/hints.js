@@ -6,6 +6,8 @@
 //           your first concert!"); the next city waits for a level → World Tour ("replay to reach Lv N")
 //   map     the next city needs a lesson → the Training button; it is open → its pin ("Tap Tokyo");
 //           it needs a level → the level pill; with its card open → the card's Training or Go button
+//   prep    the song not unlocked → its key part ("Learn the Chorus to open the show!"); unlocked and
+//           the city never played → Go on stage
 //   (the training picker has no bubble: a lesson not tried yet glows, with its NEW tag)
 // Nothing while the onboarding runs (it leads the way itself), during a close-up or the hub's songs.
 
@@ -57,6 +59,16 @@ const IsHint = {
         return pin && { key: `map:city:${next.id}`, el: pin, side: next.tag === 'n' ? 'above' : 'below', text: `Tap ${next.name} to start! &#9992;` };
       }
       if (st.level) return { key: `map:level:${st.level}`, el: $('mapLevel').parentElement, side: 'below', text: `Replay a city to reach Lv ${st.level}` };
+      return null;
+    }
+    if (ph === 'prep' && IsPrep.city) {
+      const c = IsPrep.city;
+      if (!IsSave.songOpen(c.song)) {
+        const key = IS_SONG_PARTS[c.song].find((p) => p.key);
+        const el = $('prepCards').querySelector(`[data-part="${key.id}"]`);
+        return el && { key: `prep:song:${c.song}`, el, side: 'below', text: `Learn the ${key.name} to open the show! &#9835;` };
+      }
+      if (!d.cities[c.id]) return { key: `prep:go:${c.id}`, el: $('prepGo'), side: 'above', text: 'Ready? Go on stage! &#10024;' };
       return null;
     }
     return null;   // the training picker: its NEW card glows instead (training.js)

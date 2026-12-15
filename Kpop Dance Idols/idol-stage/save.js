@@ -9,6 +9,8 @@ const IsSave = {
       level: 1, xp: 0, coins: IS_START_COINS,
       fans: 0,               // the fan club: every fan won at every concert, added up
       learned: [], lessonStars: {},   // moves learned in Training; best stars per lesson id
+      moveStars: {},         // move id -> best stars of its on-the-beat runs (Training, Studio)
+      songParts: {},         // song id -> { part id -> best stars } in Melody Keys (one star: learned)
       owned: [],             // closet item ids bought (IsCloset)
       looks: Object.fromEntries(TL_IDOLS.map((i) => [i.id, IsCloset.freshLook()])),   // per idol, IsCloset's look
       cities: {},            // id -> { stars, fans } best so far
@@ -46,6 +48,16 @@ const IsSave = {
     // moves that no longer exist (the one-sided swipes of the first build) drop
     out.learned = [...new Set((d.learned || []).filter((m) => IS_MOVES[m]))];
     out.lessonStars = { ...d.lessonStars };
+    out.moveStars = { ...d.moveStars };
+    out.songParts = Object.fromEntries(Object.entries(d.songParts || {}).map(([k, v]) => [k, { ...v }]));
+    // a save from before song learning: a played city's song has its key part (the concert played it)
+    if (!d.songParts) {
+      for (const id of Object.keys(out.cities)) {
+        const city = IS_CITIES.find((c) => c.id === id);
+        const key = city && IS_SONG_PARTS[city.song]?.find((p) => p.key);
+        if (key) out.songParts[city.song] = { ...out.songParts[city.song], [key.id]: 1 };
+      }
+    }
     out.bond = { ...f.bond, ...d.bond };
     out.tips = { ...d.tips };
     out.teach = { ...f.teach, ...d.teach };   // a save from before the hint hands: they show from the start
@@ -147,6 +159,39 @@ const IsSave = {
     if (this.d.learned.includes(id)) return;
     this.d.learned.push(id);
     this.write();
+  },
+
+  // ---- song parts (keys.js) and move stars (Training)
+  partStars(songId, partId) { return this.d.songParts[songId]?.[partId] || 0; },
+  // The song's key part learned: its concert can be played.
+  songOpen(songId) {
+    const key = IS_SONG_PARTS[songId]?.find((p) => p.key);
+    return !key || this.partStars(songId, key.id) > 0;
+  },
+  // A Melody Keys game's end: the part's best stars, XP for the new ones. Returns what was given.
+  finishPart(songId, partId, stars) {
+    const before = this.partStars(songId, partId);
+    const newStars = Math.max(0, stars - before);
+    const xp = newStars * IS_KEYS.xpPerNewStar;
+    const levelBefore = this.d.level;
+    this.d.songParts[songId] = { ...this.d.songParts[songId], [partId]: Math.max(before, stars) };
+    this.addXp(xp);
+    this.write();
+    return { newStars, xp, before, levelBefore, levelAfter: this.d.level };
+  },
+  // Debug: every song's parts at `stars` (0 forgets them).
+  setAllParts(stars) {
+    this.d.songParts = stars ? Object.fromEntries(Object.entries(IS_SONG_PARTS).map(([s, parts]) => [s, Object.fromEntries(parts.map((p) => [p.id, stars]))])) : {};
+    this.write();
+  },
+  moveStarsOf(id) { return this.d.moveStars[id] || 0; },
+  mastered(id) { return this.moveStarsOf(id) >= IS_MASTERY.stars; },
+  // A move's on-the-beat run: its best stars. Returns the stars before.
+  setMoveStars(id, stars) {
+    const before = this.moveStarsOf(id);
+    this.d.moveStars[id] = Math.max(before, stars);
+    this.write();
+    return before;
   },
 
   // A lesson's end: its best stars, and XP for the stars that are new. Returns what was given.

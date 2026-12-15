@@ -1,0 +1,338 @@
+// keys.js — Melody Keys (body[data-phase=keys]): the comeback prep's way to learn a song, one part at a
+// time (IS_SONG_PARTS). The song plays from just before the part; its sung words fall as tiles onto three
+// big keys, one tile a word (IS_LYRICS, timed by the karaoke's syllables), and a tap on the key as its tile
+// lands sings that word: it lights up gold in the line above. Stars from the share of words hit
+// (IS_KEYS.stars); one star learns the part (IsSave.finishPart), and a learned part plays full on stage
+// (concert.js). The game is the part once, about 15–25 seconds.
+//
+// Phases (IsKeys.phase): 'loading' (the song decoding), 'play', 'done' (its popup), 'off'.
+// A tile: { beat, lane, words: [word index in its line], line (IS_LYRICS index), state 'wait'|'hit'|'miss', q }.
+// The beat is the song's as heard (TlAudio.songTime); where no audio runs (a muted headless test) a clock.
+
+const IsKeys = {
+  phase: 'off', song: null, part: null, opts: null, token: 0,
+  notes: [], from: 0, to: 0, spb: 0.5, clock: 0,
+  hits: 0, perfect: 0, flash: [0, 0, 0],   // flash: per key, IsMain-frame seconds since it was pressed
+  lineShown: null, result: null,
+
+  init() {
+    $('keysHome').onclick = () => { TlAudio.sfxBack(); this.back(); };
+    $('keysTouch').addEventListener('pointerdown', (e) => {
+      const st = $('stage').getBoundingClientRect();
+      this.press(e.clientX - st.left);
+    });
+  },
+
+  // ---- the part's tiles
+  // One tile a word (a word under IS_KEYS.minGap beats after the last tile joins it); the keys walk a
+  // little melody line by line (seeded: the same part is always the same tune).
+  tilesFor(songId, part) {
+    const lyr = IS_LYRICS[songId];
+    const K = IS_KEYS;
+    const out = [];
+    for (let li = part.lines[0]; li < part.lines[1]; li++) {
+      const text = lyr.lines[li];
+      if (!text) continue;
+      const words = text.split(' ');
+      const syl = words.map(isSyllables);
+      const total = syl.reduce((a, n) => a + n, 0);
+      const rnd = isRandom(`${songId}|${li}`);
+      let at = lyr.start + li * IS_CHART.phrase;
+      let lane = 1;
+      let same = 0;
+      words.forEach((w, k) => {
+        const last = out[out.length - 1];
+        if (last && last.line === li && at - last.beat < K.minGap) last.words.push(k);
+        else {
+          if (last && last.line === li) {
+            const r = rnd();
+            let step = r < 0.35 ? 0 : r < 0.68 ? 1 : -1;
+            if (step === 0 && same >= 1) step = lane === 0 ? 1 : -1;
+            if (lane + step < 0 || lane + step >= K.lanes) step = -step;   // off the edge: back the other way
+            const next = lane + step;
+            same = next === lane ? same + 1 : 0;
+            lane = next;
+          }
+          out.push({ beat: at, lane, words: [k], line: li, state: 'wait', q: null });
+        }
+        at += (lyr.sing * syl[k]) / total;
+      });
+    }
+    return out;
+  },
+
+  // ---- in and out
+  // opts.city: the comeback prep's city (Back and the popup return there; else the hub).
+  async start(songId, partId, opts = {}) {
+    IsConcert.leave();
+    IsMap.leave();
+    IsHub.leave();
+    IsWardrobe.leave();
+    IsTrain.stop();
+    IsPrep.leave();
+    TlUI.closePopup();
+    const part = IS_SONG_PARTS[songId].find((p) => p.id === partId);
+    const lyr = IS_LYRICS[songId];
+    const song = TL_SONGS[songId];
+    Object.assign(this, { song: songId, part, opts, hits: 0, perfect: 0, flash: [9, 9, 9], lineShown: null, result: null });
+    this.notes = this.tilesFor(songId, part);
+    this.spb = 60 / song.bpm;
+    this.from = lyr.start + part.lines[0] * IS_CHART.phrase;
+    this.to = lyr.start + part.lines[1] * IS_CHART.phrase;
+    document.body.dataset.phase = 'keys';
+    this.room();
+    $('keysTitle').innerHTML = `&#9835; ${song.name} <small>${part.name}</small>`;
+    $('keysLine').innerHTML = '';
+    $('keysNext').textContent = '';
+    this.call(part.name, 'Tap the key as each word lands!');
+    this.phase = 'loading';
+    const token = ++this.token;
+    const startBeat = Math.max(0, this.from - IS_KEYS.leadBeats);
+    this.clock = startBeat * this.spb;
+    TlAudio.unlock();
+    await TlAudio.play(song.key, { loop: false, restart: true, offset: startBeat * this.spb });
+    if (token !== this.token || this.phase !== 'loading') return;   // left while the song decoded
+    this.phase = 'play';
+  },
+  // The studio, Mina (the player's girl) singing at the side; the keys in the middle.
+  room() {
+    document.body.classList.remove('dark');
+    const bg = $('bg');
+    if (!bg.src.endsWith(TL_STUDIO.src)) bg.src = TL_STUDIO.src;
+    bg.style.objectPosition = TL_STUDIO.pos;
+    TlUI.bgKey = null;
+    TlUI.bgZoom(0, 0, 1);
+    TlIdols.hideAll();
+    TlIdols.setRendering(true);
+    const W = TlUI.W;
+    const H = TlUI.H;
+    IsCloset.apply(TL_LEAD);
+    TlIdols.tint(TL_LEAD, 1);
+    TlIdols.place(TL_LEAD, Math.min(W * 0.13, this.lanesX(0) - H * 0.12), H * 0.98, H * 0.72);
+    TlIdols.play(TL_LEAD, MS_CLIPS.wave.clip, true, 0.8);
+  },
+  back() {
+    const city = this.opts?.city;
+    this.stop();
+    if (city) IsPrep.enter(city); else IsHub.enter();
+  },
+  stop() {
+    if (this.phase === 'off') return;
+    this.phase = 'off';
+    this.token++;
+    TlHand.hide();
+    TlAudio.stop(0.3);
+    TlIdols.idle(TL_LEAD);
+    const cv = $('keysCv');
+    cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+  },
+
+  audioLive() { return !!TlAudio.ctx && TlAudio.ctx.state === 'running'; },
+  beat() {
+    const A = TlAudio;
+    if (this.audioLive() && A.cur && A.cur.key === TL_SONGS[this.song].key) return A.songTime / this.spb;
+    return this.clock / this.spb;
+  },
+
+  // ---- the keys (stage px)
+  laneW() { return Math.min(IS_KEYS.laneW * TlUI.H, IS_KEYS.maxW * TlUI.W); },
+  lanesX(lane) { return TlUI.W / 2 - (IS_KEYS.lanes * this.laneW()) / 2 + lane * this.laneW(); },
+  laneAt(x) {
+    const l = Math.floor((x - this.lanesX(0)) / this.laneW());
+    return l >= 0 && l < IS_KEYS.lanes ? l : -1;
+  },
+
+  // A tap on the screen at x: its key sings the nearest waiting tile within IS_KEYS.good beats.
+  press(x) {
+    if (this.phase !== 'play') return;
+    const lane = this.laneAt(x);
+    if (lane < 0) return;
+    this.flash[lane] = 0;
+    const beat = this.beat();
+    const K = IS_KEYS;
+    let best = null;
+    for (const n of this.notes) {
+      if (n.state !== 'wait' || n.lane !== lane) continue;
+      const off = Math.abs(n.beat - beat);
+      if (off <= K.good && (!best || off < Math.abs(best.beat - beat))) best = n;
+    }
+    if (!best) { TlAudio.tone(K.tones[lane] / 2, 0.12, 'sine', 0.05); return; }   // a soft empty key
+    const perfect = Math.abs(best.beat - beat) <= K.perfect;
+    best.state = 'hit';
+    best.q = perfect ? 'perfect' : 'good';
+    this.hits++;
+    if (perfect) this.perfect++;
+    TlAudio.sfxKey(K.tones[lane], perfect);
+    const cx = this.lanesX(lane) + this.laneW() / 2;
+    const y = K.hitY * TlUI.H;
+    TlFx.burst(cx, y, K.colors[lane], perfect ? 16 : 9);
+    TlUI.pop(perfect ? 'PERFECT!' : 'GOOD!', cx, y - TlUI.H * 0.1, perfect ? '#ffe066' : '#8ff7ff');
+    this.markWords(best);
+    if (!IsSave.d.tips.keys && this.hits >= K.teachHits) { IsSave.seeTip('keys'); TlHand.hide(); }
+  },
+
+  // ---- every frame
+  update(dt) {
+    if (document.body.dataset.phase !== 'keys' || this.phase === 'off') return;
+    for (let l = 0; l < this.flash.length; l++) this.flash[l] += dt;
+    if (this.phase === 'play') {
+      if (!this.audioLive()) this.clock += dt * IS_RATE;
+      const beat = this.beat();
+      for (const n of this.notes) if (n.state === 'wait' && beat > n.beat + IS_KEYS.good) { n.state = 'miss'; this.markWords(n); }
+      this.showLine(beat);
+      this.teach(beat);
+      if (IS_AUTO) this.autoStep(beat);
+      if (beat > this.to + 1) this.finish();
+    }
+    this.draw(this.phase === 'play' ? this.beat() : this.to + 1);
+  },
+
+  // The hint hand taps the next tile's key, a save's first game (IsSave.d.tips.keys).
+  teach(beat) {
+    if (IsSave.d.tips.keys) return;
+    const n = this.notes.find((q) => q.state === 'wait');
+    if (!n || beat < n.beat - 1.5) { TlHand.hide(); return; }
+    TlHand.tap(this.lanesX(n.lane) + this.laneW() / 2, IS_KEYS.hitY * TlUI.H);
+  },
+  // ?autoplay: taps each tile on its beat (?autoplay=0.3 leaves that share).
+  autoStep(beat) {
+    for (const n of this.notes) {
+      if (n.state !== 'wait' || n.auto || beat < n.beat - 0.05) continue;
+      n.auto = true;
+      if (Math.random() < IS_AUTO_MISS) continue;
+      this.press(this.lanesX(n.lane) + this.laneW() / 2);
+    }
+  },
+
+  // The sung line above the keys: its words, gold once sung, grey once missed; the next line under it.
+  showLine(beat) {
+    const lyr = IS_LYRICS[this.song];
+    const li = Math.max(this.part.lines[0], Math.min(this.part.lines[1] - 1, Math.floor((beat + 1.5 - lyr.start) / IS_CHART.phrase)));
+    if (li === this.lineShown) return;
+    this.lineShown = li;
+    const el = $('keysLine');
+    el.innerHTML = (lyr.lines[li] || '♪ ♪ ♪').split(' ').map((w, k) => `<span data-k="${k}">${w}</span>`).join(' ');
+    for (const n of this.notes) if (n.line === li && n.state !== 'wait') this.markWords(n);
+    let next = li + 1;
+    while (next < this.part.lines[1] && !lyr.lines[next]) next++;
+    $('keysNext').textContent = next < this.part.lines[1] ? lyr.lines[next] : '';
+    tlReplay(el, 'pop');
+  },
+  markWords(n) {
+    if (n.line !== this.lineShown) return;
+    for (const k of n.words) $('keysLine').querySelector(`[data-k="${k}"]`)?.classList.add(n.state === 'hit' ? 'sung' : 'missed');
+  },
+
+  draw(beat) {
+    const cv = $('keysCv');
+    const W = TlUI.W;
+    const H = TlUI.H;
+    const r = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+    const g = cv.getContext('2d');
+    g.setTransform(r, 0, 0, r, 0, 0);
+    g.clearRect(0, 0, W, H);
+    const K = IS_KEYS;
+    const lw = this.laneW();
+    const top = K.topY * H;
+    const hit = K.hitY * H;
+    const u = H / 100;
+    // the lanes: see-through columns, the key at the hit line (lit for a moment when pressed)
+    for (let l = 0; l < K.lanes; l++) {
+      const x = this.lanesX(l);
+      g.fillStyle = 'rgba(40,10,90,.42)';
+      this.round(g, x + lw * 0.06, top - 4 * u, lw * 0.88, hit - top + 16 * u, 2.4 * u);
+      g.fill();
+      const lit = Math.max(0, 1 - this.flash[l] / 0.25);
+      g.fillStyle = K.colors[l];
+      g.globalAlpha = 0.55 + 0.45 * lit;
+      this.round(g, x + lw * 0.1, hit - 4 * u, lw * 0.8, 9 * u, 2.4 * u);
+      g.fill();
+      g.globalAlpha = 1;
+      g.lineWidth = 0.5 * u;
+      g.strokeStyle = '#fff';
+      g.stroke();
+    }
+    // the hit line
+    g.fillStyle = 'rgba(255,230,120,.9)';
+    g.fillRect(this.lanesX(0) + lw * 0.06, hit - 0.3 * u, K.lanes * lw - lw * 0.12, 0.6 * u);
+    // the tiles, falling onto the line on their word's beat
+    const lyr = IS_LYRICS[this.song];
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const n of this.notes) {
+      if (n.state === 'hit') continue;
+      const k = (n.beat - beat) / K.fallBeats;   // 1 at the top, 0 on the line
+      if (k > 1.05 || k < -0.25) continue;
+      const y = hit - k * (hit - top);
+      const x = this.lanesX(n.lane) + lw * 0.14;
+      const w = lw * 0.72;
+      const h = 7 * u;
+      g.globalAlpha = n.state === 'miss' ? 0.35 : Math.min(1, (1.05 - k) * 5);
+      g.fillStyle = n.state === 'miss' ? '#8a80a8' : K.colors[n.lane];
+      this.round(g, x, y - h / 2, w, h, 2 * u);
+      g.fill();
+      g.lineWidth = 0.45 * u;
+      g.strokeStyle = '#fff';
+      g.stroke();
+      g.fillStyle = '#3a1670';
+      g.font = `800 ${2.6 * u}px Fredoka, sans-serif`;
+      const word = n.words.map((i) => lyr.lines[n.line].split(' ')[i]).join(' ');
+      g.fillText(word.length > 12 ? `${word.slice(0, 11)}…` : word, x + w / 2, y + 0.2 * u, w * 0.92);
+      g.globalAlpha = 1;
+    }
+  },
+  round(g, x, y, w, h, r) {
+    g.beginPath();
+    g.roundRect(x, y, w, h, r);
+  },
+
+  // The call at the top: the part's name and a line, fading.
+  call(big, small) {
+    const el = $('keysCall');
+    el.querySelector('b').textContent = big;
+    el.querySelector('small').textContent = small;
+    tlReplay(el, 'on');
+  },
+
+  // ---- the end
+  finish() {
+    this.phase = 'done';
+    TlHand.hide();
+    TlAudio.stop(0.8);
+    const K = IS_KEYS;
+    const total = this.notes.length;
+    const share = total ? this.hits / total : 1;
+    const stars = share >= K.stars.three ? 3 : share >= K.stars.two ? 2 : share >= K.stars.one ? 1 : 0;
+    const got = IsSave.finishPart(this.song, this.part.id, stars);
+    this.result = { stars, share, hits: this.hits, total, ...got };
+    if (stars) { TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 60); TlAudio.sfxCheer(); } else TlAudio.sfxMiss();
+    const parts = IS_SONG_PARTS[this.song];
+    const next = parts[parts.indexOf(this.part) + 1];
+    const learnedNow = stars > 0 && got.before === 0;
+    const line = learnedNow
+      ? `${this.part.name} learned!${this.part.key ? ' The concert is open &#10024;' : ' It plays full on stage now'}`
+      : stars ? `${this.hits} of ${total} words sung` : `Sing ${Math.ceil(total * K.stars.one)} of ${total} words to learn it`;
+    const xp = got.xp ? `<div class="rewards"><div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${got.xp}<small>${got.newStars} new star${got.newStars > 1 ? 's' : ''}</small></div></div>` : '';
+    const showNext = next && stars > 0;
+    TlUI.popup(`<div class="title">${K.titles[stars]}</div>
+      ${TlUI.stars(stars)}
+      <p>${line}</p>${xp}
+      <div class="popBtns"><button class="btn violet" id="kyAgain">Again</button>${showNext ? `<button class="btn violet" id="kyNext">${next.name} &#9654;</button>` : ''}<button class="btn" id="kyBack">${this.opts?.city ? 'Back to prep' : 'Home'}</button></div>`, {
+      kyAgain: () => { TlUI.closePopup(); this.start(this.song, this.part.id, this.opts); },
+      kyNext: () => { TlUI.closePopup(); this.start(this.song, next.id, this.opts); },
+      kyBack: () => { TlUI.closePopup(); this.back(); },
+    });
+    [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+  },
+
+  // For __game.state() while Melody Keys is up.
+  state() {
+    return {
+      phase: `keys:${this.phase}`, song: this.song, part: this.part?.id, beat: +(this.phase === 'off' ? 0 : this.beat()).toFixed(2),
+      from: this.from, to: this.to, audio: this.audioLive(), frames: IsMain.frames,
+      tiles: this.notes.length, hits: this.hits, perfect: this.perfect, missed: this.notes.filter((n) => n.state === 'miss').length,
+      line: $('keysLine').textContent, result: this.result, parts: { ...IsSave.d.songParts[this.song] },
+    };
+  },
+};

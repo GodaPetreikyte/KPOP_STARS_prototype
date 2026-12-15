@@ -2,12 +2,13 @@
 // screen, so testers on touch devices never see it). Options:
 //   One hand counts for both  one swipe on either side clears both arrows of a two-arrow move, ←→ too (IsMain.oneHand,
 //                             remembered on this browser; a badge shows while it is on)
+//   All songs learned         every part of every song at 1 star (off: none; Melody Keys, the prep)
 //   All moves learned         every move, swirls too (off: nothing learned, as a fresh save); restarts
 //                             the concert, or redraws the Training picker
 //   All lessons open          every Training lesson open, whatever concerts were played (this visit)
 //   All cities open           every city on the world map open, lessons or not (this visit)
 //   City                      play another city's concert
-//   Hub / World map / Comeback dress-up (the shown city's) / Training / Restart concert
+//   Hub / World map / Comeback prep / Comeback dress-up (the shown city's) / Training / Restart concert
 //   Onboarding from the start (the save kept) / Skip the onboarding (while in it)
 //   +1 level: XP to the start of the next level (city level locks)
 //   Reset game: wipes the save (tap it twice) and reloads, so the onboarding starts fresh
@@ -37,6 +38,8 @@ const IsDebug = {
       <div class="dbgHead"><b>Debug</b><button class="dbgX" data-act="close">✕</button></div>
       <label class="dbgRow"><input type="checkbox" data-act="oneHand" ${IsMain.oneHand ? 'checked' : ''}>
         <span>One hand counts for both<small>Swipe on one side only (mouse testing)</small></span></label>
+      <label class="dbgRow"><input type="checkbox" data-act="songs" ${Object.keys(IS_SONG_PARTS).every((sg) => IsSave.songOpen(sg)) ? 'checked' : ''}>
+        <span>All songs learned<small>Every part at one star (off: none)</small></span></label>
       <label class="dbgRow"><input type="checkbox" data-act="learned" ${allLearned ? 'checked' : ''}>
         <span>All moves learned<small>Off: nothing learned (a fresh save)</small></span></label>
       <label class="dbgRow"><input type="checkbox" data-act="lessons" ${IsTrain.allOpen ? 'checked' : ''}>
@@ -47,6 +50,7 @@ const IsDebug = {
         `<button data-act="city" data-city="${c.id}" class="${c.id === city ? 'on' : ''}">${c.name}</button>`).join('')}</div></div>
       <button class="dbgWide" data-act="hub">Hub</button>
       <button class="dbgWide" data-act="map">World map</button>
+      <button class="dbgWide" data-act="prep">Comeback prep (${city || IsMain.nextCity()})</button>
       <button class="dbgWide" data-act="comeback">Comeback dress-up (${city || IsMain.nextCity()})</button>
       <button class="dbgWide" data-act="training">Training</button>
       <button class="dbgWide" data-act="onboard">Onboarding from the start</button>
@@ -64,6 +68,11 @@ const IsDebug = {
   act(act, v) {
     if (act === 'close') return this.toggle(false);
     if (act === 'oneHand') IsMain.setOneHand(v, true);
+    else if (act === 'songs') {
+      IsSave.setAllParts(v ? 1 : 0);
+      if (document.body.dataset.phase === 'prep') IsPrep.render();
+      this.again();
+    } else if (act === 'prep') { this.toggle(false); IsPrep.enter(IsConcert.city?.id || IsMain.nextCity()); return; }
     else if (act === 'learned') {
       IsSave.setLearned(v ? Object.keys(IS_MOVES) : []);
       this.again();

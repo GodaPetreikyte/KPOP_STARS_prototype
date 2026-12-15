@@ -5,10 +5,11 @@
 // part comes back). Accessories stack, one per body spot.
 // Two ways in:
 //   home      from the hub: just dressing up, no theme anywhere;
-//   comeback  after landing in a city (IsMap) or ?comeback: a brief card first ("COMEBACK · CUTIE POP"),
+//   comeback  from the comeback prep (prep.js) or ?comeback: a brief card first ("COMEBACK · CUTIE POP"),
 //             then the theme's star on every piece that suits it, a bar of how well the group fits the
 //             theme (IsCloset.fit: each girl wants a few pieces in it; a piece two girls share counts
-//             half), a little meter per girl, and "Go on stage!" to the concert.
+//             half), a little meter per girl, and "Go on stage!" to the concert (IsPrep.go: once its song
+//             is unlocked, else back to the prep); Back returns to the prep.
 // All three idols are on stage as a carousel, the one being dressed in front, the other two behind and
 // dimmed; her chip or a tap on another brings that one forward. The categories sit beside the items panel. The camera frames the part being dressed
 // (IS_WARD_VIEW).
@@ -43,7 +44,7 @@ const IsWardrobe = {
   init() {
     $('wardHome').onclick = () => {
       TlAudio.sfxBack();
-      if (this.comeback) IsMap.enter({ select: this.comeback }); else IsHub.enter();
+      if (this.comeback) { const id = this.comeback; this.leave(); IsPrep.enter(id); } else IsHub.enter();
     };
     $('wardGo').onclick = () => this.go();
     $('scrWard').addEventListener('pointerdown', (e) => {
@@ -60,6 +61,8 @@ const IsWardrobe = {
   enter(i = this.idol, cat, comeback = null) {
     IsHub.leave();
     IsMap.leave();
+    IsKeys.stop();
+    IsPrep.leave();
     TlUI.closePopup();
     this.idol = i;
     if (cat) this.cat = cat;
@@ -129,7 +132,7 @@ const IsWardrobe = {
     TlAudio.sfxTap();
     const id = this.comeback;
     this.leave();
-    IsConcert.enter(id);
+    IsPrep.go(id);
   },
 
   slotOf(k) {

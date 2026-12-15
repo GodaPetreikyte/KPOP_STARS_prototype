@@ -14,6 +14,9 @@
 //   ?map              the world map
 //   ?wardrobe         the wardrobe (dressing up at home)
 //   ?comeback[=<city>] the comeback dress-up before a city's concert (default: the next city)
+//   ?prep[=<city>]    the comeback prep before a city's concert (default: the next city)
+//   ?keys=<song>[:<part>] Melody Keys: a song's part (default its first; IS_SONG_PARTS)
+//   ?songs=N          every song's parts at N stars (0 forgets them; 1 learns every song)
 //   ?lesson=<id>      straight into a Training lesson (an IS_LESSONS id; opens it even if locked)
 //   ?learned=all      every move learned (swirls included)
 //   ?autoplay[=miss]  swipes every prompt itself (miss: the share of prompts it leaves, e.g. 0.3)
@@ -50,6 +53,7 @@ const IsMain = {
     const coins = IS_Q.has('coins') ? parseInt(IS_Q.get('coins'), 10) : null;
     if (lv || coins != null) IsSave.setTest(lv || 0, coins);
     if (IS_Q.get('learned') === 'all') IsSave.setLearned(Object.keys(IS_MOVES));
+    if (IS_Q.has('songs')) IsSave.setAllParts(parseInt(IS_Q.get('songs'), 10) || 0);
     TlAudio.rate = IS_RATE;
     let saved = false;
     try { saved = localStorage.getItem(IS_ONE_HAND_KEY) === '1'; } catch (e) { /* private mode */ }
@@ -65,6 +69,8 @@ const IsMain = {
     IsFandom.init();
     IsCloseup.init();
     IsWardrobe.init();
+    IsPrep.init();
+    IsKeys.init();
     IsDebug.init();
     IsOnboard.init();
     window.addEventListener('pointerdown', () => TlAudio.unlock(), true);
@@ -86,6 +92,11 @@ const IsMain = {
       IsTrain.enterPicker();
     } else if (IS_Q.has('map')) {
       IsMap.enter();
+    } else if (IS_Q.has('prep')) {
+      IsPrep.enter(IS_Q.get('prep') || this.nextCity());
+    } else if (IS_Q.has('keys')) {
+      const [song, part] = (IS_Q.get('keys') || 'mirror').split(':');
+      IsKeys.start(IS_SONG_PARTS[song] ? song : 'mirror', part || (IS_SONG_PARTS[song] || IS_SONG_PARTS.mirror)[0].id);
     } else if (IS_Q.has('comeback')) {
       IsWardrobe.comebackFor(IS_Q.get('comeback') || this.nextCity());
     } else if (IS_Q.has('wardrobe')) {
@@ -126,6 +137,7 @@ const IsMain = {
       IsHub.update(dt);
       IsWardrobe.update(dt);
       IsTrain.update(dt);
+      IsKeys.update(dt);
       IsOnboard.update(dt);
       IsHint.update(dt);
       TlFx.tick(dt);
@@ -189,6 +201,8 @@ window.__game = {
     if (ph?.startsWith('ob')) return IsOnboard.state();
     if (ph === 'hub') return IsHub.state();
     if (ph === 'wardrobe') return IsWardrobe.state();
+    if (ph === 'prep') return IsPrep.state();
+    if (ph === 'keys') return IsKeys.state();
     return ph === 'map' ? IsMap.state() : ['picker', 'lesson'].includes(ph) ? IsTrain.state() : IsConcert.state();
   },
   hub: () => IsHub.enter(),
@@ -201,6 +215,17 @@ window.__game = {
   stroke: (pts, steps) => IsMain.fakeStroke(pts, steps),
   enter: (city) => IsConcert.enter(city),
   training: () => IsTrain.enterPicker(),
+  prep: (city) => IsPrep.enter(city || IsMain.nextCity()),
+  keys: (song, part) => IsKeys.start(song, part),
+  // a tap at a share of the stage (0..1 each way), as a finger: Melody Keys' keys take these
+  press: (fx, fy) => {
+    const st = $('stage').getBoundingClientRect();
+    const x = st.left + fx * st.width;
+    const y = st.top + fy * st.height;
+    const el = document.elementFromPoint(x, y);
+    el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: x, clientY: y, pointerId: IsMain.fakeId++, pointerType: 'touch' }));
+    return el?.id || el?.className || null;
+  },
   // a tap on the element `sel` (a CSS selector) as a finger would: on whatever is on top at its middle
   tap: (sel) => {
     const t = document.querySelector(sel);

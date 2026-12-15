@@ -4,7 +4,9 @@
 //   - a song can play once (the concert) instead of looping;
 //   - the song clock is corrected for output latency (what is heard), and runs `rate` times faster
 //     with ?speed=N (the track's playback rate with it);
-//   - a crowd murmur loop for the dark stage, and the concert's swipe sounds.
+//   - a crowd murmur loop for the dark stage, and the concert's swipe sounds;
+//   - a song can start part way in (opts.offset: Melody Keys plays one part of it);
+//   - the music group runs through a low-pass filter (muffle: a part of the song not learned yet).
 
 const TL_MUSIC_GAIN = 0.55;
 const TL_SFX_GAIN = 0.5;
@@ -23,7 +25,10 @@ const TlAudio = {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC({ latencyHint: 'interactive' });
       this.music = this.ctx.createGain();
-      this.music.connect(this.ctx.destination);
+      this.muffleF = this.ctx.createBiquadFilter();
+      this.muffleF.type = 'lowpass';
+      this.muffleF.frequency.value = IS_SONG_LEARN.openHz;
+      this.music.connect(this.muffleF).connect(this.ctx.destination);
       this.sfx = this.ctx.createGain();
       this.sfx.connect(this.ctx.destination);
       this.applySound();
@@ -50,13 +55,15 @@ const TlAudio = {
     return this.buffers.get(key);
   },
 
-  // Plays a track from its start, fading the old one out. opts: { loop (default true), restart }.
-  // Resolves when it is scheduled (its start time is this.cur.start).
+  // Plays a track from its start, fading the old one out. opts: { loop (default true), restart, offset
+  // (song seconds in: it starts there, and songTime counts from the song's own start) }.
+  // Resolves when it is scheduled (this.cur.start: when the song's start would have played).
   async play(key, opts = {}) {
     const loop = opts.loop !== false;
     this.wanted = { key, opts };
     if (!this.ctx) return;
     if (this.cur && this.cur.key === key && !opts.restart) return;
+    const offset = Math.max(0, opts.offset || 0);
     this.stop(0.35, true);
     const token = {};
     this.token = token;
@@ -71,8 +78,8 @@ const TlAudio = {
     if (loop) gain.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.25);
     src.connect(gain).connect(this.music);
     const start = this.ctx.currentTime + 0.05;
-    src.start(start);
-    this.cur = { key, src, gain, start, dur: buf.duration, loop };
+    src.start(start, offset % buf.duration);
+    this.cur = { key, src, gain, start: start - offset / this.rate, dur: buf.duration, loop };
   },
 
   stop(fade = 0.4, keepWanted) {
@@ -95,6 +102,15 @@ const TlAudio = {
     const t = (this.ctx.currentTime - this.cur.start - this.latency) * this.rate;
     if (t < 0) return t;
     return this.cur.loop ? t % this.cur.dur : t;
+  },
+
+  // The music muffled (a part not learned yet) or open, eased.
+  muffle(on) {
+    if (!this.ctx) return;
+    const f = this.muffleF.frequency;
+    const t = this.ctx.currentTime;
+    f.cancelScheduledValues(t);
+    f.setTargetAtTime(on ? IS_SONG_LEARN.muffleHz : IS_SONG_LEARN.openHz, t, IS_SONG_LEARN.rampSec / 3);
   },
 
   // A soft crowd murmur under the dark stage (filtered noise, looping) — on or off.
@@ -220,6 +236,17 @@ const TlAudio = {
   },
   // The sparkle layer (combo tier 2): a high glittering chime over each hit.
   sfxSparkle() { [2093, 2637, 3136].forEach((f, i) => this.tone(f, 0.22, 'sine', 0.05, i * 0.035)); },
+  // The fans chanting with a learned part: "hey! hey!" on two beats `spb` seconds apart.
+  sfxChant(spb) {
+    for (const k of [0, 1]) {
+      setTimeout(() => { this.noise(0.22, 0.2, 1100); this.tone(240, 0.16, 'sawtooth', 0.05, 0, 0.85); }, (k * spb * 1000) / this.rate);
+    }
+  },
+  // A Melody Keys tile hit: its key's note, brighter on a PERFECT.
+  sfxKey(freq, perfect) {
+    this.tone(freq, 0.32, 'triangle', perfect ? 0.14 : 0.1);
+    if (perfect) this.tone(freq * 2, 0.22, 'sine', 0.05, 0.02);
+  },
   sfxMiss() { this.tone(300, 0.18, 'sine', 0.06, 0, 0.7); },
   sfxConfetti() { this.noise(0.35, 0.16, 1500); this.tone(90, 0.2, 'sine', 0.25, 0, 0.6); },
 };

@@ -98,6 +98,12 @@ hub's Training button pulses, because a concert only uses the moves that have be
 - **The end.** A popup with stars from the on-the-beat hits, XP for new stars, the new moves' swipes, and
   buttons for Training and the world map. The concert's results popup has a Training button too.
 
+- **Replays: the tracing is a tutorial once.** A move already learned skips steps 1 and 3: straight to
+  one run of 6 prompts, two beats apart instead of four once the move has 2 stars. Every run gives the
+  move stars from its share of hits (the best is kept, `IsSave.d.moveStars`), and a 3-star move is
+  **mastered**: on stage its NICE timing counts as GREAT (`IS_MASTERY`). The comeback prep's Studio is
+  this run (see "The comeback prep").
+
 Each move has one dance clip (`IS_MOVES[].clips`), the same in Training and on stage. Tuning is in
 `IS_TRAIN`.
 
@@ -123,14 +129,41 @@ concert's results ("World map") and Training's buttons.
 - **The flight.** The plane flies an arc to the city, banking into turns and climbing (its shadow
   drops away), with a dashed trail behind it and a wind sound. The camera frames the whole trip and
   follows the plane. On landing, the camera zooms into the city ("Tokyo!", confetti) and the plane
-  stays parked there (`IsSave.flyTo`). Then the screen fades into that city's comeback dress-up.
+  stays parked there (`IsSave.flyTo`). Then the screen fades into that city's comeback prep.
 
 Tuning is in `IS_MAP`.
 
-## The comeback dress-up (before every concert)
+## The comeback prep (before every concert, `prep.js`)
 
-After landing, the trio dresses for the city's theme before going on stage (after the Initial idea's
-comeback brief).
+After landing, the group gets ready for the city's concert on the prep board: three step cards over the
+studio, and **Go on stage!** under them. Everything practised shows on stage.
+
+1. **Learn the song** (Melody Keys, `keys.js`). Each song is cut into parts (`IS_SONG_PARTS`: Verse,
+   Chorus, Finale, by lyric lines). A part is learned with one star, and the **Chorus unlocks the
+   concert**: until then Go on stage shakes the song card ("Learn the Chorus first!").
+   - **The game.** The song plays from 4 beats before the part. Its sung words fall as tiles onto three
+     big keys (one tile a word, timed by the karaoke's syllables; the keys walk a little seeded tune per
+     line). Tapping the key as a tile lands sings it: the word turns gold in the line at the top
+     (PERFECT within 0.18 beats, GOOD within 0.45). Stars from the share of words sung: 40% / 70% / 90%.
+     A part is 2 to 6 lines (about 10 to 25 seconds). The hint hand taps the keys in a save's first game.
+     XP 5 for each new star. Tuning in `IS_KEYS`.
+   - **On stage.** A part not learned plays **muffled** (a low-pass on the music, `IS_SONG_LEARN`) with
+     no lyrics. A learned part plays full, its lyrics show over the crowd (`#cKaraoke`, the hub's karaoke
+     code), and the fans chant "hey! hey!" as it starts. The songs have no separate vocal track, so
+     muffling stands in for "no vocals".
+2. **Learn the dance.** Every learned move with its stars; **Studio** runs Training's replay of the 3
+   least practised moves on the city's song (no tracing, one run each) and returns to the prep.
+   Mastered moves count more on stage.
+3. **Dress up.** The theme, how well the group fits it, and the comeback wardrobe below (optional: its
+   bonus is fans, never a lock). The wardrobe's Back returns to the prep; its Go on stage checks the song.
+
+The hint bubble points at the Chorus until it is learned, then at Go on stage for a city never played.
+A save from before song learning has the Chorus of every played city's song.
+
+## The comeback dress-up (the prep's step 3)
+
+From the comeback prep, the trio dresses for the city's theme before going on stage (after the Initial
+idea's comeback brief).
 
 - **The how-to (first comeback only).** The map's card already shows the theme, so the first
   comeback ever opens a picture popup: COMEBACK, the concept, and three numbered steps with a few
@@ -366,7 +399,9 @@ Tuning is in `onboard-data.js` (`IS_OB_*`).
 | `wallet.js` | `IsWallet`: the coin pills, their explainer, count-ups, the "need more coins" hint |
 | `fandom.js` | `IsFandom`: the fan club unlocks, the hub card, the club road, the makers, the concert's look |
 | `fandom.css` | the fan club card, road, makers, light sticks and crowd banners |
-| `lyrics.js` | `IS_LYRICS`, `IsKaraoke`: the jukebox's lyrics and the karaoke line |
+| `lyrics.js` | `IS_LYRICS`, `IsKaraoke`: the songs' lyrics and the karaoke line (the hub's jukebox, and the concert's learned parts) |
+| `keys.js` | `IsKeys`: Melody Keys, learning a song part by tapping its words on three keys |
+| `prep.js` | `IsPrep`: the comeback prep board, song → dance → dress up → on stage |
 | `hub.js` | `IsHub`: the lounge, its camera, top bar, settings and the jukebox |
 | `closet.js` | `IsCloset`: every piece and its themes, putting a look on the rig, icons, the theme fit |
 | `wardrobe.js` | `IsWardrobe`: Tour Loop's style screen, forked: dressing up at home, and the comeback |
@@ -388,7 +423,8 @@ modified.
 `?reset` · `?onboard` (a fresh save, the onboarding from the start) · `?onboard=audition` (one step, the save kept) · `?concert=tokyo` (straight on stage, no dress-up) · `?map` · `?wardrobe` · `?comeback=tokyo` · `?training` · `?lesson=basics` (straight into a lesson, even a locked one) ·
 `?learned=all` · `?autoplay` / `?autoplay=0.3` (leaves that share of the timed prompts unswiped; a lesson too) ·
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
-`?onehand` (one-hand debug mode, this visit only).
+`?onehand` (one-hand debug mode, this visit only) · `?prep=tokyo` (the comeback prep) ·
+`?keys=hearts:chorus` (Melody Keys on a part) · `?songs=1` (every song part at that many stars; 0 forgets).
 
 **Debug panel.** The ` key opens it (there is no button on screen):
 - **One hand counts for both:** for testing with a mouse, one swipe on either side completes a
@@ -398,7 +434,8 @@ modified.
 - **All lessons open:** every Training lesson, without playing their cities (this visit only).
 - **All cities open:** every city on the map, whatever was played or learned (this visit only).
 - **City:** jump to any city's concert.
-- **Hub**, **World map**, **Comeback dress-up**, **Training** and **Restart concert.**
+- **All songs learned:** every part of every song at one star. Off forgets them.
+- **Hub**, **World map**, **Comeback prep**, **Comeback dress-up**, **Training** and **Restart concert.**
 - **+1 level**: XP to the start of the next level, to test the city locks.
 - **Onboarding from the start** (the save kept), and **Skip the onboarding** while in it.
 - **Reset game**: wipes the save (tap it twice) and reloads; a fresh start, like `?reset`.
@@ -412,6 +449,10 @@ the flight's progress and the open cities. `__game.map('tokyo')` opens the map w
 `__game.fly('tokyo')` flies there. In the hub it returns `hub`, `hub:closeup` or `hub:song`, each
 girl's mode, activity, spot and clip, the close-up and the bonds. `__game.hub()` goes home and
 `__game.closeup(1)` opens a girl's close-up. `__game.tap('#prConcert')` taps an element through `elementFromPoint`, as a finger would.
+On the prep it returns `prep`, the city, its song, whether it is open, the part and move stars and
+Studio's moves; in Melody Keys `keys:<phase>`, the part, the beat, the tiles and hits and the result.
+`__game.prep('tokyo')` and `__game.keys('hearts', 'chorus')` open them, and `__game.press(0.5, 0.8)`
+presses the stage at a share of its size (Melody Keys' keys).
 `__game.errors` holds the page errors.
 
 **Headless gotchas.** The screenshot pass resizes the window, and that clears every canvas. To capture

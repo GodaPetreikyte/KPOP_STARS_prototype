@@ -161,6 +161,8 @@ const IsMap = {
     IsTrain.stop();
     IsHub.leave();
     IsWardrobe.leave();
+    IsKeys.stop();
+    IsPrep.leave();
     TlUI.closePopup();
     document.body.dataset.phase = 'map';
     document.body.classList.remove('dark');
@@ -355,7 +357,7 @@ const IsMap = {
       if (this.fadeT > M.fadeSec) {
         const id = IsSave.d.atCity;
         this.leave();
-        IsWardrobe.comebackFor(id);            // the comeback: dress for the city's theme, then on stage
+        IsPrep.enter(id);                      // the comeback prep: learn the song and the dance, dress up, then on stage
         $('mapFade').classList.remove('on');
         return;
       }

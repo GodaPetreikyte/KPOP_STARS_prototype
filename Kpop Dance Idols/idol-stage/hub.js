@@ -28,6 +28,8 @@ const IsHub = {
     IsTrain.stop();
     IsMap.leave();
     IsWardrobe.leave?.();
+    IsKeys.stop();
+    IsPrep.leave();
     TlUI.closePopup();
     document.body.dataset.phase = 'hub';
     document.body.classList.remove('dark');

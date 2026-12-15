@@ -15,6 +15,11 @@
 //   learned  "HANDS UP!" and how it is swiped on stage; the move is saved (IsSave.learnMove) and is in
 //            concerts from now on. Then the next move, or the lesson's popup (stars from the on-the-beat
 //            hits).
+// A move already learned skips the tracing (it is a tutorial once): straight to one run of
+// IS_TRAIN.studioPrompts prompts, faster once the move has IS_TRAIN.fastFrom stars. Every run's share of
+// hits is the move's stars (IsSave.setMoveStars); a mastered move counts more on stage (IS_MASTERY).
+// Studio (opts.studio: a city id): the comeback prep's practice (prep.js) of the least practised moves;
+// its popup and Back return to the prep, and it saves no lesson stars.
 // The beat is the lesson song's as heard; where no audio runs (a muted headless test) a clock of its own.
 
 // An arrow's character, by its direction's signs (diagonals included).
@@ -25,6 +30,8 @@ const IsTrain = {
   lesson: null, phase: 'off', step: null, move: 0, at: 0,
   prompts: [],        // the on-the-beat guides (chart.js's prompt shape)
   round: 0, roundHits: 0,
+  replay: false,      // the move was learned before this lesson: no tracing, one run (Studio)
+  moveResults: [],    // per move of the lesson: { move, stars, before }
   hits: 0, total: 0,  // on-the-beat prompts hit / given, the whole lesson (the stars)
   lastTouch: 0,       // the beat of the last finger down or track traced (the hint hand after IS_TRAIN.hintBeats)
   posing: false,      // the idols' pose follows the tracing (else they dance the move)
@@ -34,11 +41,18 @@ const IsTrain = {
   allOpen: false,     // debug: every lesson open
 
   init() {
-    $('lessonHome').onclick = () => { TlAudio.sfxBack(); this.enterPicker(); };
+    $('lessonHome').onclick = () => { TlAudio.sfxBack(); this.back(); };
     $('pickHome').onclick = () => { TlAudio.sfxBack(); IsHub.enter(); };
   },
 
   opened(l) { return this.allOpen || !l.after || !!IsSave.d.cities[l.after]; },
+  // Back from a lesson: the prep for Studio, else the picker.
+  back() {
+    const city = this.opts?.studio;
+    if (!city) { this.enterPicker(); return; }
+    this.stop();
+    IsPrep.enter(city);
+  },
 
   // A move's concert swipe as a small picture: its arrows (two, each hand's way, or one in the middle),
   // or the swirl's line.
@@ -93,6 +107,8 @@ const IsTrain = {
     IsMap.leave();
     IsHub.leave();
     IsWardrobe.leave();
+    IsKeys.stop();
+    IsPrep.leave();
     this.stop();
     document.body.dataset.phase = 'picker';
     this.room();
@@ -140,8 +156,10 @@ const IsTrain = {
     IsMap.leave();
     IsHub.leave();
     IsWardrobe.leave();
+    IsKeys.stop();
+    IsPrep.leave();
     this.stop();
-    Object.assign(this, { lesson, opts, move: 0, step: null, hits: 0, total: 0, result: null, prompts: [] });
+    Object.assign(this, { lesson, opts, move: 0, step: null, hits: 0, total: 0, result: null, prompts: [], moveResults: [] });
     document.body.dataset.phase = 'lesson';
     this.room();
     IsSwipe.clear();
@@ -201,6 +219,14 @@ const IsTrain = {
     this.round = 0;
     this.prompts = [];
     this.renderMoves();
+    this.replay = IsSave.d.learned.includes(this.moveId);
+    if (this.replay) {   // learned before: no tracing, the idols dance it and the run starts
+      IsTrace.clear();
+      this.posing = false;
+      this.dance(IS_MOVES[this.moveId].clips[0]);
+      this.toBeat();
+      return;
+    }
     this.hold(IS_MOVES[this.moveId].clips[0]);   // they learn it with the player: still until it is traced
     this.step = 'trace';
     this.lastTouch = this.beat();
@@ -339,10 +365,14 @@ const IsTrain = {
     IsTrace.clear();
     const T = IS_TRAIN;
     const b0 = Math.ceil((this.beat() + T.leadBeats) / 4) * 4;
-    const step = IS_MOVES[this.moveId].kind === 'swirl' ? T.swirlStep : T.beatStep;
-    this.prompts = Array.from({ length: T.beatPrompts }, (_, k) => this.prompt(b0 + k * step));
-    this.total += T.beatPrompts;
-    this.callOut(this.round > 1 ? 'Once more!' : 'Now like on stage!', `${this.howTo(this.moveId)} as the ring closes`, false);
+    const swirl = IS_MOVES[this.moveId].kind === 'swirl';
+    const fast = this.replay && IsSave.moveStarsOf(this.moveId) >= T.fastFrom;
+    const step = swirl ? T.swirlStep : fast ? T.fastStep : T.beatStep;
+    const n = this.replay ? T.studioPrompts : T.beatPrompts;
+    this.prompts = Array.from({ length: n }, (_, k) => this.prompt(b0 + k * step));
+    this.total += n;
+    const title = this.replay ? `${IS_MOVES[this.moveId].name}!` : this.round > 1 ? 'Once more!' : 'Now like on stage!';
+    this.callOut(title, `${this.howTo(this.moveId)} as the ring closes${fast ? ' (faster!)' : ''}`, false);
     this.renderReps();
     TlAudio.sfxNice();
   },
@@ -356,16 +386,30 @@ const IsTrain = {
   // The run is over once every prompt is answered: enough hits (or enough runs) and the move is learned.
   checkRound() {
     if (this.prompts.some((p) => p.state === 'wait')) return;
-    if (this.roundHits >= IS_TRAIN.beatPass || this.round >= IS_TRAIN.rounds) this.toLearned();
+    if (this.replay || this.roundHits >= IS_TRAIN.beatPass || this.round >= IS_TRAIN.rounds) this.toLearned();
     else this.toBeat();
   },
 
+  // The run is the move's stars (its best is saved); a move not learned yet is learned now.
   toLearned() {
     this.step = 'learned';
     this.at = this.beat() + IS_TRAIN.learnedBeats;
+    const share = this.prompts.length ? this.roundHits / this.prompts.length : 1;
+    const S = IS_TRAIN.stars;
+    const stars = share >= S.three ? 3 : share >= S.two ? 2 : 1;
+    const before = IsSave.setMoveStars(this.moveId, stars);
+    this.moveResults.push({ move: this.moveId, stars, before });
     this.prompts = [];
-    IsSave.learnMove(this.moveId);
-    this.callOut(`${IS_MOVES[this.moveId].name}!`, `Learned! On stage: ${this.howTo(this.moveId).toLowerCase()}`, true);
+    const name = IS_MOVES[this.moveId].name;
+    if (this.replay) {
+      const best = IsSave.moveStarsOf(this.moveId);
+      const line = best >= IS_MASTERY.stars ? (before < IS_MASTERY.stars ? 'Mastered! It shines on stage &#10024;' : 'Mastered!')
+        : stars > before ? 'New best! Again for three stars' : 'Three stars masters it';
+      this.callOut(`${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, `${name}: ${line.replace(/&#10024;/, '✨')}`, true);
+    } else {
+      IsSave.learnMove(this.moveId);
+      this.callOut(`${name}!`, `Learned! On stage: ${this.howTo(this.moveId).toLowerCase()}`, true);
+    }
     TlFx.confetti(TlUI.W / 2, TlUI.H * 0.12, 50);
     TlAudio.sfxCheer();
     this.renderMoves(true);
@@ -468,6 +512,7 @@ const IsTrain = {
     TlAudio.sfxCheer();
     const moves = this.lesson.moves;
     const onDone = this.opts?.onDone;
+    if (this.opts?.studio) { this.studioDone(stars); return; }
     if (onDone) {   // the onboarding: on to the audition
       TlUI.popup(`<div class="title">${IS_TRAIN.titles[stars]}</div>
         ${TlUI.stars(stars)}
@@ -489,6 +534,21 @@ const IsTrain = {
       prAgain: () => { TlUI.closePopup(); this.enterPicker(); },
       prHome: () => { TlUI.closePopup(); IsHub.enter(); },
       prConcert: () => { TlUI.closePopup(); IsMap.enter(); },
+    });
+    [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+  },
+
+  // Studio's end: each move's stars from this run (a new best marked), then again or back to the prep.
+  studioDone(stars) {
+    const rows = this.moveResults.map((r) => `<span class="${r.stars > r.before ? 'best' : ''}">${this.glyph(r.move)}${TlUI.stars(r.stars)}${IsSave.mastered(r.move) ? '<small>MASTERED</small>' : r.stars > r.before ? '<small>NEW BEST</small>' : ''}</span>`).join('');
+    TlUI.popup(`<div class="title">${IS_TRAIN.titles[stars]}</div>
+      ${TlUI.stars(stars)}
+      <p>${this.hits} of ${this.total} on the beat</p>
+      <div class="popGlyphs studio">${rows}</div>
+      <p>&#9733;&#9733;&#9733; moves shine on stage</p>
+      <div class="popBtns"><button class="btn violet" id="stAgain">Again</button><button class="btn" id="stBack">Back to prep</button></div>`, {
+      stAgain: () => { TlUI.closePopup(); IsPrep.city = IS_CITIES.find((c) => c.id === this.opts.studio); IsPrep.studio(); },
+      stBack: () => { TlUI.closePopup(); this.back(); },
     });
     [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
   },
@@ -518,6 +578,7 @@ const IsTrain = {
       traced: IsTrace.tracks.map((t) => `${t.side}:${t.done ? 'done' : `${t.pos}/${t.pts.length - 1}`}`),
       prompts: this.prompts.map((p) => `${p.state}${p.done ? `:${p.done.L ? 'L' : ''}${p.done.R ? 'R' : ''}` : ''}`),
       hits: this.hits, total: this.total, learned: IsSave.d.learned.slice(), lessonStars: { ...IsSave.d.lessonStars }, result: this.result,
+      replay: this.replay, studio: this.opts?.studio || null, moveStars: { ...IsSave.d.moveStars }, moveResults: this.moveResults,
       clips: TlIdols.list.map((d) => d.wc?.state?.tracks[0]?.animation?.name),
     };
   },

@@ -3,6 +3,8 @@
 // song's `start` beat; its words are sung over the first `sing` beats, each word's share weighted by its
 // syllables, and the word fills with colour as it is sung. An empty line is an instrumental break (♪).
 // The songs loop (their audio is exactly TL_SONGS[id].beats long), so the lyrics loop with them.
+// The concert shows them too (its own box, #cKaraoke), only the lines of the parts learned (opts.lineOk);
+// there the song plays once, so past the end it shows nothing.
 
 const IS_LYRICS = {
   mirror: { start: 8, sing: 6.5, lines: [        // 112 beats: lines at 8..96, outro from 104
@@ -69,21 +71,27 @@ function isSyllables(word) {
 }
 
 const IsKaraoke = {
+  root: null,         // the box shown (#karaoke in the hub, #cKaraoke on stage): .kNow and .kNext in it
+  lineOk: null,       // (line index) -> show it? (null: every line)
   lyr: null,          // IS_LYRICS entry of the playing song, or null
   beats: 0,           // the song's length in beats (the loop)
   shown: null,        // the line index shown (-1 intro, lines.length outro), null before the first update
   words: [],          // the shown line's words: { el, at, len, p } (at, len in beats from the song's start)
 
-  start(id) {
+  // root: the box (default the hub's); opts.lineOk(idx): whether a line shows (its box hides else).
+  start(id, root = $('karaoke'), opts = {}) {
+    this.root?.classList.remove('on');
+    this.root = root;
+    this.lineOk = opts.lineOk || null;
     this.lyr = IS_LYRICS[id] || null;
     this.beats = TL_SONGS[id].beats;
     this.shown = null;
     this.words = [];
-    $('karaoke').classList.toggle('on', !!this.lyr);
+    root.classList.toggle('on', !!this.lyr && !this.lineOk);   // with lineOk, a line shows it once checked
   },
   stop() {
     this.lyr = null;
-    $('karaoke').classList.remove('on');
+    this.root?.classList.remove('on');
   },
 
   // beat: the song's beat (unwrapped; it loops here).
@@ -103,15 +111,16 @@ const IsKaraoke = {
     const L = this.lyr;
     this.shown = idx;
     this.words = [];
-    const now = $('kNow');
+    const now = this.root.querySelector('.kNow');
     now.textContent = '';
     now.classList.remove('pop');
     const text = idx >= 0 && idx < L.lines.length ? L.lines[idx] : '';
+    if (this.lineOk) this.root.classList.toggle('on', !!text && this.lineOk(idx));
     if (!text) {
-      now.className = 'rest';
+      now.classList.add('rest');
       now.textContent = idx < 0 ? IS_KARAOKE.intro : IS_KARAOKE.rest;
     } else {
-      now.className = '';
+      now.classList.remove('rest');
       const parts = text.split(' ');
       const syl = parts.map(isSyllables);
       const total = syl.reduce((a, n) => a + n, 0);
@@ -132,10 +141,11 @@ const IsKaraoke = {
     // The line after (the first one again past the end, as the song loops).
     let n = idx + 1;
     while (n < L.lines.length && !L.lines[n]) n++;
-    $('kNext').textContent = n < L.lines.length ? L.lines[n] : L.lines[0];
+    const next = n < L.lines.length ? L.lines[n] : this.lineOk ? '' : L.lines[0];
+    this.root.querySelector('.kNext').textContent = this.lineOk && !this.lineOk(n) ? '' : next;
   },
 
   state() {
-    return this.lyr ? { line: this.shown, text: $('kNow').textContent.trim(), sung: this.words.filter((w) => w.p >= 1).length, words: this.words.length } : null;
+    return this.lyr ? { line: this.shown, on: this.root.classList.contains('on'), text: this.root.querySelector('.kNow').textContent.trim(), sung: this.words.filter((w) => w.p >= 1).length, words: this.words.length } : null;
   },
 };
