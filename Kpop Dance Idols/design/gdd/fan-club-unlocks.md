@@ -1,9 +1,9 @@
 # Fan Club Unlocks
 
-> **Status**: Designed, pending review (documents the built system in `idol-stage/fandom.js`; one known bug, see Open Questions #1)
+> **Status**: Designed, pending review (documents the built system in `idol-stage/fandom.js`; one known bug, see Open Questions #1). **Planned change, not built (2026-12-15):** a fifth unlock, the Poster booth at 2,500 fans, from `creative-showcase.md`; every "(planned)" below is that change.
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped (Lean mode)
 > **Author**: Goda + Claude
-> **Last Updated**: 2026-12-14
+> **Last Updated**: 2026-12-15
 > **Last Verified**: 2026-12-14
 > **Implements Pillar**: Fans, not scores (primary) · Make it yours · Be the idol
 >
@@ -14,13 +14,13 @@
 
 ## Summary
 
-The fan club is every fan the group has ever won, added up and never spent. At 500, 1,500, 4,000 and 8,000 fans the player makes something for their fans (a fandom name, a light stick, banners, a deluxe stick), and every later concert's crowd shows it. It's the game's measure of success in place of a score, and it turns a number into a fandom the player designed.
+The fan club is every fan the group has ever won, added up and never spent. At 500, 1,500, 2,500 (planned), 4,000 and 8,000 fans the player makes something for their fans (a fandom name, a light stick, a group poster (planned), banners, a deluxe stick), and every later concert's crowd shows it (the poster hangs in the hub). It's the game's measure of success in place of a score, and it turns a number into a fandom the player designed.
 
 > **Quick reference**: Layer: `Feature` · Priority: `MVP` · Key deps: `Concert rewards, Save, Onboarding` · Category: Progression (inferred from the README; no systems index)
 
 ## Overview
 
-- **What it is:** the fan club is every fan the group has ever won at concerts, added up. It only grows; fans are never spent. Reaching set sizes (500, 1,500, 4,000 and 8,000 fans) unlocks something for the player to **make** for their fans: a fandom name, a light stick, fan banners, and a deluxe light stick.
+- **What it is:** the fan club is every fan the group has ever won at concerts, added up. It only grows; fans are never spent. Reaching set sizes (500, 1,500, 2,500 (planned), 4,000 and 8,000 fans) unlocks something for the player to **make** for their fans: a fandom name, a light stick, a group poster (planned), fan banners, and a deluxe light stick.
 - **How the player meets it:** passively, at first. Fans come from dancing shows. The player acts at each unlock: an "UNLOCKED!" popup leads to a maker screen where they pick words, colours and shapes. From then on every concert shows those choices: the crowd is called by the fandom name, waves the player's light stick and raises their banners.
 - **Data and player view:** one number (`fans`) and a list of reached and made unlocks drive what the hub card, the results and the concert crowd show.
 - **Why it exists:** coins are spent and XP turns into levels, but nothing showed the group *getting popular*. The fan club turns the fan total into a visible identity that grows show by show. It also gives replays a reason beyond coins.
@@ -41,6 +41,7 @@ The fan club is every fan the group has ever won, added up and never spent. At 5
    |---|---|---|
    | 500 | Fandom name | Two words (10 × 10) plus a colour (6). Concert lines and the hub card call the fans by it. |
    | 1,500 | Light stick | Shape (heart, star, round, moon) plus glow (6 colours). Every won fan in the crowd waves it. |
+   | 2,500 *(planned)* | Poster booth | A group-poster maker (background, pose, logo, stickers). Its posters hang in the hub, not in the crowd. Defined in `creative-showcase.md`. |
    | 4,000 | Fan banners | Slogan (6) plus colour (6). Three banners rise once 25% of the crowd is won. |
    | 8,000 | Deluxe stick | Adds crown and bunny shapes plus a rainbow glow to the light stick maker. It has no maker of its own. |
 
@@ -78,6 +79,7 @@ A show can cross several thresholds at once. They all become reached-unseen toge
 | Hub | hub enter | `renderCard()`, `announce()` after the count-up | hub.js |
 | Hints | — | `ready()[0]` → hint over the card (highest priority in the hub) | hints.js |
 | Onboarding | — | makers reuse its panel, tabs, cards and dice | onboard.js |
+| Creative Showcase *(planned)* | the `poster` entry in `IS_FAN_UNLOCKS` (2,500); the maker opens through phase `fanMake` | `made` includes `poster`; posters in `IsSave.d.posters` | fandom.js (entry and routing), `creative-showcase.md` (the maker) |
 
 > `economy-designer`, `systems-designer`, `game-designer` not consulted — Lean mode. Review manually before production.
 
@@ -104,7 +106,7 @@ The **unlock_reached** formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | fan_club | int | 0 – unbounded | calculated | current club size |
-| u.fans | int | 500 / 1,500 / 4,000 / 8,000 | data file (`IS_FAN_UNLOCKS`) | the unlock's threshold; must strictly increase |
+| u.fans | int | 500 / 1,500 / 2,500 (planned) / 4,000 / 8,000 | data file (`IS_FAN_UNLOCKS`) | the unlock's threshold; must strictly increase |
 
 **Output Range:** true or false. Exactly at the threshold counts as reached.
 **Example:** 1,500 fans gives Light stick reached.
@@ -117,19 +119,19 @@ The **unlock_progress** formula is defined as:
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | fan_club | int | 0 – unbounded | calculated | current club size |
-| prev | int | 0 / 500 / 1,500 / 4,000 | data file | the last threshold reached (0 before the first) |
-| next | int | 500 / 1,500 / 4,000 / 8,000 | data file | the lowest threshold not yet reached |
+| prev | int | 0 / 500 / 1,500 / 2,500 (planned) / 4,000 | data file | the last threshold reached (0 before the first) |
+| next | int | 500 / 1,500 / 2,500 (planned) / 4,000 / 8,000 | data file | the lowest threshold not yet reached |
 
 **Output Range:** 0 to just under 1, or exactly 1 once all are reached. This fills the hub card bar, the club road's "next" bar and the results bar. A show that crosses a threshold fills the results bar from 0. Thresholds must strictly increase, or this divides by zero.
-**Example:** 2,700 fans gives (2,700 − 1,500) / (4,000 − 1,500) = 0.48.
+**Example:** 2,700 fans gives (2,700 − 2,500) / (4,000 − 2,500) = 0.13 with the planned Poster unlock. Without it, as built today, it is (2,700 − 1,500) / (4,000 − 1,500) = 0.48.
 
 **Pacing** (unlock lands after…, first passes only; replays add fans too):
 
-| Player (per show) | Name 500 | Stick 1,500 | Banners 4,000 | Deluxe 8,000 |
-|---|---|---|---|---|
-| Perfect, full match (1.5 × listeners) | Seoul | Tokyo | Shanghai | Paris |
-| Expected (85% hits, half match ≈ 1.06 ×) | Seoul | Tokyo (+94 spare) | Sydney | London |
-| Weaker (80% hits, no match = 0.8 ×) | Tokyo | Shanghai | Paris | New York |
+| Player (per show) | Name 500 | Stick 1,500 | Poster 2,500 (planned) | Banners 4,000 | Deluxe 8,000 |
+|---|---|---|---|---|---|
+| Perfect, full match (1.5 × listeners) | Seoul | Tokyo | Shanghai | Shanghai | Paris |
+| Expected (85% hits, half match ≈ 1.06 ×) | Seoul | Tokyo (+94 spare) | Shanghai (+362 spare) | Sydney | London |
+| Weaker (80% hits, no match = 0.8 ×) | Tokyo | Shanghai | Sydney | Paris | New York |
 
 - **1,500 is tight on purpose** (decided 2026-12-14): an average player clears it after Tokyo by about 6%, and weaker players get it one city later. Every unlock still arrives within one city of the expected path.
 - **Feedback loop:** fans → coins → clothes → outfit match → more fans. It's intended and capped at 1.5×. Unlocks are cosmetic and give no bonus, so the fan club adds no loop of its own.
@@ -139,7 +141,7 @@ The **unlock_progress** formula is defined as:
 - **If a show crosses two or more thresholds** (a big show, or replays at a high fan count): the results show a chip for each and fill the bar from 0 toward the next unlock. The hub announces one per visit, lowest first. The others show NEW! and the hint until announced.
 - **If another popup is open when the announce timer fires** (e.g. the player tapped the coin pill during the count-up), or the player leaves the hub first: no popup this visit. It shows on the next hub visit, since it's still unseen.
 - **If the player taps "Later":** the unlock is seen but not made. The card keeps NEW! and the hint "New: X! Tap to make it" stays (top priority among hub hints) until the maker is opened. Stick and banners still show at concerts with defaults; the name doesn't.
-- **If a save from before the fan club loads:** `fans` = the sum of each city's best show. Every threshold already passed becomes reached-unseen and announces one per hub visit. With 9,000 fans that's 4 visits of popups.
+- **If a save from before the fan club loads:** `fans` = the sum of each city's best show. Every threshold already passed becomes reached-unseen and announces one per hub visit. With 9,000 fans that's 4 visits of popups as built, 5 with the planned Poster unlock.
 - **If a save is missing `fandom`, or some of its keys:** defaults fill in (Starlights, pink; pink heart stick; lemon slogan 0; nothing seen or made).
 - **If the player opens a maker and taps Done without choosing:** it counts as made with the defaults. That's intended, since the defaults are valid choices.
 - **If deluxe is reached and the light stick maker is opened** (Make or Edit): both stick and deluxe are marked made. Crown, bunny and rainbow stay available for good, because they depend on fans, not on made.
@@ -147,7 +149,7 @@ The **unlock_progress** formula is defined as:
 - **If fans equal a threshold exactly:** it's reached (≥).
 - **If a show wins 0 fans:** the club doesn't change, the bar doesn't move and there's no chip.
 - **If fewer than 25% of the crowd is won at a show:** banners don't rise that show, even if unlocked.
-- **If all four are reached:** the card says "Every unlock reached!" with a full bar. Fans keep adding up with nothing further to unlock (see Open Questions).
+- **If all are reached (four as built, five with the planned Poster unlock):** the card says "Every unlock reached!" with a full bar. Fans keep adding up with nothing further to unlock (see Open Questions).
 - **Degenerate strategy, replaying Seoul:** at most 900 fans per replay, so about 9 replays reach 8,000. It's harmless (cosmetic only, and fans are never spent), so no guard.
 
 > `systems-designer` not consulted — Lean mode. Review manually before production.
@@ -173,6 +175,7 @@ No other system has a GDD yet: every link below is **provisional** (designed onl
 | Results screen | Soft | `IS_FAN_UNLOCKS`, `IsFandom.next()`, `progress()`, `icon()` |
 | Hub | Soft | `renderCard()`, `announce()`, `openClub()` |
 | "What next" hints | Soft | `IsFandom.ready()` |
+| Creative Showcase (poster booth) *(planned)* | **Hard** for the booth | needs the 2,500 `IS_FAN_UNLOCKS` entry and the `fanMake` routing; GDD: `creative-showcase.md` |
 
 **Not a dependency, but kept consistent:** the coin wallet. Coins come from the same fans but are a separate track, and its explainer promises "Fans are never spent". This system must never spend fans.
 
@@ -190,7 +193,11 @@ No other system has a GDD yet: every link below is **provisional** (designed onl
 
 ## Cross-References
 
-None. No other system has a design doc yet. Link concert rewards, save, onboarding and concert crowd here once they get one.
+| Document | Element referenced | Nature |
+|---|---|---|
+| `design/gdd/creative-showcase.md` | the planned 2,500 Poster booth unlock, its maker, the asset rewards | planned change; that GDD owns the booth, this one owns the thresholds and formulas |
+
+No other system has a design doc yet. Link concert rewards, save, onboarding and concert crowd here once they get one.
 
 ## Acceptance Criteria
 
@@ -212,15 +219,15 @@ None. No other system has a design doc yet. Link concert rewards, save, onboardi
 
 **Formulas**
 
-13. **[A]** **GIVEN** 0 / 2,700 / 8,000 / 20,000 fans, **WHEN** `progress()` is read, **THEN** it returns 0 / 0.48 / 1 / 1, and the hub card says "Every unlock reached!" at 8,000 and above.
-14. **[A]** **GIVEN** 1,400 fans, **WHEN** a show wins 3,000, **THEN** the results show chips for Light stick and Fan banners, and the bar fills from 0 to (4,400 − 4,000) / 4,000 = 10%.
+13. **[A]** **GIVEN** 0 / 2,700 / 8,000 / 20,000 fans, **WHEN** `progress()` is read, **THEN** it returns 0 / 0.48 / 1 / 1 as built (0 / 0.13 / 1 / 1 with the planned Poster unlock), and the hub card says "Every unlock reached!" at 8,000 and above.
+14. **[A]** **GIVEN** 1,400 fans, **WHEN** a show wins 3,000, **THEN** the results show chips for Light stick and Fan banners (and Poster booth, once planned), and the bar fills from 0 to (4,400 − 4,000) / 4,000 = 10%.
 
 **Edge cases**
 
 15. **[A]** **GIVEN** a show that crossed two thresholds, **WHEN** the player enters the hub twice, **THEN** the first visit announces the lower unlock and the second visit the higher one.
 16. **[S]** **GIVEN** an unlock where the player tapped "Later", **WHEN** the hub shows, **THEN** the card shows NEW! and the hint "New: [name]! Tap to make it ✨" stays until its maker is opened.
 17. **[A]** **GIVEN** stick "Later", then 8,000 reached, **WHEN** the player taps "Let's make it!" on Deluxe, **THEN** `made` includes both `deluxe` and `stick`, and NEW! clears. *(This fails as built; it's the known bug.)*
-18. **[A]** **GIVEN** an old save without `fans` and with city bests of 600 / 900 / 1,200, **WHEN** it loads, **THEN** fans = 2,700, Fandom name and Light stick are reached and unseen, and nothing is made.
+18. **[A]** **GIVEN** an old save without `fans` and with city bests of 600 / 900 / 1,200, **WHEN** it loads, **THEN** fans = 2,700, Fandom name and Light stick are reached and unseen (and Poster booth, once planned), and nothing is made.
 
 Feel ("is the popup exciting?") is left to playtest, not a criterion.
 
