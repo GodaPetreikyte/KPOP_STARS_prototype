@@ -32,7 +32,7 @@ const IS_GUIDE_LOOK = {
 
 const IsSwipe = {
   cv: null, g: null, W: 1, H: 1,
-  strokes: new Map(),   // pointerId -> { id, pts: [[x, y, t]], zone, prompt, half ('L'|'R' basic), good, bad }
+  strokes: new Map(),   // pointerId -> { id, pts: [[x, y, t]], zone, prompt, half ('L'|'R' basic; 'LR'|'RL' when it answers both, its own side first), good, bad }
   trails: [],           // finished strokes fading: { pts, t0, good, bad }
   fades: [],            // arrows after their answer: { p, side ('L'|'R'|'C'), t0, hit }
   now: 0,
@@ -89,9 +89,13 @@ const IsSwipe = {
     this.g.clearRect(0, 0, this.W, this.H);
   },
 
+  // The middle ('C') is IS_ZONES' left..right, widened to the swirl guide's width (and a finger's
+  // reach past it) where that is wider: on a 4:3 screen the swirl reaches past the middle third, and a
+  // Twirl or Wave Arm drawn from its start dot must still count.
   zoneAt(x) {
-    const f = x / this.W;
-    return f < IS_ZONES.left ? 'L' : f > IS_ZONES.right ? 'R' : 'C';
+    const half = Math.max((IS_ZONES.right - IS_ZONES.left) / 2 * this.W, (IS_ZONES.swirlSize / 2 + IS_ZONES.swirlReach) * this.H);
+    const d = x - this.W / 2;
+    return d < -half ? 'L' : d > half ? 'R' : 'C';
   },
 
   // ---- geometry
@@ -103,10 +107,15 @@ const IsSwipe = {
   },
   // The halves of the screen: a basic swipe belongs to the side it starts on.
   halfAt(x) { return x < this.W / 2 ? 'L' : 'R'; },
-  // A basic prompt whose two arrows point the same way (↑↑, ↓↓): one stroke in the middle may do both.
+  // A basic prompt whose two arrows point the same way (↑↑, ↓↓): one stroke on either side does both.
   sameWay(p) {
     const { L, R } = IS_MOVES[p.move].dirs;
-    return !!L && !!R && L[0] === R[0] && L[1] === R[1];
+    return this.isPair(p) && L[0] === R[0] && L[1] === R[1];
+  },
+  // A basic prompt with an arrow on each side (↑↑, ↓↓, ←→), not a one-arrow diagonal.
+  isPair(p) {
+    const { L, R } = IS_MOVES[p.move].dirs;
+    return !!L && !!R;
   },
   // The side a stroke from `half` answers on a basic prompt: its own, or a one-sided move's only arrow.
   sideFor(p, half) {
@@ -145,8 +154,9 @@ const IsSwipe = {
   // false when it does not count, short(p, s) optional }.
   //   start: the middle takes an open swirl (one stroke at a time); anywhere else the half of the screen
   //          is the hand, taking the first open basic prompt whose arrow on that side (or whose only
-  //          arrow) is not done yet; a stroke starting in the middle on a same-way pair (↑↑, ↓↓, neither
-  //          hand done) answers both arrows as one hand (on.hand once; no DOUBLE). Open prompts include a
+  //          arrow) is not done yet; a stroke on a same-way pair (↑↑, ↓↓, neither hand done), from
+  //          either side, answers both arrows as one hand (on.hand once; no DOUBLE), and so does one on
+  //          any pair (←→ too) in the one-hand debug mode (IsMain.oneHand). Open prompts include a
   //          hit one whose other arrow is still up (p.more: the DOUBLE);
   //   basic: judged once, when the stroke is IS_SWIPE.min long: its direction (first point to last)
   //          within IS_SWIPE.dirDeg of that hand's arrow -> on.hand, else on.wrong (the hand may swipe
@@ -156,26 +166,29 @@ const IsSwipe = {
     if (kind === 'start') {
       const swirl = s.zone === 'C' && open.find((q) => q.kind === 'swirl' && !q.claimed);
       if (swirl) { s.prompt = swirl; swirl.claimed = s.id; return; }
-      // one stroke in the middle answers both hands of a same-way pair (↑↑, ↓↓) neither hand has done
-      const pair = s.zone === 'C' && open.find((q) => q.kind === 'basic' && this.sameWay(q) && !q.done.L && !q.done.R);
-      if (pair) { s.prompt = pair; s.half = 'LR'; return; }
       const half = this.halfAt(s.pts[0][0]);
       const p = open.find((q) => q.kind === 'basic' && !q.done[this.sideFor(q, half)]);
-      if (p) { s.prompt = p; s.half = this.sideFor(p, half); }
+      if (!p) return;
+      s.prompt = p;
+      // one stroke answers both hands of a two-arrow move neither hand has done: on a same-way pair
+      // (↑↑, ↓↓) always, on any pair (←→ too) in the one-hand debug mode. s.half: its own side first.
+      const own = this.sideFor(p, half);
+      const both = this.isPair(p) && !p.done.L && !p.done.R && (this.sameWay(p) || IsMain.oneHand);
+      s.half = both ? own + (own === 'L' ? 'R' : 'L') : own;
       return;
     }
     const p = s.prompt;
     if (!p || (p.state !== 'wait' && !p.more)) return;
     const len = this.length(s);
     if (p.kind === 'basic') {
-      const halves = s.half === 'LR' ? ['L', 'R'] : [s.half];
+      const halves = s.half.split('');
       if (len < IS_SWIPE.min * this.H || halves.some((h) => p.done[h])) return;   // not a swipe yet (or a tap)
       const dir = IS_MOVES[p.move].dirs[halves[0]];
       s.prompt = null;
       if (this.dirOk(s, dir)) {
         s.good = true;
         const q = this.angleQuality(s, dir);
-        if (halves.length > 1) { p.done.R = q; this.answered(p, 'R', true); }   // one hand for both arrows
+        if (halves.length > 1) { p.done[halves[1]] = q; this.answered(p, halves[1], true); }   // one hand for both arrows
         on.hand(p, halves[0], q);
       } else { s.bad = true; on.wrong(p, s); }
     } else if (kind === 'end') {

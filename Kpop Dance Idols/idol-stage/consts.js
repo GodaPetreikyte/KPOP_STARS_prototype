@@ -130,7 +130,8 @@ const IS_PROMPT = { show: 2, open: 2, close: 1, popBeats: 0.35 };
 // Screen zones (shares of the stage width). A basic swipe's side is the half of the screen it starts
 // in; while a swirl is open, a stroke starting between `left` and `right` goes to the swirl. Guides: a
 // basic arrow is drawn at `sideX` from each edge, `len` of the stage height long; a swirl `swirlSize`.
-const IS_ZONES = { left: 0.36, right: 0.64, sideX: 0.19, y: 0.5, len: 0.3, swirlSize: 0.42 };
+// Where the swirl is wider than left..right (4:3 screens), the middle widens to it plus `swirlReach`.
+const IS_ZONES = { left: 0.36, right: 0.64, sideX: 0.19, y: 0.5, len: 0.3, swirlSize: 0.42, swirlReach: 0.06 };
 // A stroke is a swipe once this long (share of stage height); a swirl needs `swirlMin` drawn. A
 // basic swipe counts when its direction (first point to last) is within `dirDeg` of the arrow's; a
 // wrong direction does not count (the hand may swipe again inside the window). perfectDeg/greatDeg choose

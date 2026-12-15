@@ -1,6 +1,6 @@
 // debug.js — the in-game debug panel for testing on a PC: the ` key opens and closes it (no button on
 // screen, so testers on touch devices never see it). Options:
-//   One hand counts for both  one swipe on either side completes a two-handed move (IsMain.oneHand,
+//   One hand counts for both  one swipe on either side clears both arrows of a two-arrow move, ←→ too (IsMain.oneHand,
 //                             remembered on this browser; a badge shows while it is on)
 //   All moves learned         every move, swirls too (off: nothing learned, as a fresh save); restarts
 //                             the concert, or redraws the Training picker

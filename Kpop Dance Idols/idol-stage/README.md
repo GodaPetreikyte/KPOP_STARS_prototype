@@ -23,8 +23,8 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
    quick gold blink). **One hand is always enough:** the first right swipe is the full hit (fans, combo,
    pose, no lost star). On a two-arrow move the other arrow stays up until the window closes; swiping it
    too is a **DOUBLE** (a gold pop, a bell, and a quarter of a hit's fans more, `IS_DOUBLE`; never
-   stars), and left alone it just fades (never grey). On ↑↑ and ↓↓ one swipe starting in the middle
-   third counts for both arrows as one hand (no DOUBLE). No right swipe is a miss. Each hit wins
+   stars), and left alone it just fades (never grey). On ↑↑ and ↓↓ one swipe on either side clears
+   both arrows as one hand (no DOUBLE). No right swipe is a miss. Each hit wins
    listeners as fans, and the idols dance the move being prompted. The fan bar shows the hits and the
    outfit; DOUBLE fans go to the fan number and the show's total.
 
