@@ -40,7 +40,7 @@ Read:
 - `Kpop Dance Idols/idol-stage/README.md`: what is built (the concert, Training/Studio, prep, map,
   wardrobe, fan club, hub, onboarding) and the progression section.
 - **Content cost, from the code:** what a new city, song, move, outfit or stage costs today. Grep
-  `idol-stage/consts.js` (`IS_CITIES`, `IS_SONG_PARTS`, `IS_STAGE_STYLES`, `IS_LESSONS`), `closet.js`
+  `idol-stage/comebacks.js` (`IS_COMEBACKS` with each `stage`, `IS_SONG_PARTS`), `consts.js` (`IS_LESSONS`), `closet.js`
   and `lyrics.js` for which content is **data only** (a table row) and which needs **new art, animation,
   music or code**. This decides what is cheap to update.
 
@@ -72,7 +72,11 @@ Then pick the N most different and promising and develop each as a **whole-loop 
 - **between drops**: what a player who has finished everything new does, with at least one answer each for
   play, create, master and care (`references/loop-lenses.md`), and a sample week in month 2 with no drop.
   A direction with no answer here is "one and done": fix it or drop it;
-- the risks and the riskiest assumption.
+- the risks and the riskiest assumption;
+- **its systems, sorted as essential (the game doesn't hold up without it) or secondary (the game
+  works without it at first), each run through the 16 system questions**
+  (`references/system-questions.md`, the team's standing check, 2026-12-16). Full answers go in the
+  saved file; the reply shows a summary.
 
 **Rules:**
 - **Lines we don't cross are hard limits**: no reading to proceed, no buy prompts on the child's path, no
