@@ -1,8 +1,7 @@
 // prep.js — the comeback prep (body[data-phase=prep]): after landing in a city (IsMap), the group gets
 // ready for its concert in three steps, each a card, and everything practised shows on stage:
-//   1 ♪ Learn the song   the song's parts (IS_SONG_PARTS), each with its Melody Keys stars (keys.js);
-//                        the key part (the chorus) unlocks the concert; a part not learned plays muffled
-//                        on stage, a learned one full, with its lyrics and the fans chanting;
+//   1 ♪ Learn the song   the whole song in one Melody Keys run (keys.js), its stars and PERFECT medal;
+//                        one star unlocks the concert, where the song plays full with its lyrics;
 //   2 💃 Learn the dance the moves the concert asks for (the learned ones), each with its stars; Studio
 //                        practises the least practised (Training, IS_TRAIN.studioMoves); a mastered move
 //                        counts more on stage (IS_MASTERY);
@@ -55,11 +54,10 @@ const IsPrep = {
     const song = TL_SONGS[c.song];
     const theme = TL_THEMES[c.vibe];
     const open = IsSave.songOpen(c.song);
-    const keyPart = IS_SONG_PARTS[c.song].find((p) => p.key);
     const parts = IS_SONG_PARTS[c.song].map((p) => {
       const st = IsSave.partStars(c.song, p.id);
       return `<button class="prPart ${st ? 'done' : ''} ${p.key ? 'key' : ''}" data-part="${p.id}">
-        <b>${p.name}</b>${p.key && !st ? '<em>unlocks the show</em>' : ''}${TlUI.stars(st)}<i class="prPlay">&#9654;</i></button>`;
+        <b>Sing it!</b>${p.key && !st ? '<em>unlocks the show</em>' : ''}${IsRewards.medal(`song:${c.song}`)}${TlUI.stars(st)}<i class="prPlay">&#9654;</i></button>`;
     }).join('');
     const moves = IsSave.d.learned.filter((m) => IS_MOVES[m]).map((m) => {
       const st = IsSave.moveStarsOf(m);
@@ -70,7 +68,7 @@ const IsPrep = {
     $('prepCards').innerHTML = `
       <div class="prCard" id="prSong"><div class="prHead"><span class="prN">1</span><b>Learn the song</b></div>
         <small>&#9835; ${song.name}</small><div class="prParts">${parts}</div>
-        <p>Learned parts play full on stage</p></div>
+        <p>&#9733; opens the show &middot; &#9733;&#9733;&#9733; wins a medal</p></div>
       <div class="prCard" id="prDance"><div class="prHead"><span class="prN">2</span><b>Learn the dance</b></div>
         <div class="prMoves">${moves}</div>
         <p>&#9733;&#9733;&#9733; moves shine on stage</p>
@@ -81,10 +79,10 @@ const IsPrep = {
         <p>${fit >= 1 - 1e-6 ? 'Perfect vibe! Max bonus fans' : 'Match the theme for bonus fans'}</p>
         <button class="btn violet" id="prDress">Dress up &#9654;</button></div>`;
     $('prepGo').className = `btn ${open ? '' : 'off'}`;
-    $('prepGo').innerHTML = open ? 'Go on stage! &#10024;' : `&#128274; Learn the ${keyPart.name} first`;
+    $('prepGo').innerHTML = open ? 'Go on stage! &#10024;' : '&#128274; Learn the song first';
     $('prepGo').onclick = () => this.go();
     for (const b of $('prepCards').querySelectorAll('.prPart')) {
-      b.onclick = () => { TlAudio.sfxTap(); this.leave(); IsKeys.start(c.song, b.dataset.part, { city: c.id }); };
+      b.onclick = () => { TlAudio.sfxTap(); this.leave(); IsKeys.start(c.song, { city: c.id }); };
     }
     $('prStudio').onclick = () => this.studio();
     $('prDress').onclick = () => { TlAudio.sfxTap(); this.leave(); IsWardrobe.comebackFor(c.id); };

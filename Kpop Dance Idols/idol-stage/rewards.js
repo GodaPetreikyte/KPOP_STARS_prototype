@@ -56,6 +56,24 @@ const IsRewards = {
       <span class="rwAssetsRow">${ids.map((id, k) => this.chip(id, { fresh: true, delay: 0.5 + k * 0.25 })).join('')}</span></div>`;
   },
 
+  // A practice game's popup rewards (Melody Keys, a Training lesson, Studio): XP and coins for new stars,
+  // the PERFECT medal of a 3-star run ("NEW" when it beats the best). `got`: { xp, coins, newStars,
+  // medal, medalBefore }. The coins also count up on the next wallet pill (IsWallet.gain).
+  practiceHtml(got) {
+    const out = [];
+    const why = got.newStars ? `${got.newStars} new star${got.newStars > 1 ? 's' : ''}` : '';
+    if (got.xp) out.push(`<div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${got.xp}<small>${why}</small></div>`);
+    if (got.coins) out.push(`<div class="reward"><img class="rwIco" src="${IS_WALLET.coin}" alt="Coins">+${got.coins}</div>`);
+    if (got.medal) out.push(`<div class="reward rwMedal m${got.medal}"><span class="medal">${IS_MEDAL.icons[got.medal]}</span>${got.medal > (got.medalBefore || 0) ? '<small>NEW</small>' : ''}</div>`);
+    if (got.coins) IsWallet.gain(0, got.coins);
+    return out.length ? `<div class="rewards">${out.join('')}</div>` : '';
+  },
+  // A card's medal (the best for `key`), or nothing.
+  medal(key) {
+    const m = IsSave.medalOf(key);
+    return m ? `<span class="cardMedal" title="${IS_MEDAL.names[m]}">${IS_MEDAL.icons[m]}</span>` : '';
+  },
+
   // Owned asset ids of one kind, in tour order.
   owned(kind) {
     const all = kind === 'song' ? [...new Set(IS_CITIES.map((c) => `song:${c.song}`))] : IS_CITIES.map((c) => `${kind}:${c.id}`);

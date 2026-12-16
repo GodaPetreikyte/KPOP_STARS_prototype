@@ -10,6 +10,7 @@ const IsSave = {
       fans: 0,               // the fan club: every fan won at every concert, added up
       learned: [], lessonStars: {},   // moves learned in Training; best stars per lesson id
       moveStars: {},         // move id -> best stars of its on-the-beat runs (Training, Studio)
+      medals: {},            // 'song:<id>' / 'lesson:<id>' -> best PERFECT medal, 1 bronze .. 3 gold (IS_MEDAL)
       songParts: {},         // song id -> { part id -> best stars } in Melody Keys (one star: learned)
       owned: [],             // closet item ids bought (IsCloset)
       looks: Object.fromEntries(TL_IDOLS.map((i) => [i.id, IsCloset.freshLook()])),   // per idol, IsCloset's look
@@ -51,7 +52,15 @@ const IsSave = {
     out.learned = [...new Set((d.learned || []).filter((m) => IS_MOVES[m]))];
     out.lessonStars = { ...d.lessonStars };
     out.moveStars = { ...d.moveStars };
-    out.songParts = Object.fromEntries(Object.entries(d.songParts || {}).map(([k, v]) => [k, { ...v }]));
+    out.medals = { ...d.medals };
+    // a song is one part now: a save from the part-by-part build keeps its best part's stars as the song's
+    out.songParts = Object.fromEntries(Object.entries(d.songParts || {}).map(([k, v]) => {
+      const ids = new Set((IS_SONG_PARTS[k] || []).map((p) => p.id));
+      const stale = Object.keys(v).filter((id) => !ids.has(id));
+      if (!stale.length) return [k, { ...v }];
+      const key = (IS_SONG_PARTS[k] || []).find((p) => p.key);
+      return [k, key ? { [key.id]: Math.max(0, ...Object.values(v)) } : {}];
+    }));
     // a save from before song learning: a played city's song has its key part (the concert played it)
     if (!d.songParts) {
       for (const id of Object.keys(out.cities)) {
@@ -177,16 +186,27 @@ const IsSave = {
     const key = IS_SONG_PARTS[songId]?.find((p) => p.key);
     return !key || this.partStars(songId, key.id) > 0;
   },
-  // A Melody Keys game's end: the part's best stars, XP for the new ones. Returns what was given.
-  finishPart(songId, partId, stars) {
+  // A Melody Keys game's end: the part's best stars, XP and coins for the new ones, the PERFECT medal
+  // (0 none .. 3 gold). Returns what was given.
+  finishPart(songId, partId, stars, medal = 0) {
     const before = this.partStars(songId, partId);
     const newStars = Math.max(0, stars - before);
     const xp = newStars * IS_KEYS.xpPerNewStar;
+    const coins = newStars * IS_KEYS.coinsPerNewStar;
     const levelBefore = this.d.level;
     this.d.songParts[songId] = { ...this.d.songParts[songId], [partId]: Math.max(before, stars) };
     this.addXp(xp);
+    this.d.coins += coins;
+    const medalBefore = this.setMedal(`song:${songId}`, medal);
     this.write();
-    return { newStars, xp, before, levelBefore, levelAfter: this.d.level };
+    return { newStars, xp, coins, before, medal, medalBefore, levelBefore, levelAfter: this.d.level };
+  },
+  medalOf(key) { return this.d.medals[key] || 0; },
+  // Keeps the best medal for `key`. Returns the one before.
+  setMedal(key, medal) {
+    const before = this.medalOf(key);
+    if (medal > before) this.d.medals[key] = medal;
+    return before;
   },
   // Debug: every song's parts at `stars` (0 forgets them).
   setAllParts(stars) {
@@ -195,16 +215,19 @@ const IsSave = {
   },
   moveStarsOf(id) { return this.d.moveStars[id] || 0; },
   mastered(id) { return this.moveStarsOf(id) >= IS_MASTERY.stars; },
-  // A move's on-the-beat run: its best stars. Returns the stars before.
+  // A move's on-the-beat run: its best stars, coins for the new ones. Returns { before, coins }.
   setMoveStars(id, stars) {
     const before = this.moveStarsOf(id);
+    const coins = Math.max(0, stars - before) * IS_TRAIN.coinsPerMoveStar;
     this.d.moveStars[id] = Math.max(before, stars);
+    this.d.coins += coins;
     this.write();
-    return before;
+    return { before, coins };
   },
 
   // A lesson's end: its best stars, and XP for the stars that are new. Returns what was given.
-  finishLesson(lessonId, stars) {
+  finishLesson(lessonId, stars, medal = 0) {
+    const medalBefore = this.setMedal(`lesson:${lessonId}`, medal);
     const before = this.d.lessonStars[lessonId] || 0;
     const newStars = Math.max(0, stars - before);
     const xp = newStars * IS_TRAIN.xpPerNewStar;
@@ -212,7 +235,7 @@ const IsSave = {
     this.d.lessonStars[lessonId] = Math.max(before, stars);
     this.addXp(xp);
     this.write();
-    return { newStars, xp, levelBefore, levelAfter: this.d.level };
+    return { newStars, xp, medal, medalBefore, levelBefore, levelAfter: this.d.level };
   },
 
   // After a concert: rewards, the fan club, the city's best, where the plane is. Returns what was given:

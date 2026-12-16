@@ -307,6 +307,26 @@
   .lessonCard.locked .lockCover { display: flex; }
   .lessonCard .lockCover i { width: 9cqh; height: 9cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
   .lessonCard .stars i { width: 4cqh; height: 4cqh; }
+  /* the Songs shelf (IsTrain.renderSongs): Melody Keys for a whole song */
+  .pickHead { align-self: flex-start; font-weight: 800; font-size: 2.8cqh; margin-bottom: -1cqh; }
+  #songCards { display: flex; gap: 2cqh; width: 100%; }
+  .songCard { flex: 1; position: relative; display: flex; align-items: center; gap: 1cqh; padding: 1.2cqh 1.6cqh; border-radius: 2.2cqh;
+    background: #fbefff; color: var(--ink); font: inherit; box-shadow: inset 0 -.5cqh 0 rgba(120,60,180,.25); transition: scale .12s; }
+  .songCard:active { scale: .95; }
+  .songCard b { font-size: 2.6cqh; text-align: left; white-space: nowrap; }
+  .songCard .songNote { font-style: normal; font-size: 3.4cqh; color: #ff5fa8; }
+  .songCard .stars { margin-left: auto; }
+  .songCard .stars i { width: 3.2cqh; height: 3.2cqh; }
+  .songCard.locked { background: #d9cdee; }
+  .songCard.locked > :not(.lockCover) { visibility: hidden; }
+  .songCard .lockCover { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; gap: 1cqh; font-weight: 800; font-size: 2.4cqh; }
+  .songCard.locked .lockCover { display: flex; }
+  .songCard .lockCover i { width: 5cqh; height: 5cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+  /* the PERFECT medal (IS_MEDAL): on a card, and in a practice popup's rewards */
+  .cardMedal { font-size: 3.2cqh; line-height: 1; filter: drop-shadow(0 .3cqh .3cqh rgba(60,20,120,.35)); }
+  .lessonCard .cardMedal { position: absolute; top: 1cqh; left: 1.2cqh; }
+  .rwMedal .medal { font-size: 5.4cqh; line-height: 1; animation: medalIn .6s .5s both cubic-bezier(.3,1.6,.5,1); }
+  @keyframes medalIn { from { scale: 0; rotate: -30deg; } }
   #lessonMoves { left: 50%; bottom: 2.4cqh; translate: -50% 0; padding: 1cqh 1.4cqh; display: flex; align-items: center; gap: 1cqh; }
   #lessonMoves .title { font-size: 2.6cqh; padding: 0 1cqh; }
   #lmList { display: flex; gap: 1cqh; }
@@ -813,7 +833,8 @@
     <button class="roundBtn homeBtn" id="pickHome"><img src="tour-loop/assets/ui/home.webp" alt="World map"></button>
     <div class="panel" id="pickPanel"><div class="title">Training</div>
       <p>Learn each move's swipe with the girls, then use it on stage</p>
-      <div id="lessonCards"></div><div id="pickFoot"></div></div>
+      <div id="lessonCards"></div>
+      <div class="pickHead">&#9835; Songs</div><div id="songCards"></div><div id="pickFoot"></div></div>
   </section>
   <section class="screen" id="scrLesson">
     <button class="roundBtn homeBtn" id="lessonHome"><img src="tour-loop/assets/ui/home.webp" alt="Back"></button>

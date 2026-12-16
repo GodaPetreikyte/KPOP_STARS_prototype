@@ -95,14 +95,26 @@ hub's Training button pulses, because a concert only uses the moves that have be
   run repeats once, then the move passes anyway.
 - **Step 3: learned.** The move's name and how it's done on stage. It's saved at once and used in
   concerts from then on.
-- **The end.** A popup with stars from the on-the-beat hits, XP for new stars, the new moves' swipes, and
-  buttons for Training and the world map. The concert's results popup has a Training button too.
+- **The end.** A popup with stars from the on-the-beat hits, XP for new lesson stars, coins for new move
+  stars, the PERFECT medal of a 3-star lesson (see below), the new moves' swipes, and buttons for Training
+  and the world map. The concert's results popup has a Training button too.
 
 - **Replays: the tracing is a tutorial once.** A move already learned skips steps 1 and 3: straight to
   one run of 6 prompts, two beats apart instead of four once the move has 2 stars. Every run gives the
   move stars from its share of hits (the best is kept, `IsSave.d.moveStars`), and a 3-star move is
   **mastered**: on stage its NICE timing counts as GREAT (`IS_MASTERY`). The comeback prep's Studio is
   this run (see "The comeback prep").
+
+- **The Songs shelf.** Under the lessons, one card a song in tour order: Melody Keys on the whole song
+  (see "The comeback prep"), open once a city with that song is open on the map (else a lock and the
+  city's name). Its stars and medal show on the card; Back and the popup return to Training. Play it as
+  often as wanted.
+- **Coins and medals from practice.** New stars pay once: **15 coins** for each new song star
+  (`IS_KEYS.coinsPerNewStar`) and **5 coins** for each new move star, in a lesson or Studio
+  (`IS_TRAIN.coinsPerMoveStar`). A replay that beats nothing pays nothing, so there is no farming and no
+  daily cap to explain. After three stars the goal is the **PERFECT medal**: a 3-star run's share of
+  PERFECT hits wins bronze (40%), silver (65%) or gold (85%) (`IS_MEDAL`). The best is kept per song and
+  lesson (`IsSave.d.medals`) and shows on the cards; it pays nothing.
 
 Each move has one dance clip (`IS_MOVES[].clips`), the same in Training and on stage. Tuning is in
 `IS_TRAIN`.
@@ -138,27 +150,28 @@ Tuning is in `IS_MAP`.
 After landing, the group gets ready for the city's concert on the prep board: three step cards over the
 studio, and **Go on stage!** under them. Everything practised shows on stage.
 
-1. **Learn the song** (Melody Keys, `keys.js`). Each song is cut into parts (`IS_SONG_PARTS`: Verse,
-   Chorus, Finale, by lyric lines). A part is learned with one star, and the **Chorus unlocks the
-   concert**: until then Go on stage shakes the song card ("Learn the Chorus first!").
-   - **The game.** The song plays from 4 beats before the part. Its sung words fall as tiles onto three
+1. **Learn the song** (Melody Keys, `keys.js`). One run is **the whole song** (`IS_SONG_PARTS` has one
+   part a song, all its lyric lines). One star learns it and **unlocks the concert**: until then Go on
+   stage shakes the song card ("Learn the song first!"). The same game is on Training's Songs shelf.
+   - **The game.** The song plays from 4 beats before its first line. Its sung words fall as tiles onto three
      big keys (one tile a word, timed by the karaoke's syllables; the keys walk a little seeded tune per
      line). Tapping the key as a tile lands sings it: the word turns gold in the line at the top
      (PERFECT within 0.18 beats, GOOD within 0.45). Stars from the share of words sung: 40% / 70% / 90%.
-     A part is 2 to 6 lines (about 10 to 25 seconds). The hint hand taps the keys in a save's first game.
-     XP 5 for each new star. Tuning in `IS_KEYS`.
-   - **On stage.** A part not learned plays **muffled** (a low-pass on the music, `IS_SONG_LEARN`) with
-     no lyrics. A learned part plays full, its lyrics show over the crowd (`#cKaraoke`, the hub's karaoke
-     code), and the fans chant "hey! hey!" as it starts. The songs have no separate vocal track, so
-     muffling stands in for "no vocals".
+     A run is 12 to 16 lines (about a minute). The hint hand taps the keys in a save's first game.
+     5 XP and 15 coins for each new star, and the PERFECT medal after three (see Training). Tuning in
+     `IS_KEYS`.
+   - **On stage.** A learned song plays full, its lyrics show over the crowd (`#cKaraoke`, the hub's
+     karaoke code), and the fans chant "hey! hey!" as it starts. The part code stays: a song split into
+     parts again would play an unlearned part **muffled** (a low-pass, `IS_SONG_LEARN`) with no lyrics.
 2. **Learn the dance.** Every learned move with its stars; **Studio** runs Training's replay of the 3
    least practised moves on the city's song (no tracing, one run each) and returns to the prep.
    Mastered moves count more on stage.
 3. **Dress up.** The theme, how well the group fits it, and the comeback wardrobe below (optional: its
    bonus is fans, never a lock). The wardrobe's Back returns to the prep; its Go on stage checks the song.
 
-The hint bubble points at the Chorus until it is learned, then at Go on stage for a city never played.
-A save from before song learning has the Chorus of every played city's song.
+The hint bubble points at the song until it is learned, then at Go on stage for a city never played.
+A save from before song learning has every played city's song; a save from the part-by-part build keeps
+its best part's stars as the song's.
 
 ## The comeback dress-up (the prep's step 3)
 
@@ -214,9 +227,11 @@ clothes → a better outfit match → more fans.** The numbers are in `consts.js
 - **The fan club** (`IsSave.d.fans`): every fan won at every show, added up (replays too). A save from
   before it starts from the sum of each city's best show. Fans are never spent: they measure how popular the
   group is, and reaching a size unlocks something to make (see "The fan club and its unlocks").
-- **Coins:** 5 per full 100 fans. The wardrobe is the only place to spend them.
+- **Coins:** 5 per full 100 fans, plus practice coins (below). The wardrobe is the only place to spend them.
 - **XP:** 1 per 10 fans, plus 25 for each new star in a city (stars above its best, so only once).
   Lessons give 10 XP per new lesson star. Replays pay in full, apart from the star bonus.
+- **Practice coins:** 15 per new song star (Melody Keys), 5 per new move star (lessons, Studio), once
+  each: at most 285 (135 over the three songs, 150 over the ten moves), a second way to earn besides the tour.
 - **Levels:** XP from level L to L+1 is 100 + 50 × (L − 1).
 
   | Level | 1→2 | 2→3 | 3→4 | 4→5 | 5→6 | 6→7 | 7→8 | 8→9 | 9→10 |
@@ -431,8 +446,8 @@ route.
 **With a new song**, three more things first:
 1. Its audio in tour-loop's music bundle (`tools/make_loop_music.py`).
 2. Its `TL_SONGS` entry (bpm, beats, bundle key).
-3. Its lyrics in `IS_LYRICS` (`lyrics.js`), and its parts in `IS_SONG_PARTS`, with exactly one `key`
-   part (the one that opens the concert).
+3. Its lyrics in `IS_LYRICS` (`lyrics.js`), and its one part in `IS_SONG_PARTS`: `lines` [0, the
+   number of lyric lines], `key: true` (it opens the concert).
 
 **The content check** (`IsContent`) runs at every load. Anything a comeback names that doesn't exist
 shows as a red strip at the top of the page, in the console, and in `__game.errors`, so headless runs
@@ -470,7 +485,7 @@ fail on it too. It checks:
 | `fandom.js` | `IsFandom`: the fan club unlocks, the hub card, the club road, the makers, the concert's look |
 | `fandom.css` | the fan club card, road, makers, light sticks and crowd banners |
 | `lyrics.js` | `IS_LYRICS`, `IsKaraoke`: the songs' lyrics and the karaoke line (the hub's jukebox, and the concert's learned parts) |
-| `keys.js` | `IsKeys`: Melody Keys, learning a song part by tapping its words on three keys |
+| `keys.js` | `IsKeys`: Melody Keys, learning a whole song by tapping its words on three keys (prep and Training's Songs shelf) |
 | `prep.js` | `IsPrep`: the comeback prep board, song → dance → dress up → on stage |
 | `hub.js` | `IsHub`: the lounge, its camera, top bar, settings and the jukebox |
 | `closet.js` | `IsCloset`: every piece and its themes, putting a look on the rig, icons, the theme fit |
@@ -497,7 +512,7 @@ modified.
 `?learned=all` · `?autoplay` / `?autoplay=0.3` (leaves that share of the timed prompts unswiped; a lesson too) ·
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
 `?onehand` (one-hand debug mode, this visit only) · `?prep=tokyo` (the comeback prep) ·
-`?keys=hearts:chorus` (Melody Keys on a part) · `?songs=1` (every song part at that many stars; 0 forgets) ·
+`?keys=hearts` (Melody Keys on a whole song) · `?songs=1` (every song at that many stars; 0 forgets) ·
 `?assets=all` (every city's rewards) · `?myshow` (the builder) · `?myshow=watch` / `?myshow=perform` (a Quick show).
 
 **Debug panel.** The ` key opens it (there is no button on screen):
@@ -525,7 +540,7 @@ girl's mode, activity, spot and clip, the close-up and the bonds. `__game.hub()`
 `__game.closeup(1)` opens a girl's close-up. `__game.tap('#prConcert')` taps an element through `elementFromPoint`, as a finger would.
 On the prep it returns `prep`, the city, its song, whether it is open, the part and move stars and
 Studio's moves; in Melody Keys `keys:<phase>`, the part, the beat, the tiles and hits and the result.
-`__game.prep('tokyo')` and `__game.keys('hearts', 'chorus')` open them, and `__game.press(0.5, 0.8)`
+`__game.prep('tokyo')` and `__game.keys('hearts')` open them, and `__game.press(0.5, 0.8)`
 presses the stage at a share of its size (Melody Keys' keys).
 In My Show, `state()` adds `myshow` (the run, the builder's show, the saved count, the cues). `__game.myshow(k)`
 opens the builder (with saved show k), `__game.quickShow('watch')` starts a Quick show, `__game.cue('confetti')`

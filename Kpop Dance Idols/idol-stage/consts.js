@@ -62,6 +62,7 @@ const IS_TRAIN = {
   learnedBeats: 8,
   stars: { three: 0.9, two: 0.7 },
   xpPerNewStar: 10,
+  coinsPerMoveStar: 5,   // a move's new best stars (a lesson or Studio) pay coins once
   titles: ['Good try!', 'Good try!', 'Great job!', 'Superstar!'],
   studioPrompts: 6, fastStep: 2, fastFrom: 2, studioMoves: 3,
 };
@@ -69,9 +70,9 @@ const IS_TRAIN = {
 const IS_MASTERY = { stars: 3 };
 
 // ---- Comeback prep (prep.js): before a city's concert the group learns its song (Melody Keys,
-// keys.js), practises its dance (Training's Studio) and dresses for its theme (the wardrobe). The songs'
-// parts are content (IS_SONG_PARTS, comebacks.js). A part not learned yet plays muffled (`muffleHz`, a
-// low-pass on the music), ramped over `rampSec`.
+// keys.js), practises its dance (Training's Studio) and dresses for its theme (the wardrobe). A song is
+// one part, the whole song (IS_SONG_PARTS, comebacks.js); a part not learned yet would play muffled
+// (`muffleHz`, a low-pass on the music), ramped over `rampSec`.
 const IS_SONG_LEARN = { muffleHz: 650, openHz: 20000, rampSec: 0.25 };
 // Melody Keys (keys.js): the part's sung words fall as tiles onto `lanes` keys, one tile a word (its
 // start from the karaoke's syllable timing; a word less than `minGap` beats after the last tile joins
@@ -84,9 +85,20 @@ const IS_SONG_LEARN = { muffleHz: 650, openHz: 20000, rampSec: 0.25 };
 const IS_KEYS = {
   lanes: 3, minGap: 0.5, leadBeats: 4, fallBeats: 2.5, topY: 0.16, hitY: 0.8, perfect: 0.18, good: 0.45,
   stars: { one: 0.4, two: 0.7, three: 0.9 }, laneW: 0.27, maxW: 0.2, teachHits: 3, xpPerNewStar: 5,
+  coinsPerNewStar: 15,   // a song's new best stars pay coins once (a way to earn besides the tour)
   colors: ['#ff8fd0', '#ffe066', '#7ff3dd'], tones: [587, 740, 880],
-  titles: ['Almost!', 'Part learned!', 'Great singing!', 'Superstar!'],
+  titles: ['Almost!', 'Song learned!', 'Great singing!', 'Superstar!'],
 };
+// The PERFECT medal: a 3-star run's share of PERFECT hits wins bronze, silver or gold (`at`, the least
+// share for each). The best is kept per song ('song:<id>') and lesson ('lesson:<id>'); it pays nothing,
+// it is the goal after three stars.
+const IS_MEDAL = { at: [0.4, 0.65, 0.85], names: ['', 'Bronze', 'Silver', 'Gold'], icons: ['', '&#129353;', '&#129352;', '&#129351;'] };
+function isMedalOf(stars, perfectShare) {
+  if (stars < 3) return 0;
+  let m = 0;
+  IS_MEDAL.at.forEach((a, i) => { if (perfectShare >= a - 1e-9) m = i + 1; });
+  return m;
+}
 
 // Swirl templates: points in a box of longest side 2 around (0, 0), y down, in drawing order.
 function isSwirlPoints(kind, n = 64) {

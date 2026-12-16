@@ -5,14 +5,15 @@
 // Loaded right after consts.js (it uses isLoopClip and IS_MOVES); everything else reads IS_CITIES.
 
 // ---- songs: the audio is tour-loop's (TL_SONGS: bpm, beats, the music bundle's key); lyrics are
-// IS_LYRICS (lyrics.js). A song is learned part by part: `lines` [from, to) are IS_LYRICS line indices
-// (a line is IS_CHART.phrase beats, the first at the lyrics' `start`, as the concert's phrases); the
-// one `key` part unlocks the concert. On stage a part not learned yet plays muffled (IS_SONG_LEARN) with
-// no lyrics; a learned one plays full, its lyrics over the crowd, the fans chanting at its first line.
+// IS_LYRICS (lyrics.js). A song is learned in one Melody Keys run of the whole song (one part, `lines`
+// [from, to) all of its IS_LYRICS lines; a line is IS_CHART.phrase beats, the first at the lyrics'
+// `start`). One star learns it and opens the concert (the `key` part); a learned song plays full on
+// stage, its lyrics over the crowd. The list shape stays so a song could be split into parts again (an
+// unlearned part plays muffled, IS_SONG_LEARN).
 const IS_SONG_PARTS = {
-  mirror: [{ id: 'verse', name: 'Verse', lines: [0, 6] }, { id: 'chorus', name: 'Chorus', lines: [6, 10], key: true }, { id: 'finale', name: 'Finale', lines: [10, 12] }],
-  hearts: [{ id: 'verse', name: 'Verse', lines: [0, 5] }, { id: 'chorus', name: 'Chorus', lines: [5, 11], key: true }, { id: 'finale', name: 'Finale', lines: [11, 15] }],
-  idol: [{ id: 'verse', name: 'Verse', lines: [0, 6] }, { id: 'chorus', name: 'Chorus', lines: [6, 10], key: true }, { id: 'finale', name: 'Finale', lines: [10, 16] }],
+  mirror: [{ id: 'song', name: 'Song', lines: [0, 12], key: true }],
+  hearts: [{ id: 'song', name: 'Song', lines: [0, 15], key: true }],
+  idol: [{ id: 'song', name: 'Song', lines: [0, 16], key: true }],
 };
 
 // ---- comebacks, in unlock order (the map's route; each needs the one before it played).

@@ -1,9 +1,10 @@
-// keys.js — Melody Keys (body[data-phase=keys]): the comeback prep's way to learn a song, one part at a
-// time (IS_SONG_PARTS). The song plays from just before the part; its sung words fall as tiles onto three
-// big keys, one tile a word (IS_LYRICS, timed by the karaoke's syllables), and a tap on the key as its tile
-// lands sings that word: it lights up gold in the line above. Stars from the share of words hit
-// (IS_KEYS.stars); one star learns the part (IsSave.finishPart), and a learned part plays full on stage
-// (concert.js). The game is the part once, about 15–25 seconds.
+// keys.js — Melody Keys (body[data-phase=keys]): the way to learn a song, from the comeback prep or
+// Training's Songs shelf (opts.from 'training'). The whole song is one run (its one IS_SONG_PARTS part,
+// about a minute); its sung words fall as tiles onto three big keys, one tile a word (IS_LYRICS, timed by
+// the karaoke's syllables), and a tap on the key as its tile lands sings that word: it lights up gold in
+// the line above. Stars from the share of words hit (IS_KEYS.stars); one star learns the song and opens
+// its concert (IsSave.finishPart). New stars pay XP and coins once; a 3-star run wins a PERFECT medal by
+// its share of PERFECT hits (IS_MEDAL). Replayable as often as wanted.
 //
 // Phases (IsKeys.phase): 'loading' (the song decoding), 'play', 'done' (its popup), 'off'.
 // A tile: { beat, lane, words: [word index in its line], line (IS_LYRICS index), state 'wait'|'hit'|'miss', q }.
@@ -62,8 +63,9 @@ const IsKeys = {
   },
 
   // ---- in and out
-  // opts.city: the comeback prep's city (Back and the popup return there; else the hub).
-  async start(songId, partId, opts = {}) {
+  // opts.city: the comeback prep's city (Back and the popup return there); opts.from 'training': the
+  // Songs shelf (back there); else the hub.
+  async start(songId, opts = {}) {
     IsConcert.leave();
     IsMap.leave();
     IsHub.leave();
@@ -71,7 +73,7 @@ const IsKeys = {
     IsTrain.stop();
     IsPrep.leave();
     TlUI.closePopup();
-    const part = IS_SONG_PARTS[songId].find((p) => p.id === partId);
+    const part = IS_SONG_PARTS[songId][0];
     const lyr = IS_LYRICS[songId];
     const song = TL_SONGS[songId];
     Object.assign(this, { song: songId, part, opts, hits: 0, perfect: 0, flash: [9, 9, 9], lineShown: null, result: null });
@@ -81,10 +83,10 @@ const IsKeys = {
     this.to = lyr.start + part.lines[1] * IS_CHART.phrase;
     document.body.dataset.phase = 'keys';
     this.room();
-    $('keysTitle').innerHTML = `&#9835; ${song.name} <small>${part.name}</small>`;
+    $('keysTitle').innerHTML = `&#9835; ${song.name}`;
     $('keysLine').innerHTML = '';
     $('keysNext').textContent = '';
-    this.call(part.name, 'Tap the key as each word lands!');
+    this.call(song.name, 'Tap the key as each word lands!');
     this.phase = 'loading';
     const token = ++this.token;
     const startBeat = Math.max(0, this.from - IS_KEYS.leadBeats);
@@ -113,8 +115,9 @@ const IsKeys = {
   },
   back() {
     const city = this.opts?.city;
+    const training = this.opts?.from === 'training';
     this.stop();
-    if (city) IsPrep.enter(city); else IsHub.enter();
+    if (city) IsPrep.enter(city); else if (training) IsTrain.enterPicker(); else IsHub.enter();
   },
   stop() {
     if (this.phase === 'off') return;
@@ -304,23 +307,21 @@ const IsKeys = {
     const total = this.notes.length;
     const share = total ? this.hits / total : 1;
     const stars = share >= K.stars.three ? 3 : share >= K.stars.two ? 2 : share >= K.stars.one ? 1 : 0;
-    const got = IsSave.finishPart(this.song, this.part.id, stars);
-    this.result = { stars, share, hits: this.hits, total, ...got };
+    const perfectShare = total ? this.perfect / total : 1;
+    const medal = isMedalOf(stars, perfectShare);
+    const got = IsSave.finishPart(this.song, this.part.id, stars, medal);
+    this.result = { stars, share, perfectShare, hits: this.hits, total, ...got };
     if (stars) { TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 60); TlAudio.sfxCheer(); } else TlAudio.sfxMiss();
-    const parts = IS_SONG_PARTS[this.song];
-    const next = parts[parts.indexOf(this.part) + 1];
     const learnedNow = stars > 0 && got.before === 0;
-    const line = learnedNow
-      ? `${this.part.name} learned!${this.part.key ? ' The concert is open &#10024;' : ' It plays full on stage now'}`
+    const line = learnedNow ? `Song learned!${this.opts?.city ? ' The concert is open &#10024;' : ''}`
+      : stars === 3 && medal < 3 ? `${this.perfect} of ${total} PERFECT: more for a ${IS_MEDAL.names[medal + 1]} medal!`
       : stars ? `${this.hits} of ${total} words sung` : `Sing ${Math.ceil(total * K.stars.one)} of ${total} words to learn it`;
-    const xp = got.xp ? `<div class="rewards"><div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${got.xp}<small>${got.newStars} new star${got.newStars > 1 ? 's' : ''}</small></div></div>` : '';
-    const showNext = next && stars > 0;
+    const backTo = this.opts?.city ? 'Back to prep' : this.opts?.from === 'training' ? 'Training' : 'Home';
     TlUI.popup(`<div class="title">${K.titles[stars]}</div>
       ${TlUI.stars(stars)}
-      <p>${line}</p>${xp}
-      <div class="popBtns"><button class="btn violet" id="kyAgain">Again</button>${showNext ? `<button class="btn violet" id="kyNext">${next.name} &#9654;</button>` : ''}<button class="btn" id="kyBack">${this.opts?.city ? 'Back to prep' : 'Home'}</button></div>`, {
-      kyAgain: () => { TlUI.closePopup(); this.start(this.song, this.part.id, this.opts); },
-      kyNext: () => { TlUI.closePopup(); this.start(this.song, next.id, this.opts); },
+      <p>${line}</p>${IsRewards.practiceHtml(got)}
+      <div class="popBtns"><button class="btn violet" id="kyAgain">Again</button><button class="btn" id="kyBack">${backTo}</button></div>`, {
+      kyAgain: () => { TlUI.closePopup(); this.start(this.song, this.opts); },
       kyBack: () => { TlUI.closePopup(); this.back(); },
     });
     [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));

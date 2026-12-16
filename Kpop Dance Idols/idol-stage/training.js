@@ -2,6 +2,10 @@
 // move in the daylight studio. The picker's cards and the lesson's popup come from Tour Loop's Dance
 // Practice (tour-loop/practice.js).
 //
+// The picker also has the Songs shelf: Melody Keys (keys.js) for each song of a city that is open on the
+// map, replayable. New stars pay XP and coins once (a move's IS_TRAIN.coinsPerMoveStar, a song's
+// IS_KEYS.coinsPerNewStar); a 3-star lesson or song wins a PERFECT medal by its share of PERFECT hits.
+//
 // Phases: body[data-phase] 'picker' (the lesson cards) or 'lesson'. In a lesson, IsTrain.phase is
 // 'loading' (the song decoding), 'on', 'done' (its popup) or 'off'; while 'on', each move goes through
 // IsTrain.step (numbers in IS_TRAIN):
@@ -33,6 +37,7 @@ const IsTrain = {
   replay: false,      // the move was learned before this lesson: no tracing, one run (Studio)
   moveResults: [],    // per move of the lesson: { move, stars, before }
   hits: 0, total: 0,  // on-the-beat prompts hit / given, the whole lesson (the stars)
+  perfects: 0,        // hits graded PERFECT, the whole lesson (the medal: IS_MEDAL)
   lastTouch: 0,       // the beat of the last finger down or track traced (the hint hand after IS_TRAIN.hintBeats)
   posing: false,      // the idols' pose follows the tracing (else they dance the move)
   poseF: 0,           // how far into the move the idols are shown (0..1, eased toward the traced share)
@@ -120,7 +125,7 @@ const IsTrain = {
       const isNew = open && !d.lessonStars[l.id];
       const after = IS_CITIES.find((c) => c.id === l.after);
       return `<button class="lessonCard ${open ? '' : 'locked'}${isNew ? ' isNew' : ''}" data-id="${l.id}">
-        ${isNew ? '<span class="newTag">NEW</span>' : ''}
+        ${isNew ? '<span class="newTag">NEW</span>' : ''}${IsRewards.medal(`lesson:${l.id}`)}
         <b>${l.name}</b><small>&#9835; ${TL_SONGS[l.song].name}</small>
         <span class="glyphs">${l.moves.map((m) => this.glyph(m)).join('')}</span>
         <small>${l.moves.map((m) => IS_MOVES[m].name).join(' · ')}</small>
@@ -139,6 +144,7 @@ const IsTrain = {
         this.start(l);
       };
     }
+    this.renderSongs();
     const ready = d.learned.length > 0;
     $('pickFoot').innerHTML = `<button class="btn ${ready ? '' : 'off'}" id="pickConcert">${ready ? 'World map &#9992;' : 'Learn a move first'}</button>`;
     $('pickConcert').onclick = () => {
@@ -146,6 +152,39 @@ const IsTrain = {
       TlAudio.sfxTap();
       IsMap.enter();
     };
+  },
+
+  // The Songs shelf: one card a song, in tour order, open once a city with it is open on the map; a tap
+  // plays the whole song in Melody Keys and comes back here.
+  songsOpen() {
+    const out = [];
+    for (const c of IS_CITIES) {
+      let s = out.find((x) => x.id === c.song);
+      if (!s) out.push(s = { id: c.song, city: c, open: false });
+      if (IsMap.played(c) || IsMap.status(c).ok) s.open = true;
+    }
+    return out;
+  },
+  renderSongs() {
+    const songs = this.songsOpen();
+    $('songCards').innerHTML = songs.map((s) => {
+      const st = IsSave.partStars(s.id, IS_SONG_PARTS[s.id][0].id);
+      return `<button class="songCard ${s.open ? '' : 'locked'}" data-id="${s.id}">
+        <i class="songNote">&#9835;</i><b>${TL_SONGS[s.id].name}</b>${IsRewards.medal(`song:${s.id}`)}${TlUI.stars(st)}
+        <span class="lockCover"><i></i>${s.city.name}</span></button>`;
+    }).join('');
+    for (const b of $('songCards').children) {
+      b.onclick = () => {
+        const s = songs.find((x) => x.id === b.dataset.id);
+        if (!s.open) {
+          TlAudio.sfxBack();
+          TlUI.pop(`Fly to ${s.city.name} first!`, TlUI.W / 2, TlUI.H * 0.2, '#ffe066');
+          return;
+        }
+        TlAudio.sfxTap();
+        IsKeys.start(s.id, { from: 'training' });
+      };
+    }
   },
 
   // --- the lesson
@@ -159,7 +198,7 @@ const IsTrain = {
     IsKeys.stop();
     IsPrep.leave();
     this.stop();
-    Object.assign(this, { lesson, opts, move: 0, step: null, hits: 0, total: 0, result: null, prompts: [], moveResults: [] });
+    Object.assign(this, { lesson, opts, move: 0, step: null, hits: 0, total: 0, perfects: 0, result: null, prompts: [], moveResults: [] });
     document.body.dataset.phase = 'lesson';
     this.room();
     IsSwipe.clear();
@@ -351,6 +390,7 @@ const IsTrain = {
       if (d?.shown) TlFx.burst(d.x, d.y - d.h * 0.05, TL_IDOLS[d.i].color, 8);
     }
     this.hits++;
+    if (quality === 'perfect') this.perfects++;
     this.roundHits++;
     TlAudio.sfxSwipe(this.roundHits, quality);
     this.checkRound();
@@ -397,8 +437,8 @@ const IsTrain = {
     const share = this.prompts.length ? this.roundHits / this.prompts.length : 1;
     const S = IS_TRAIN.stars;
     const stars = share >= S.three ? 3 : share >= S.two ? 2 : 1;
-    const before = IsSave.setMoveStars(this.moveId, stars);
-    this.moveResults.push({ move: this.moveId, stars, before });
+    const { before, coins } = IsSave.setMoveStars(this.moveId, stars);
+    this.moveResults.push({ move: this.moveId, stars, before, coins });
     this.prompts = [];
     const name = IS_MOVES[this.moveId].name;
     if (this.replay) {
@@ -504,15 +544,18 @@ const IsTrain = {
     const share = this.total ? this.hits / this.total : 1;
     const S = IS_TRAIN.stars;
     const stars = share >= S.three ? 3 : share >= S.two ? 2 : 1;
-    const got = IsSave.finishLesson(this.lesson.id, stars);
-    this.result = { stars, share, ...got };
+    const studio = !!this.opts?.studio;
+    const medal = studio ? 0 : isMedalOf(stars, this.total ? this.perfects / this.total : 1);
+    const coins = this.moveResults.reduce((a, r) => a + r.coins, 0);
+    const got = studio ? { newStars: 0, xp: 0, medal: 0, medalBefore: 0 } : IsSave.finishLesson(this.lesson.id, stars, medal);
+    this.result = { stars, share, coins, perfects: this.perfects, ...got };
     this.callOut('', '', false);
     $('lessonReps').innerHTML = '';
     TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 70);
     TlAudio.sfxCheer();
     const moves = this.lesson.moves;
     const onDone = this.opts?.onDone;
-    if (this.opts?.studio) { this.studioDone(stars); return; }
+    if (studio) { this.studioDone(stars); return; }
     if (onDone) {   // the onboarding: on to the audition
       TlUI.popup(`<div class="title">${IS_TRAIN.titles[stars]}</div>
         ${TlUI.stars(stars)}
@@ -526,9 +569,8 @@ const IsTrain = {
     }
     TlUI.popup(`<div class="title">${IS_TRAIN.titles[stars]}</div>
       ${TlUI.stars(stars)}
-      <p>${this.hits} of ${this.total} on the beat</p>
-      <div class="rewards"><div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${got.xp}<small>${got.newStars ? `${got.newStars} new star${got.newStars > 1 ? 's' : ''}` : 'no new stars'}</small></div></div>
-      <p>${moves.length > 1 ? 'New moves' : 'A new move'} for the stage!</p>
+      <p>${this.hits} of ${this.total} on the beat${stars === 3 ? ` &middot; ${this.perfects} PERFECT` : ''}</p>
+      ${IsRewards.practiceHtml({ ...got, coins })}
       <div class="popGlyphs">${moves.map((m) => `<span>${this.glyph(m)}${IS_MOVES[m].name}</span>`).join('')}</div>
       <div class="popBtns"><button class="btn violet" id="prAgain">Training</button><button class="btn violet" id="prHome">Home</button><button class="btn" id="prConcert">World map &#9992;</button></div>`, {
       prAgain: () => { TlUI.closePopup(); this.enterPicker(); },
@@ -545,6 +587,7 @@ const IsTrain = {
       ${TlUI.stars(stars)}
       <p>${this.hits} of ${this.total} on the beat</p>
       <div class="popGlyphs studio">${rows}</div>
+      ${IsRewards.practiceHtml({ coins: this.result.coins })}
       <p>&#9733;&#9733;&#9733; moves shine on stage</p>
       <div class="popBtns"><button class="btn violet" id="stAgain">Again</button><button class="btn" id="stBack">Back to prep</button></div>`, {
       stAgain: () => { TlUI.closePopup(); IsPrep.city = IS_CITIES.find((c) => c.id === this.opts.studio); IsPrep.studio(); },

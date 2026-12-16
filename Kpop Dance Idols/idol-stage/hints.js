@@ -66,7 +66,7 @@ const IsHint = {
       if (!IsSave.songOpen(c.song)) {
         const key = IS_SONG_PARTS[c.song].find((p) => p.key);
         const el = $('prepCards').querySelector(`[data-part="${key.id}"]`);
-        return el && { key: `prep:song:${c.song}`, el, side: 'below', text: `Learn the ${key.name} to open the show! &#9835;` };
+        return el && { key: `prep:song:${c.song}`, el, side: 'below', text: 'Learn the song to open the show! &#9835;' };
       }
       if (!d.cities[c.id]) return { key: `prep:go:${c.id}`, el: $('prepGo'), side: 'above', text: 'Ready? Go on stage! &#10024;' };
       return null;

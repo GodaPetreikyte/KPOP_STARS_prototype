@@ -15,7 +15,7 @@
 //   ?wardrobe         the wardrobe (dressing up at home)
 //   ?comeback[=<city>] the comeback dress-up before a city's concert (default: the next city)
 //   ?prep[=<city>]    the comeback prep before a city's concert (default: the next city)
-//   ?keys=<song>[:<part>] Melody Keys: a song's part (default its first; IS_SONG_PARTS)
+//   ?keys=<song>          Melody Keys: a whole song (default mirror; IS_SONG_PARTS)
 //   ?songs=N          every song's parts at N stars (0 forgets them; 1 learns every song)
 //   ?lesson=<id>      straight into a Training lesson (an IS_LESSONS id; opens it even if locked)
 //   ?learned=all      every move learned (swirls included)
@@ -102,8 +102,8 @@ const IsMain = {
     } else if (IS_Q.has('prep')) {
       IsPrep.enter(IS_Q.get('prep') || this.nextCity());
     } else if (IS_Q.has('keys')) {
-      const [song, part] = (IS_Q.get('keys') || 'mirror').split(':');
-      IsKeys.start(IS_SONG_PARTS[song] ? song : 'mirror', part || (IS_SONG_PARTS[song] || IS_SONG_PARTS.mirror)[0].id);
+      const song = IS_Q.get('keys') || 'mirror';
+      IsKeys.start(IS_SONG_PARTS[song] ? song : 'mirror');
     } else if (IS_Q.has('comeback')) {
       IsWardrobe.comebackFor(IS_Q.get('comeback') || this.nextCity());
     } else if (IS_Q.has('wardrobe')) {
@@ -229,7 +229,7 @@ window.__game = {
   enter: (city) => IsConcert.enter(city),
   training: () => IsTrain.enterPicker(),
   prep: (city) => IsPrep.enter(city || IsMain.nextCity()),
-  keys: (song, part) => IsKeys.start(song, part),
+  keys: (song, opts) => IsKeys.start(song, opts),
   // a tap at a share of the stage (0..1 each way), as a finger: Melody Keys' keys take these
   press: (fx, fy) => {
     const st = $('stage').getBoundingClientRect();
