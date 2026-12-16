@@ -74,6 +74,10 @@ const IS_MASTERY = { stars: 3 };
 // one part, the whole song (IS_SONG_PARTS, comebacks.js); a part not learned yet would play muffled
 // (`muffleHz`, a low-pass on the music), ramped over `rampSec`.
 const IS_SONG_LEARN = { muffleHz: 650, openHz: 20000, rampSec: 0.25 };
+// The crowd sings along: a song with `stars` Melody Keys stars has its chorus lines (IS_SONG_PARTS
+// `chorus`) sung by the fans on stage: a voiced "ahh" on each word (`vol`), light sticks up in unison,
+// the lyric line in gold, and "SING ALONG!" as a chorus starts.
+const IS_SING_ALONG = { stars: 3, vol: 0.13 };
 // Melody Keys (keys.js): the part's sung words fall as tiles onto `lanes` keys, one tile a word (its
 // start from the karaoke's syllable timing; a word less than `minGap` beats after the last tile joins
 // it). The song plays from `leadBeats` before the part; a tile falls for `fallBeats`, from `topY` to the

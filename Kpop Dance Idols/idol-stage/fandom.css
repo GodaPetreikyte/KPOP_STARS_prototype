@@ -124,3 +124,5 @@ body[data-phase=fanMake] #obRays { display: block; }
 .crowdBanner { position: absolute; z-index: 5; bottom: 13cqh; translate: -50% 12cqh; opacity: 0; font-size: 2.6cqh; transition: translate .6s cubic-bezier(.3,1.4,.5,1), opacity .4s; }
 .crowdBanner.up { translate: -50% 0; opacity: 1; animation: crowdBob calc(var(--spb) * 2) ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1s); }
 @keyframes crowdBob { from { translate: -50% 0; rotate: -3deg; } to { translate: -50% -1.2cqh; rotate: 3deg; } }
+/* the crowd sings along (concert.js): rainbow sticks sway in unison too */
+body.crowdSings .fan.won .lstick.stick.rainbow { animation: isSing calc(var(--spb) * 2) ease-in-out infinite alternate, fdHue 3s linear infinite; animation-delay: 0s; }

@@ -9,11 +9,12 @@
 // [from, to) all of its IS_LYRICS lines; a line is IS_CHART.phrase beats, the first at the lyrics'
 // `start`). One star learns it and opens the concert (the `key` part); a learned song plays full on
 // stage, its lyrics over the crowd. The list shape stays so a song could be split into parts again (an
-// unlearned part plays muffled, IS_SONG_LEARN).
+// unlearned part plays muffled, IS_SONG_LEARN). `chorus`: the lyric line ranges [from, to) the crowd
+// sings along with once the song has IS_SING_ALONG.stars (concert.js).
 const IS_SONG_PARTS = {
-  mirror: [{ id: 'song', name: 'Song', lines: [0, 12], key: true }],
-  hearts: [{ id: 'song', name: 'Song', lines: [0, 15], key: true }],
-  idol: [{ id: 'song', name: 'Song', lines: [0, 16], key: true }],
+  mirror: [{ id: 'song', name: 'Song', lines: [0, 12], key: true, chorus: [[6, 12]] }],
+  hearts: [{ id: 'song', name: 'Song', lines: [0, 15], key: true, chorus: [[7, 11], [12, 15]] }],
+  idol: [{ id: 'song', name: 'Song', lines: [0, 16], key: true, chorus: [[6, 10], [13, 16]] }],
 };
 
 // ---- comebacks, in unlock order (the map's route; each needs the one before it played).
@@ -195,6 +196,7 @@ const IsContent = {
       pids.add(p.id);
       const [a, b] = p.lines || [];
       if (!(a >= 0 && b > a && b <= lyr.lines.length)) bad(at, `part '${p.id}' lines [${a}, ${b}) outside the ${lyr.lines.length} lyric lines`);
+      for (const [c0, c1] of p.chorus || []) if (!(c0 >= a && c1 > c0 && c1 <= b)) bad(at, `part '${p.id}' chorus [${c0}, ${c1}) outside its lines [${a}, ${b})`);
     });
   },
 

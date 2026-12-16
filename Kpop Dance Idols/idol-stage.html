@@ -68,6 +68,12 @@
   .fan.won { animation: isBounce var(--spb) ease-out infinite; }
   @keyframes isBounce { 0% { translate: -50% -1.4cqh; } 60% { translate: -50% 0; } }
   @keyframes isWave { from { rotate: -22deg; } to { rotate: 22deg; } }
+  /* the crowd sings along (concert.js crowdSing): light sticks high and swaying in unison, the lyrics gold */
+  body.crowdSings .fan.won .stick { animation: isSing calc(var(--spb) * 2) ease-in-out infinite alternate; animation-delay: 0s; top: -22%; }
+  body.crowdSings .fan.won .head { box-shadow: 0 -.4cqh 2.4cqh .2cqh var(--c); }
+  @keyframes isSing { from { rotate: -34deg; } to { rotate: 34deg; } }
+  body.crowdSings #cKaraoke { background: rgba(90,20,120,.7); box-shadow: 0 0 3cqh .4cqh rgba(255,210,63,.55); }
+  body.crowdSings #cKaraoke .kNow { color: #ffe066; }
   .fanHeart { position: absolute; left: 50%; top: -6cqh; width: 5cqh; height: 5cqh; translate: -50% 0; background: url('live-show/assets/emotes/heart.png') center / contain no-repeat;
     animation: isHeart 1.2s ease-out forwards; }
   @keyframes isHeart { 0% { scale: .3; opacity: 0; } 20% { scale: 1.2; opacity: 1; } 100% { translate: -50% -8cqh; opacity: 0; } }

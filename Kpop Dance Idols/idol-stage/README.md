@@ -161,7 +161,12 @@ studio, and **Go on stage!** under them. Everything practised shows on stage.
      5 XP and 15 coins for each new star, and the PERFECT medal after three (see Training). Tuning in
      `IS_KEYS`.
    - **On stage.** A learned song plays full, its lyrics show over the crowd (`#cKaraoke`, the hub's
-     karaoke code), and the fans chant "hey! hey!" as it starts. The part code stays: a song split into
+     karaoke code), and the fans chant "hey! hey!" as it starts.
+   - **The crowd sings along at 3★.** Once the song has three stars, its chorus lines (`chorus` in
+     `IS_SONG_PARTS`) are the crowd's: "SING ALONG!" as a chorus starts, every won fan's light stick
+     high and swaying in unison, the lyric bar glowing gold (`body.crowdSings`), and a crowd "ahh" on each
+     word (filtered noise through vowel formants, so it never clashes with the song's key). Volume in
+     `IS_SING_ALONG`. My Show sings along too. The part code stays: a song split into
      parts again would play an unlearned part **muffled** (a low-pass, `IS_SONG_LEARN`) with no lyrics.
 2. **Learn the dance.** Every learned move with its stars; **Studio** runs Training's replay of the 3
    least practised moves on the city's song (no tracing, one run each) and returns to the prep.
@@ -447,7 +452,7 @@ route.
 1. Its audio in tour-loop's music bundle (`tools/make_loop_music.py`).
 2. Its `TL_SONGS` entry (bpm, beats, bundle key).
 3. Its lyrics in `IS_LYRICS` (`lyrics.js`), and its one part in `IS_SONG_PARTS`: `lines` [0, the
-   number of lyric lines], `key: true` (it opens the concert).
+   number of lyric lines], `key: true` (it opens the concert), and `chorus`, the line ranges the crowd sings at 3★.
 
 **The content check** (`IsContent`) runs at every load. Anything a comeback names that doesn't exist
 shows as a red strip at the top of the page, in the console, and in `__game.errors`, so headless runs

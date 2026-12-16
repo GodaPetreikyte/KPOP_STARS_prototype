@@ -242,6 +242,43 @@ const TlAudio = {
       setTimeout(() => { this.noise(0.22, 0.2, 1100); this.tone(240, 0.16, 'sawtooth', 0.05, 0, 0.85); }, (k * spb * 1000) / this.rate);
     }
   },
+  // The crowd singing a lyric line (IS_SING_ALONG): an unpitched "ahh" a word (noise through two vowel
+  // formants, so it never clashes with the song's key). words: [{ at, len }] in beats from now; spb in
+  // the song's seconds (the playback rate is applied here).
+  sfxCrowdSing(words, spb, vol = 0.13) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (!this.crowdBuf) {
+      const n = this.ctx.sampleRate * 2;
+      this.crowdBuf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+      const d = this.crowdBuf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const k = spb / this.rate;
+    for (const w of words) {
+      const t = this.ctx.currentTime + Math.max(0, w.at * k);
+      const len = Math.max(0.12, w.len * k);
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.crowdBuf;
+      src.loop = true;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.06);
+      g.gain.setValueAtTime(vol, t + len * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.15);
+      for (const [f, q, v] of [[750, 5, 1], [1150, 6, 0.7]]) {   // "ah": its first two formants
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = f;
+        bp.Q.value = q;
+        const fg = this.ctx.createGain();
+        fg.gain.value = v;
+        src.connect(bp).connect(fg).connect(g);
+      }
+      g.connect(this.sfx);
+      src.start(t, Math.random());
+      src.stop(t + len + 0.2);
+    }
+  },
   // A Melody Keys tile hit: its key's note, brighter on a PERFECT.
   sfxKey(freq, perfect) {
     this.tone(freq, 0.32, 'triangle', perfect ? 0.14 : 0.1);

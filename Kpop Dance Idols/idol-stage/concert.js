@@ -18,7 +18,8 @@
 //           Each hit wins listeners (crowd.js). Combo tiers dress the stage (IS_COMBO_TIERS).
 //           The song as learned in Melody Keys (IS_SONG_PARTS, IsSave.d.songParts): a part not learned
 //           plays muffled with no lyrics; a learned one plays full, its lyrics over the crowd
-//           (#cKaraoke) and the fans chanting at its start. A mastered move's NICE counts as GREAT.
+//           (#cKaraoke) and the fans chanting at its start. A song with IS_SING_ALONG.stars has the
+//           crowd singing its chorus lines (body.crowdSings). A mastered move's NICE counts as GREAT.
 //   finale  the song ends, the idols hold their ending pose: "Swipe up!" ->
 //   outro   confetti from both cannons, the whole crowd won, a cheer; then
 //   results the popup: stars from misses only, fans, XP, coins; play again, home (the hub), or the world map (the next city picked).
@@ -43,6 +44,8 @@ const IsConcert = {
   parts: null,         // the song's IS_SONG_PARTS (null in the audition: it plays full, no lyrics)
   curPart: undefined,  // the part playing now (null between parts), to notice a new one
   muffled: false,      // the music muffled now (a part not learned)
+  singAlong: false,    // the song has IS_SING_ALONG.stars: the crowd sings its chorus lines
+  singLine: null,      // the lyric line index last looked at for the sing-along (to notice a new one)
 
   // cityId: an IS_CITIES id, or a city-shaped object (the onboarding's audition). opts (the onboarding):
   //   solo     only Mina's slot (the player's girl) on stage, every take on her
@@ -70,6 +73,9 @@ const IsConcert = {
     this.parts = opts.onDone && !opts.myShow ? null : IS_SONG_PARTS[city.song] || null;
     this.curPart = undefined;
     this.muffled = false;
+    this.singAlong = !!this.parts && this.parts.some((p) => p.chorus && IsSave.partStars(city.song, p.id) >= IS_SING_ALONG.stars);
+    this.singLine = null;
+    document.body.classList.remove('crowdSings');
     this.spb = 60 / this.chart.bpm;
     Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, doubles: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
@@ -281,14 +287,38 @@ const IsConcert = {
     const lyr = IS_LYRICS[this.city.song];
     if (!this.parts || !lyr) return;
     if (beat < this.chart.beats) IsKaraoke.update(beat);
-    const part = beat < this.chart.beats ? this.partOfLine(Math.floor((beat - lyr.start) / IS_CHART.phrase)) : null;
+    const li = Math.floor((beat - lyr.start) / IS_CHART.phrase);
+    if (this.singAlong) this.crowdSing(li, beat, lyr);
+    const part = beat < this.chart.beats ? this.partOfLine(li) : null;
     if (part === this.curPart) return;
     this.curPart = part;
     const muffle = !!part && !this.partLearned(part);
     if (muffle !== this.muffled) { this.muffled = muffle; TlAudio.muffle(muffle); }
     if (part && !muffle) TlAudio.sfxChant(this.spb);
   },
+  // The crowd sings along (IS_SING_ALONG): on a new chorus line, an "ahh" on each of its words, the
+  // light sticks up in unison (body.crowdSings); off again between choruses and after the song.
+  crowdSing(li, beat, lyr) {
+    if (li === this.singLine) return;
+    this.singLine = li;
+    const inChorus = (i) => beat < this.chart.beats && this.parts.some((p) => p.chorus?.some(([a, b]) => i >= a && i < b));
+    const on = inChorus(li) && !!lyr.lines[li];
+    document.body.classList.toggle('crowdSings', on);
+    if (!on) return;
+    const words = lyr.lines[li].split(' ');
+    const syl = words.map(isSyllables);
+    const total = syl.reduce((a, n) => a + n, 0);
+    let at = lyr.start + li * IS_CHART.phrase - beat;
+    TlAudio.sfxCrowdSing(words.map((w, k) => {
+      const len = (lyr.sing * syl[k]) / total;
+      const out = { at, len };
+      at += len;
+      return out;
+    }), this.spb, IS_SING_ALONG.vol);
+    if (!inChorus(li - 1)) TlUI.pop('SING ALONG! &#9835;', TlUI.W / 2, TlUI.H * 0.72, '#ffe066');
+  },
   unmuffle() {
+    document.body.classList.remove('crowdSings');
     IsKaraoke.stop();
     if (this.muffled) TlAudio.muffle(false);
     this.muffled = false;
@@ -909,6 +939,6 @@ const IsConcert = {
   state() {
     const clip = (i) => TlIdols.state(i)?.tracks[0]?.animation?.name;
     const pose = (i) => TlIdols.state(i)?.tracks[1]?.animation?.name || null;
-    return { phase: this.phase, clips: [0, 1, 2].map(clip), poses: [0, 1, 2].map(pose), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, doubles: this.doubles, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.liveFans), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome, part: this.curPart?.id ?? null, muffled: this.muffled, karaoke: IsKaraoke.state() };
+    return { phase: this.phase, clips: [0, 1, 2].map(clip), poses: [0, 1, 2].map(pose), t: +this.t.toFixed(2), frames: IsMain.frames, city: this.city?.id, beat: +this.beat().toFixed(2), combo: this.combo, best: this.best, hits: this.hits, misses: this.misses, doubles: this.doubles, tier: this.tier, prompts: this.chart?.prompts.length, fans: this.outcome?.fans ?? Math.round(this.liveFans), crowdWon: IsCrowd.won, quality: this.quality, outcome: this.outcome, part: this.curPart?.id ?? null, muffled: this.muffled, singAlong: this.singAlong, crowdSings: document.body.classList.contains('crowdSings'), karaoke: IsKaraoke.state() };
   },
 };
