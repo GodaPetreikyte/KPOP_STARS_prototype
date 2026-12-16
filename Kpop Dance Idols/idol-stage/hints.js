@@ -10,11 +10,37 @@
 //           the city never played → Go on stage
 //   (the training picker has no bubble: a lesson not tried yet glows, with its NEW tag)
 // Nothing while the onboarding runs (it leads the way itself), during a close-up or the hub's songs.
+// Wordless first (ages 6–8 follow pictures and demonstrations, not text): every bubble leads with a
+// picture strip (isHintPics: icons, a city's photo, a lesson's swipes, arrows), the words small under
+// it for readers; and once a hint has shown `handSec` untouched, the hint hand taps its button.
+// IsHint.demo(el) is the same tap for a moment, for a "not yet" (prep's locked Go on stage).
 
-const IS_HINT = { delay: 0.8, recheck: 0.5 };   // seconds before it shows; how often the rules are read
+const IS_HINT = { delay: 0.8, recheck: 0.5, handSec: 2.5, demoSec: 2.4 };   // seconds: before it shows; how often the rules are read; before the hand taps; a demo's length
+const IS_HINT_PIC = {
+  train: 'tour-loop/assets/ui/dance.webp', map: 'tour-loop/assets/ui/pin.webp', song: 'tour-loop/assets/ui/golive.webp',
+  show: 'tour-loop/assets/ui/lights.webp', level: 'tour-loop/assets/ui/level.webp', fans: 'live-show/assets/emotes/heart.png',
+  make: 'tour-loop/assets/ui/confetti.webp',
+};
+// "The show": the spotlight on a little dark stage, so its beam reads on light and dark alike.
+function isShowPic(cls = '') { return `<span class="showIco ${cls}"><img src="${IS_HINT_PIC.show}" alt=""></span>`; }
+// A hint's picture strip. Each item: an IS_HINT_PIC key, '>' (an arrow), 'again' (a replay arrow),
+// { city } (its photo), { lesson } (its moves' swipes), { lv } (the level star with its number).
+function isHintPics(...items) {
+  return `<span class="hPics">${items.map((it) => {
+    if (it === '>') return '<i class="hArrow">&#10140;</i>';
+    if (it === 'again') return '<i class="hArrow">&#8635;</i>';
+    if (it.city) return `<img class="hCity" src="tour-loop/assets/city/${it.city.banner}.webp" alt="">`;
+    if (it.lesson) return `<span class="hGlyphs">${it.lesson.moves.map((m) => IsTrain.glyph(m)).join('')}</span>`;
+    if (it === 'show') return isShowPic();
+    if (it.lv) return `<span class="hLv"><img src="${IS_HINT_PIC.level}" alt=""><b>${it.lv}</b></span>`;
+    return `<img src="${IS_HINT_PIC[it]}" alt="">`;
+  }).join('')}</span>`;
+}
 
 const IsHint = {
-  cur: null,          // { key, el, text, side } shown (or waiting to show)
+  cur: null,          // { key, el, text, pics, side } shown (or waiting to show)
+  hand: false,        // the hint hand is ours (tapping cur.el, or a demo)
+  demoUntil: 0,       // performance.now() ms a demo's tap runs until
   t: 0,               // seconds the current one has waited
   check: 0,
 
@@ -30,17 +56,17 @@ const IsHint = {
     if (ph === 'hub') {
       if ($('scrHub').classList.contains('close') || $('scrHub').classList.contains('song')) return null;
       const make = IsFandom.ready()[0];   // a fan club unlock waiting to be made
-      if (make) return { key: `hub:fans:${make.id}`, el: $('hubFans'), side: 'above', text: `New: ${make.name}! Tap to make it &#10024;` };
+      if (make) return { key: `hub:fans:${make.id}`, el: $('hubFans'), side: 'above', pics: isHintPics('fans', '>', 'make'), text: `New: ${make.name}! Tap to make it &#10024;` };
       if (newLesson) {
-        return { key: `hub:lesson:${newLesson.id}`, el: $('hubTrain'), side: 'below',
+        return { key: `hub:lesson:${newLesson.id}`, el: $('hubTrain'), side: 'below', pics: isHintPics('train', '>', { lesson: newLesson }),
           text: d.learned.length ? `New training: ${newLesson.name}! &#10024;` : 'Learn your first moves here!' };
       }
       if (next && st.ok) {
-        return { key: `hub:city:${next.id}`, el: $('hubMap'), side: 'below',
+        return { key: `hub:city:${next.id}`, el: $('hubMap'), side: 'below', pics: isHintPics('map', '>', { city: next }),
           text: Object.keys(d.cities).length ? `${next.name} is waiting for you! &#9992;` : 'Go on your first concert! &#9835;' };
       }
       if (next && st.level) {
-        return { key: `hub:level:${st.level}`, el: $('hubMap'), side: 'below',
+        return { key: `hub:level:${st.level}`, el: $('hubMap'), side: 'below', pics: isHintPics('again', 'show', '>', { lv: st.level }),
           text: `Play a concert again to reach Lv ${st.level} &#9733;` };
       }
       return null;
@@ -49,16 +75,16 @@ const IsHint = {
       if (IsMap.phase !== 'browse' || !next) return null;
       if (IsMap.sel) {   // a card open: its button, when it is the next city's
         if (IsMap.sel !== next) return null;
-        if (st.lesson && $('mcTrain')) return { key: `map:card:lesson:${st.lesson.id}`, el: $('mcTrain'), side: 'below', text: `Learn ${st.lesson.name} first!` };
-        if (st.ok && $('mcGo')) return { key: `map:card:go:${next.id}`, el: $('mcGo'), side: 'below', text: Object.keys(d.cities).length ? 'Ready for the next show?' : 'Your first concert! &#9835;' };
+        if (st.lesson && $('mcTrain')) return { key: `map:card:lesson:${st.lesson.id}`, el: $('mcTrain'), side: 'below', pics: isHintPics('train', '>', { lesson: st.lesson }), text: `Learn ${st.lesson.name} first!` };
+        if (st.ok && $('mcGo')) return { key: `map:card:go:${next.id}`, el: $('mcGo'), side: 'below', pics: isHintPics({ city: next }, '>', 'show'), text: Object.keys(d.cities).length ? 'Ready for the next show?' : 'Your first concert! &#9835;' };
         return null;
       }
-      if (st.lesson) return { key: `map:lesson:${st.lesson.id}`, el: $('mapTrain'), side: 'below', text: `Learn ${st.lesson.name} to fly to ${next.name}` };
+      if (st.lesson) return { key: `map:lesson:${st.lesson.id}`, el: $('mapTrain'), side: 'below', pics: isHintPics('train', { lesson: st.lesson }, '>', { city: next }), text: `Learn ${st.lesson.name} to fly to ${next.name}` };
       if (st.ok) {
         const pin = $('mapPins').querySelector(`[data-id="${next.id}"] .pinTag`);
-        return pin && { key: `map:city:${next.id}`, el: pin, side: next.tag === 'n' ? 'above' : 'below', text: `Tap ${next.name} to start! &#9992;` };
+        return pin && { key: `map:city:${next.id}`, el: pin, side: next.tag === 'n' ? 'above' : 'below', pics: isHintPics({ city: next }), text: `Tap ${next.name} to start! &#9992;` };
       }
-      if (st.level) return { key: `map:level:${st.level}`, el: $('mapLevel').parentElement, side: 'below', text: `Replay a city to reach Lv ${st.level}` };
+      if (st.level) return { key: `map:level:${st.level}`, el: $('mapLevel').parentElement, side: 'below', pics: isHintPics('again', 'show', '>', { lv: st.level }), text: `Replay a city to reach Lv ${st.level}` };
       return null;
     }
     if (ph === 'prep' && IsPrep.city) {
@@ -66,9 +92,9 @@ const IsHint = {
       if (!IsSave.songOpen(c.song)) {
         const key = IS_SONG_PARTS[c.song].find((p) => p.key);
         const el = $('prepCards').querySelector(`[data-part="${key.id}"]`);
-        return el && { key: `prep:song:${c.song}`, el, side: 'below', text: 'Learn the song to open the show! &#9835;' };
+        return el && { key: `prep:song:${c.song}`, el, side: 'below', pics: isHintPics('song', '>', 'show'), text: 'Learn the song to open the show! &#9835;' };
       }
-      if (!d.cities[c.id]) return { key: `prep:go:${c.id}`, el: $('prepGo'), side: 'above', text: 'Ready? Go on stage! &#10024;' };
+      if (!d.cities[c.id]) return { key: `prep:go:${c.id}`, el: $('prepGo'), side: 'above', pics: isHintPics('show'), text: 'Ready? Go on stage! &#10024;' };
       return null;
     }
     return null;   // the training picker: its NEW card glows instead (training.js)
@@ -88,16 +114,37 @@ const IsHint = {
     const el = $('hint');
     if (this.t >= IS_HINT.delay && !el.classList.contains('show')) el.classList.add('show');
     this.place();
+    if (this.t >= IS_HINT.delay + IS_HINT.handSec && performance.now() > this.demoUntil) this.tapAt(this.cur.el);
+  },
+
+  // The hint hand tapping the middle of `el` (stage px; the same spot keeps it running).
+  tapAt(el) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    const st = $('stage').getBoundingClientRect();
+    this.hand = true;
+    TlHand.tap(r.left + r.width / 2 - st.left, r.top + r.height / 2 - st.top);
+  },
+  handOff() {
+    if (this.hand) TlHand.hide();
+    this.hand = false;
+  },
+  // A "not yet" shown, not told: the hand taps `el` (what to do first) for IS_HINT.demoSec.
+  demo(el) {
+    this.demoUntil = performance.now() + IS_HINT.demoSec * 1000;
+    this.tapAt(el);
+    setTimeout(() => { if (performance.now() >= this.demoUntil - 1 && !(this.cur && this.t >= IS_HINT.delay + IS_HINT.handSec)) this.handOff(); }, IS_HINT.demoSec * 1000);
   },
 
   set(h) {
     this.cur = h;
     this.t = 0;
+    if (performance.now() > this.demoUntil) this.handOff();
     const el = $('hint');
     el.classList.remove('show');
     if (!h) return;
     el.className = h.side;
-    el.querySelector('span').innerHTML = h.text;
+    el.querySelector('span').innerHTML = `${h.pics || ''}<small>${h.text}</small>`;
   },
 
   // At its element (stage px), kept inside the stage.

@@ -8,6 +8,9 @@
 //   3 👗 Dress up        the theme and how well the group fits it; the comeback wardrobe (wardrobe.js),
 //                        whose bonus is fans. Optional: never a lock.
 // "Go on stage!" starts the concert once the song is unlocked (IsSave.songOpen). Back: the world map.
+// Wordless first: each card leads with its picture (the mic, the dancer, the clothes) and says what it
+// gives in pictures (★ ➜ the show, ★★★ ➜ a medal or a sparkle, a full match ➜ ♥); a locked Go on stage
+// shows a lock and the mic, and a tap on it shakes the song card while the hint hand taps it.
 
 const IsPrep = {
   on: false,
@@ -57,7 +60,7 @@ const IsPrep = {
     const parts = IS_SONG_PARTS[c.song].map((p) => {
       const st = IsSave.partStars(c.song, p.id);
       return `<button class="prPart ${st ? 'done' : ''} ${p.key ? 'key' : ''}" data-part="${p.id}">
-        <b>Sing it!</b>${p.key && !st ? '<em>unlocks the show</em>' : ''}${IsRewards.medal(`song:${c.song}`)}${TlUI.stars(st)}<i class="prPlay">&#9654;</i></button>`;
+        <img class="prBtnIco" src="${IS_HINT_PIC.song}" alt=""><b>Sing it!</b>${p.key && !st ? `<em>${isShowPic()}</em>` : ''}${IsRewards.medal(`song:${c.song}`)}${TlUI.stars(st)}<i class="prPlay">&#9654;</i></button>`;
     }).join('');
     const moves = IsSave.d.learned.filter((m) => IS_MOVES[m]).map((m) => {
       const st = IsSave.moveStarsOf(m);
@@ -66,26 +69,33 @@ const IsPrep = {
     const fit = IsCloset.fit(c.id).fit;
     $('prepTitle').innerHTML = `${c.name} <small>COMEBACK &middot; ${theme.concert}</small>`;
     $('prepCards').innerHTML = `
-      <div class="prCard" id="prSong"><div class="prHead"><span class="prN">1</span><b>Learn the song</b></div>
+      <div class="prCard" id="prSong"><div class="prHead"><span class="prN">1</span><img class="prIco" src="${IS_HINT_PIC.song}" alt=""><b>Learn the song</b></div>
         <small>&#9835; ${song.name}</small><div class="prParts">${parts}</div>
-        <p>&#9733; opens the show &middot; &#9733;&#9733;&#9733; wins a medal</p></div>
-      <div class="prCard" id="prDance"><div class="prHead"><span class="prN">2</span><b>Learn the dance</b></div>
+        <p class="prGives" title="One star opens the show; three stars win a medal">${this.gives(1, null, isShowPic())}${this.gives(3, null, '&#129351;')}</p></div>
+      <div class="prCard" id="prDance"><div class="prHead"><span class="prN">2</span><img class="prIco" src="${IS_HINT_PIC.train}" alt=""><b>Learn the dance</b></div>
         <div class="prMoves">${moves}</div>
-        <p>&#9733;&#9733;&#9733; moves shine on stage</p>
+        <p class="prGives" title="Three-star moves shine on stage">${this.gives(3, null, '&#10024;')}</p>
         <button class="btn violet" id="prStudio">Studio &#9654;</button></div>
-      <div class="prCard" id="prLook" style="--c:${theme.color}"><div class="prHead"><span class="prN">3</span><b>Dress up</b></div>
+      <div class="prCard" id="prLook" style="--c:${theme.color}"><div class="prHead"><span class="prN">3</span><img class="prIco" src="tour-loop/assets/ui/looks.webp" alt=""><b>Dress up</b></div>
         <span class="briefChip"><i></i>${theme.label}</span>
         <div class="prFit"><i style="width:${Math.round(fit * 100)}%"></i></div>
-        <p>${fit >= 1 - 1e-6 ? 'Perfect vibe! Max bonus fans' : 'Match the theme for bonus fans'}</p>
+        <p class="prGives" title="${fit >= 1 - 1e-6 ? 'Perfect vibe! Max bonus fans' : 'Match the theme for bonus fans'}"><span class="prGive"><i class="prFitIco" style="--k:${Math.max(0.15, fit).toFixed(2)}"></i><i class="hArrow">&#10140;</i><img src="${IS_HINT_PIC.fans}" alt="">${fit >= 1 - 1e-6 ? '<img src="tour-loop/assets/ui/tick.webp" alt="">' : '<b>+</b>'}</span></p>
         <button class="btn violet" id="prDress">Dress up &#9654;</button></div>`;
     $('prepGo').className = `btn ${open ? '' : 'off'}`;
-    $('prepGo').innerHTML = open ? 'Go on stage! &#10024;' : '&#128274; Learn the song first';
+    $('prepGo').innerHTML = open ? `${isShowPic('prGoIco')}Go on stage! &#10024;`
+      : `<img class="prGoIco" src="tour-loop/assets/ui/lock.webp" alt="Locked"><i class="hArrow">&#8592;</i><img class="prGoIco" src="${IS_HINT_PIC.song}" alt="Learn the song first">`;
     $('prepGo').onclick = () => this.go();
     for (const b of $('prepCards').querySelectorAll('.prPart')) {
       b.onclick = () => { TlAudio.sfxTap(); this.leave(); IsKeys.start(c.song, { city: c.id }); };
     }
     $('prStudio').onclick = () => this.studio();
     $('prDress').onclick = () => { TlAudio.sfxTap(); this.leave(); IsWardrobe.comebackFor(c.id); };
+  },
+
+  // "N stars ➜ what they give", in pictures: a picture (src) or an emoji (html).
+  gives(stars, src, html = '') {
+    const st = `<span class="prStars">${'<img src="tour-loop/assets/ui/star.webp" alt="">'.repeat(stars)}</span>`;
+    return `<span class="prGive">${st}<i class="hArrow">&#10140;</i>${src ? `<img src="${src}" alt="">` : `<b>${html}</b>`}</span>`;
   },
 
   // Studio: Training's run of the least practised moves on the city's song, back here after.
@@ -105,10 +115,8 @@ const IsPrep = {
       if (!this.on) this.enter(c.id);
       TlAudio.sfxNo();
       tlReplay($('prSong'), 'shake');
-      const key = IS_SONG_PARTS[c.song].find((p) => p.key);
-      const r = $('prSong').getBoundingClientRect();
-      const st = $('stage').getBoundingClientRect();
-      TlUI.pop(`Learn the ${key.name} first!`, r.left - st.left + r.width / 2, r.top - st.top + TlUI.H * 0.04, '#ffe066');
+      const btn = $('prepCards').querySelector('.prPart');
+      if (btn) IsHint.demo(btn);   // shown, not told: the hand taps "Sing it!"
       return;
     }
     TlAudio.sfxTap();

@@ -174,6 +174,12 @@ studio, and **Go on stage!** under them. Everything practised shows on stage.
 3. **Dress up.** The theme, how well the group fits it, and the comeback wardrobe below (optional: its
    bonus is fans, never a lock). The wardrobe's Back returns to the prep; its Go on stage checks the song.
 
+**Wordless prep.** Each card leads with its picture (the mic, the dancer, the clothes) and says what it
+gives in pictures, not sentences (`IsPrep.gives`): ★ ➜ the show and ★★★ ➜ a medal on the song card,
+★★★ ➜ ✨ on the dance card, the fit bar ➜ ♥ on the dress-up card (the words are in a tooltip). Locked,
+Go on stage shows 🔒 ← 🎤; tapping it shakes the song card and the hint hand taps "Sing it!" for a moment
+(`IsHint.demo`), instead of the old "Learn the song first!" text.
+
 The hint bubble points at the song until it is learned, then at Go on stage for a city never played.
 A save from before song learning has every played city's song; a save from the part-by-part build keeps
 its best part's stars as the song's.
@@ -311,6 +317,12 @@ On the expected path these land after Seoul, Tokyo, Sydney and London.
 Gentle hints so the player doesn't have to remember what to do next. A small bubble with an arrow points
 at the button to press. It never blocks anything: taps go through it, it fades in after a moment, and
 it goes as soon as its reason is gone. One at a time, the first that applies:
+
+**Wordless first.** Kids of 6–8 follow pictures and demonstrations, not text (market-fit table stake 3).
+Every bubble leads with a **picture strip** (`isHintPics`): icons with arrows, the next city's photo, a
+lesson's swipes, the level star with its number, "the show" (a spotlight on a dark disc, `isShowPic`).
+The words stay, small, under it, for readers and parents. If the hint has shown for 2.5 s untouched,
+the **hint hand taps its button** (`IS_HINT.handSec`).
 
 - **Hub:**
   - A lesson is open and not tried yet: at Training, "New training: Swirls! ✨" ("Learn your first
