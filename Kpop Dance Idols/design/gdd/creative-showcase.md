@@ -244,7 +244,7 @@ Only Fan club unlocks has a GDD, so every other link is **provisional** (designe
 | Concert rewards (`IsSave.completeConcert`) | **Hard**: the only source of assets | the star result drives `new_assets` (formula 1), returned in the outcome |
 | Concert (`concert.js`) | **Hard** | runs My Show's Perform mode through the no-reward `onDone` path; needs a synthetic city and a stage id separate from `city.id` |
 | Chart (`IsChart.build`) | **Hard** | builds each song's prompts from a city-shaped object, seeded by the show |
-| Stage styles (`IS_STAGE_STYLES`, `isStageStyle`) | **Hard** | a *stage set* asset is one of its entries; it must be looked up by stage id |
+| Stage styles (each comeback's `stage` in `comebacks.js`, `isStageStyle`) | **Hard** | a *stage set* asset is one of its entries; it must be looked up by stage id |
 | Save | **Hard** | new `owned`, `shows`, `posters`, `hub`; defaults merged on load; migration from `cities` |
 | Fan club unlocks (GDD exists) | **Hard** for the booth | a 5th `IS_FAN_UNLOCKS` entry at 2,500 and its maker (`fanMake`) |
 | Wardrobe (`IsSave.d.looks`) | **Hard** | the three current looks, read by My Show and snapshotted by posters |

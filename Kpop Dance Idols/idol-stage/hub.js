@@ -80,6 +80,8 @@ const IsHub = {
     IsFandom.renderCard();          // the fan club: fans, the bar to the next unlock
     IsWallet.render($('scrHub'));   // a concert's fans and coins count up here
     $('hubLogo').innerHTML = isLogoHtml();   // the group's logo (the onboarding's)
+    $('hubShow').hidden = !IsMyShow.isOpen();   // My Show and the albums: once the tour has given something
+    $('hubAlbums').hidden = !IsAlbums.isOpen();
   },
 
   // Where the room's point (x, y) (its pixels) is on #stage, before the camera; k: room px -> stage px.

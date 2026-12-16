@@ -1,0 +1,64 @@
+// rewards.js — what the tour gives, as pictures (design/gdd/creative-showcase.md "Assets"). A concert's
+// best stars in a city grant its assets (isAssetIds, comebacks.js; granted in IsSave.completeConcert):
+// ★ its song (once per song) and stage, ★★ its effect and ending pose, ★★★ its trophy. They are for
+// My Show (myshow.js) and the albums (albums.js); they are never spent or lost.
+// Shown as chips: the results' "new" row, the map card's tiers, the builder's tiles.
+
+const IS_ASSET_LOOK = {
+  pose: { icon: '💃', label: 'Pose' },
+  trophy: { icon: '🏆', label: 'Trophy' },
+};
+
+const IsRewards = {
+  // An asset id -> { id, kind, city (a comeback, or null for a song), song (TL_SONGS entry, songs only) }
+  info(id) {
+    const [kind, key] = id.split(':');
+    if (kind === 'song') return { id, kind, key, city: null, song: TL_SONGS[key] };
+    return { id, kind, key, city: IS_CITIES.find((c) => c.id === key) || null };
+  },
+  // The asset's picture (HTML): a song's note in its colour, a stage's banner, an effect's icon, ...
+  pic(id) {
+    const a = this.info(id);
+    if (a.kind === 'song') return `<i class="asPic asSong" style="--c:${a.song?.color || '#ff5fa8'}">&#9835;</i>`;
+    if (a.kind === 'stage') return `<img class="asPic asStage" src="tour-loop/assets/city/${a.city?.banner}.webp" alt="">`;
+    if (a.kind === 'effect') return `<i class="asPic">${a.city?.effect.icon || '✨'}</i>`;
+    return `<i class="asPic">${IS_ASSET_LOOK[a.kind]?.icon || '★'}</i>`;
+  },
+  label(id) {
+    const a = this.info(id);
+    if (a.kind === 'song') return a.song?.name || a.key;
+    if (a.kind === 'stage') return `${a.city?.name} stage`;
+    if (a.kind === 'effect') return a.city?.effect.name;
+    return `${a.city?.name} ${IS_ASSET_LOOK[a.kind]?.label.toLowerCase()}`;
+  },
+  // A chip: the picture with its name under it. opts: { owned (a check), small (no name), delay (s) }
+  chip(id, opts = {}) {
+    const cls = ['asChip', opts.owned ? 'owned' : '', opts.small ? 'small' : '', opts.fresh ? 'fresh' : ''].join(' ');
+    const delay = opts.delay != null ? ` style="animation-delay:${opts.delay}s"` : '';
+    return `<span class="${cls}"${delay} title="${this.label(id)}">${this.pic(id)}${opts.small ? '' : `<small>${this.label(id)}</small>`}</span>`;
+  },
+
+  // The map card: what each star tier there gives, owned ones ticked. A song owned from another city is
+  // ticked from the start (it is owned once).
+  tiersHtml(city) {
+    const rows = [1, 2, 3].map((t) => {
+      const ids = isAssetIds(city, t).filter((id) => IS_ASSET_TIERS[id.split(':')[0]] === t);
+      return `<span class="mcTier"><span class="mcTierStars">${'★'.repeat(t)}</span>${ids.map((id) => this.chip(id, { small: true, owned: IsSave.hasAsset(id) })).join('')}</span>`;
+    });
+    return `<div class="mcTiers">${rows.join('')}</div>`;
+  },
+
+  // The results: the show's new assets, popping in one by one (nothing when none are new).
+  newHtml(ids) {
+    if (!ids?.length) return '';
+    const first = IsSave.d.assets.length === ids.length;   // the very first: My Show opens now
+    return `<div class="rwAssets"><span class="rwAssetsHead">${first ? '&#127908; My Show is open! New for your show:' : 'New for My Show!'}</span>
+      <span class="rwAssetsRow">${ids.map((id, k) => this.chip(id, { fresh: true, delay: 0.5 + k * 0.25 })).join('')}</span></div>`;
+  },
+
+  // Owned asset ids of one kind, in tour order.
+  owned(kind) {
+    const all = kind === 'song' ? [...new Set(IS_CITIES.map((c) => `song:${c.song}`))] : IS_CITIES.map((c) => `${kind}:${c.id}`);
+    return all.filter((id) => IsSave.hasAsset(id));
+  },
+};

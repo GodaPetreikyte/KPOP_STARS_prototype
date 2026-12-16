@@ -14,6 +14,8 @@ const IsSave = {
       owned: [],             // closet item ids bought (IsCloset)
       looks: Object.fromEntries(TL_IDOLS.map((i) => [i.id, IsCloset.freshLook()])),   // per idol, IsCloset's look
       cities: {},            // id -> { stars, fans } best so far
+      assets: [],            // what the tour gave for My Show (isAssetIds: 'song:mirror', 'stage:tokyo', ...)
+      shows: [],             // My Show's saved shows (IS_MYSHOW.shows at most): { songs: [song ids], stage, effect }
       atCity: null,          // where the plane is parked (the last concert played)
       bond: Object.fromEntries(TL_IDOLS.map((i) => [i.id, 0])),   // friendship hearts from the hub's close-ups
       sound: { music: true, sfx: true },
@@ -70,6 +72,13 @@ const IsSave = {
     out.group = { ...f.group, ...d.group };
     out.logo = { ...f.logo, ...d.logo };
     out.fandom = { ...f.fandom, ...d.fandom };
+    // the tour's assets: whatever each city's best stars grant, added to what the save has (a save from
+    // before them gets them silently; idempotent)
+    out.assets = [...new Set([...(d.assets || []), ...Object.entries(out.cities).flatMap(([id, c]) => {
+      const city = IS_CITIES.find((x) => x.id === id);
+      return city ? isAssetIds(city, c.stars || 0) : [];
+    })])];
+    out.shows = (d.shows || []).map((s) => ({ ...s, songs: [...(s.songs || [])] }));
     return out;
   },
 
@@ -220,7 +229,26 @@ const IsSave = {
     this.d.fans += fans;
     this.d.cities[cityId] = { stars: Math.max(best.stars, stars), fans: Math.max(best.fans, fans) };
     this.d.atCity = cityId;
+    // the city's assets for its best stars: only the missing ones are new
+    const city = IS_CITIES.find((c) => c.id === cityId);
+    const newAssets = city ? isAssetIds(city, this.d.cities[cityId].stars).filter((a) => !this.d.assets.includes(a)) : [];
+    this.d.assets.push(...newAssets);
     this.write();
-    return { xp, starXp, newStars, coins, fanClub: this.d.fans, levelBefore, levelAfter: this.d.level };
+    return { xp, starXp, newStars, coins, fanClub: this.d.fans, levelBefore, levelAfter: this.d.level, newAssets };
+  },
+
+  // ---- My Show (myshow.js)
+  hasAsset(id) { return this.d.assets.includes(id); },
+  // Saves a show (ids only); `replace`: the index of the saved show it takes the place of.
+  saveShow(show, replace) {
+    const s = { songs: show.songs.slice(), stage: show.stage, effect: show.effect || null };
+    if (replace != null && this.d.shows[replace]) this.d.shows[replace] = s;
+    else this.d.shows.push(s);
+    this.write();
+  },
+  // Debug: every asset of every city, as if each had 3 stars (?assets=all, the debug panel).
+  setAllAssets() {
+    this.d.assets = [...new Set([...this.d.assets, ...IS_CITIES.flatMap((c) => isAssetIds(c, 3))])];
+    this.write();
   },
 };

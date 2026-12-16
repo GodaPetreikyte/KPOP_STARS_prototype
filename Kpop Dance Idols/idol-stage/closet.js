@@ -60,11 +60,11 @@ const IS_RIG_PIECES = [
 // Her own piece's art for the "her own" card: the first of these slots her clothes have.
 const IS_OWN_ICON_SLOTS = { top: ['dressup/top', 'dressup/jacket'], bottom: ['dressup/skirt', 'pants', 'shorts'], shoes: ['leg R/shoe R'], acc: ['dressup/necklace', 'accessories', 'earring R'] };
 
-// Theme fit (comeback dress-up): each girl wants `need[city index]` pieces in the theme; a piece worn by
+// Theme fit (comeback dress-up): each girl wants the comeback's `outfitNeed` pieces in its theme; a piece worn by
 // more than one girl counts `dupe` for each. The group's fit (0..1) is the mean of the girls' shares; the
 // concert's fans are times 1 + fit * `fanBonus`, above the city's listeners (so more coins and XP), and a full
 // fit unlocks the theme's finale effect.
-const IS_STYLE = { need: [2, 3, 3, 4, 4, 5, 5], dupe: 0.5, fanBonus: 0.5, words: [[1, 'PERFECT VIBE!'], [0.67, 'Almost there!'], [0.34, 'Getting there'], [0, 'Dress for the theme']] };
+const IS_STYLE = { dupe: 0.5, fanBonus: 0.5, words: [[1, 'PERFECT VIBE!'], [0.67, 'Almost there!'], [0.34, 'Getting there'], [0, 'Dress for the theme']] };
 
 const IsCloset = {
   items: [],      // { id, cat, name, price, tags, src: 'tl' | 'rig', ... }
@@ -117,9 +117,9 @@ const IsCloset = {
 
   // ---- theme fit for a city: { fit 0..1, need, girls: [{ have (counted pieces), share 0..1 }] }
   fit(cityId) {
-    const c = IS_CITIES.findIndex((x) => x.id === cityId);
-    const theme = IS_CITIES[Math.max(0, c)].vibe;
-    const need = IS_STYLE.need[Math.min(Math.max(0, c), IS_STYLE.need.length - 1)];
+    const city = IS_CITIES.find((x) => x.id === cityId) || IS_CITIES[0];   // the audition: the first city's
+    const theme = city.vibe;
+    const need = city.outfitNeed;
     const looks = TL_IDOLS.map((def) => IsSave.d.looks[def.id]);
     const count = {};
     looks.forEach((l) => this.worn(l).forEach((id) => { count[id] = (count[id] || 0) + 1; }));

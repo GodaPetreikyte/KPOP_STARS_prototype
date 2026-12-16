@@ -1,0 +1,108 @@
+/* myshow.css — the tour's rewards (rewards.js), My Show (myshow.js) and the albums (albums.js). */
+
+/* ---- an asset chip: its picture, its name under it */
+.asChip { display: inline-flex; flex-direction: column; align-items: center; gap: .4cqh; position: relative; min-width: 9cqh; }
+.asChip small { font-size: 1.9cqh; font-weight: 800; line-height: 1.1; max-width: 14cqh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asPic { width: 8cqh; height: 8cqh; border-radius: 2cqh; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 4.6cqh;
+  background: rgba(40,8,100,.6); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.45); }
+.asSong { background: var(--c); color: #fff; text-shadow: 0 .3cqh 0 rgba(0,0,0,.25); }
+img.asStage { object-fit: cover; }
+.asChip.small { min-width: 0; }
+.asChip.small .asPic { width: 5.4cqh; height: 5.4cqh; border-radius: 1.4cqh; font-size: 3cqh; }
+.asChip.small:not(.owned) .asPic { filter: grayscale(.5) brightness(.8); opacity: .75; }
+.asChip.owned::after { content: '✓'; position: absolute; right: -.8cqh; top: -.8cqh; width: 2.8cqh; height: 2.8cqh; border-radius: 50%; background: #3ddc84; color: #fff;
+  font-size: 1.9cqh; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 .25cqh #fff; }
+.asChip.fresh { animation: asIn .5s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes asIn { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* the map card: what each star tier gives */
+.mcTiers { display: flex; gap: 1.2cqh; }
+.mcTier { display: flex; align-items: center; gap: .6cqh; padding: .6cqh 1cqh; border-radius: 2cqh; background: rgba(40,8,100,.5); }
+.mcTierStars { color: #ffd23f; font-size: 2cqh; letter-spacing: -.3cqh; writing-mode: vertical-rl; line-height: 1; }
+
+/* the results: what the show gave for My Show */
+.rwAssets { display: flex; flex-direction: column; align-items: center; gap: .8cqh; }
+.rwAssetsHead { font-weight: 800; font-size: 2.5cqh; color: #ffe066; }
+.rwAssetsRow { display: flex; gap: 1.6cqh; }
+
+/* ---- the hub: My Show and the albums, bottom right */
+#hubShowBar { position: absolute; right: 3cqh; bottom: 3cqh; display: flex; gap: 1.6cqh; align-items: flex-end; transition: opacity .3s; }
+#scrHub.close #hubShowBar, #scrHub.song #hubShowBar { opacity: 0; pointer-events: none; }
+#hubShowBar [hidden] { display: none; }
+.hubBig { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2cqh; min-width: 17cqh; height: 17cqh; padding: 0 2cqh; border-radius: 4cqh;
+  font-weight: 800; font-size: 2.8cqh; color: #fff; text-shadow: 0 .3cqh 0 rgba(40,0,110,.6);
+  background: linear-gradient(180deg, #a57bff, #7240e0); box-shadow: inset 0 -.7cqh 0 rgba(40,0,120,.35), inset 0 0 0 .35cqh rgba(255,255,255,.45), 0 .7cqh 0 rgba(40,10,90,.4); transition: scale .12s; }
+.hubBig b { font-size: 7cqh; line-height: 1; }
+.hubBig.main { height: 20cqh; min-width: 20cqh; font-size: 3.2cqh; background: linear-gradient(180deg, #ff7cc0, #ff3d97);
+  box-shadow: inset 0 -.7cqh 0 rgba(150,0,80,.35), inset 0 0 0 .35cqh rgba(255,255,255,.5), 0 .7cqh 0 rgba(90,10,80,.45); }
+.hubBig:active { scale: .94; }
+
+/* ---- the builder */
+.msBuild { display: flex; flex-direction: column; gap: 1.4cqh; width: min(130cqh, 86cqw); }
+.msRow { display: flex; align-items: center; gap: 1.6cqh; padding: 1cqh 1.4cqh; border-radius: 2.6cqh; background: rgba(40,8,100,.45); }
+.msHead { display: flex; flex-direction: column; align-items: center; width: 13cqh; flex: none; font-weight: 800; font-size: 2.4cqh; }
+.msHead b { font-size: 4.4cqh; line-height: 1; }
+.msHead small { opacity: .8; font-size: 2cqh; }
+.msTiles { display: flex; gap: 1.2cqh; overflow-x: auto; padding: 1cqh .6cqh; }
+.msTile { position: relative; flex: none; min-width: 13cqh; min-height: 13cqh; padding: .8cqh; border-radius: 2.4cqh; background: rgba(255,255,255,.08);
+  display: flex; align-items: center; justify-content: center; transition: scale .12s; }
+.msTile:active { scale: .94; }
+.msTile.on { background: rgba(255,224,102,.25); box-shadow: 0 0 0 .5cqh #ffe066; }
+.msTile em { position: absolute; left: -.8cqh; top: -.8cqh; width: 4cqh; height: 4cqh; border-radius: 50%; background: #ffe066; color: #5a1f8c; font-style: normal;
+  font-weight: 900; font-size: 2.4cqh; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 .3cqh #fff; }
+.msEmpty { font-weight: 700; font-size: 2.3cqh; opacity: .75; }
+.msBtns { margin-top: 1.4cqh; }
+.msRound { width: 9cqh; padding: 0; font-size: 3.4cqh; }
+.msRound img { width: 6cqh; height: 6cqh; }
+.msGo { min-width: 26cqh; font-size: 3.8cqh; }
+.msGo b { font-size: 4.6cqh; }
+
+/* a show's cover: its stage's banner and its songs' notes */
+.msCover { position: relative; display: block; width: 24cqh; height: 14cqh; border-radius: 2cqh; overflow: hidden; box-shadow: 0 0 0 .35cqh rgba(255,255,255,.6); }
+.msCover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.msCoverSongs { position: absolute; left: .8cqh; bottom: .8cqh; display: flex; gap: .6cqh; }
+.msCoverSongs i { width: 4.6cqh; height: 4.6cqh; border-radius: 50%; background: var(--c, rgba(40,8,100,.8)); display: flex; align-items: center; justify-content: center;
+  font-style: normal; font-size: 2.8cqh; color: #fff; box-shadow: 0 0 0 .25cqh #fff; }
+.msCoverSongs i.fx { background: rgba(40,8,100,.85); }
+.msCover.big { width: 60cqh; height: 26cqh; margin: 1cqh auto 1.6cqh; }
+.msCover.big .msCoverSongs i { width: 7cqh; height: 7cqh; font-size: 4cqh; }
+.msCoverNames { position: absolute; left: 0; right: 0; top: 0; padding: .8cqh 1.4cqh; font-weight: 800; font-size: 2.6cqh; text-align: left;
+  background: linear-gradient(180deg, rgba(20,0,60,.75), transparent); }
+.msShows { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6cqh; margin: 1cqh 0; }
+.msShowTile { border-radius: 2cqh; transition: scale .12s; }
+.msShowTile:active { scale: .94; }
+.alNew { width: 24cqh; height: 14cqh; border: .4cqh dashed rgba(255,255,255,.6); font-size: 7cqh; font-weight: 800; }
+
+/* ---- the concert in My Show: no fan bar or count (it wins nothing); the cues and ■ Stop */
+body.myshow #fanBar, body.myshow #fanPill { display: none; }
+/* two cues in each bottom corner (two hands on a tablet), the lyrics free between them */
+#msCues { position: absolute; left: 3cqh; right: 3cqh; bottom: 3cqh; translate: 0 30cqh; z-index: 9; display: flex; gap: 2.4cqh; pointer-events: none;
+  transition: translate .35s cubic-bezier(.3,1.4,.5,1); }
+#msCues.on { translate: 0 0; }
+#msCues .msGap { flex: 1; }
+#msCues button { pointer-events: auto; }
+#msCues button { position: relative; width: 16cqh; height: 16cqh; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffd6f0);
+  box-shadow: 0 0 0 .6cqh #ff7cc8, 0 1cqh 2cqh rgba(40,0,80,.45); transition: scale .1s; }
+#msCues button:active { scale: .9; }
+#msCues button b { font-size: 8cqh; line-height: 1; }
+#msCues button i { position: absolute; inset: -.6cqh; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(rgba(30,0,70,.55) calc(var(--k, 0) * 360deg), transparent 0); }
+#msCues button.cool b { opacity: .55; }
+#msStop { position: absolute; right: 2.6cqh; top: 12cqh; z-index: 9; height: 7cqh; padding: 0 2.4cqh; border-radius: 3.6cqh; display: none; align-items: center; gap: 1cqh;
+  font-weight: 800; font-size: 2.8cqh; color: #fff; background: rgba(40,12,90,.75); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.4); }
+#msStop.on { display: flex; }
+
+/* ---- the albums */
+.alHead { display: flex; align-items: center; gap: 1cqh; font-weight: 800; font-size: 3cqh; margin: 1cqh 0 .4cqh; }
+.alHead b { font-size: 4cqh; }
+.alHead small { opacity: .8; font-size: 2.3cqh; }
+.alGrid { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6cqh; max-width: 130cqh; }
+.alCard { position: relative; width: 22cqh; padding: 1cqh; border-radius: 2.4cqh; background: rgba(40,8,100,.55); box-shadow: inset 0 0 0 .4cqh var(--c);
+  display: flex; flex-direction: column; align-items: center; gap: .4cqh; transition: scale .12s; }
+.alCard:active { scale: .94; }
+.alCard img { width: 100%; height: 11cqh; object-fit: cover; border-radius: 1.6cqh; }
+.alCard b { font-size: 2.6cqh; }
+.alStars { color: #ffd23f; font-size: 2.6cqh; letter-spacing: .2cqh; }
+.alStars i { font-style: normal; color: rgba(255,255,255,.25); }
+.alTrophy { position: absolute; right: -1cqh; top: -1.4cqh; font-size: 5cqh; filter: drop-shadow(0 .4cqh .4cqh rgba(0,0,0,.35)); }
+.alCard.gold { box-shadow: inset 0 0 0 .5cqh #ffd23f, 0 0 2cqh rgba(255,210,63,.5); }

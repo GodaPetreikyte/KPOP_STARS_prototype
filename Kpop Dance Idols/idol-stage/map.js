@@ -268,6 +268,7 @@ const IsMap = {
         <span><img src="${IS_WALLET.coin}" alt="">up to <b>${isFmt(maxCoins)}</b> coins</span>
       </div>
       <p class="mcGainWhy"><i class="briefStar"></i> outfit = more fans!</p>
+      ${IsRewards.tiersHtml(c)}
       ${TlUI.stars(best ? best.stars : 0)}
       ${st.ok
     ? '<button class="btn" id="mcGo">Prepare for concert &#10024;</button>'

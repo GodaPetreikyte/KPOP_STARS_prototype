@@ -11,7 +11,7 @@
 // the rig's loop dances (`kpop dance moves loop/*`, 4.18 s, 12 beats of 6 bounces). Not `01 old/*`:
 // those were made for the old rig and squash the current one's face and hair (seen 2026-12-09).
 // One clip per move, none shared: the dance the idols show in Training is the one they dance on stage
-// (in Seoul: other cities dance their own variation, IS_STAGE_STYLES.choreo).
+// (in Seoul: other cities dance their own variation, the comeback's stage.choreo, comebacks.js).
 // (MS_CLIPS: move-sketch's names for the loop dances, tour-loop/ms/consts.js.)
 const IS_MOVES = {
   up: { name: 'Hands Up', kind: 'basic', dirs: { L: [0, -1], R: [0, -1] }, clips: [MS_CLIPS.high.clip] },     // ↑↑
@@ -69,16 +69,9 @@ const IS_TRAIN = {
 const IS_MASTERY = { stars: 3 };
 
 // ---- Comeback prep (prep.js): before a city's concert the group learns its song (Melody Keys,
-// keys.js), practises its dance (Training's Studio) and dresses for its theme (the wardrobe). A song
-// is learned part by part: `lines` [from, to) are IS_LYRICS line indices (a line is IS_CHART.phrase
-// beats, the first at the lyrics' `start`, as the concert's phrases); the `key` part unlocks the
-// concert. On stage a part not learned yet plays muffled (`muffleHz`, a low-pass on the music) with
-// no lyrics; a learned one plays full, its lyrics over the crowd, the fans chanting at its first line.
-const IS_SONG_PARTS = {
-  mirror: [{ id: 'verse', name: 'Verse', lines: [0, 6] }, { id: 'chorus', name: 'Chorus', lines: [6, 10], key: true }, { id: 'finale', name: 'Finale', lines: [10, 12] }],
-  hearts: [{ id: 'verse', name: 'Verse', lines: [0, 5] }, { id: 'chorus', name: 'Chorus', lines: [5, 11], key: true }, { id: 'finale', name: 'Finale', lines: [11, 15] }],
-  idol: [{ id: 'verse', name: 'Verse', lines: [0, 6] }, { id: 'chorus', name: 'Chorus', lines: [6, 10], key: true }, { id: 'finale', name: 'Finale', lines: [10, 16] }],
-};
+// keys.js), practises its dance (Training's Studio) and dresses for its theme (the wardrobe). The songs'
+// parts are content (IS_SONG_PARTS, comebacks.js). A part not learned yet plays muffled (`muffleHz`, a
+// low-pass on the music), ramped over `rampSec`.
 const IS_SONG_LEARN = { muffleHz: 650, openHz: 20000, rampSec: 0.25 };
 // Melody Keys (keys.js): the part's sung words fall as tiles onto `lanes` keys, one tile a word (its
 // start from the karaoke's syllable timing; a word less than `minGap` beats after the last tile joins
@@ -124,21 +117,6 @@ function isSwirlPoints(kind, n = 64) {
 }
 const IS_SWIRLS = { wave: isSwirlPoints('wave'), circle: isSwirlPoints('circle'), spiral: isSwirlPoints('spiral'), eight: isSwirlPoints('eight') };
 
-// ---- cities: one concert each, in unlock order. `song`: a TL_SONGS id; `vibe`: a TL_THEMES id (the
-// wardrobe's bonus); `listeners`: the passive crowd to win; `swirl`: the share of phrases that are a
-// swirl (once one is learned).
-// The world map (map.js): `at` [longitude, latitude]; `tag`: which side of the pin its name card sits
-// ('n' above, 's' below: neighbours point apart); `level`: the player level it needs; `lesson`: the
-// IS_LESSONS id it needs learned (a city also needs the one before it played). See README "Progression".
-const IS_CITIES = [
-  { id: 'seoul', name: 'Seoul', banner: 'seoul', song: 'mirror', vibe: 'cutie', listeners: 600, swirl: 0, level: 1, at: [127, 37.5], tag: 'n', lesson: 'basics' },
-  { id: 'tokyo', name: 'Tokyo', banner: 'tokyo', song: 'hearts', vibe: 'rainbow', listeners: 900, swirl: 0.1, level: 2, at: [139.7, 35.7], tag: 's', lesson: 'swirls' },
-  { id: 'shanghai', name: 'Shanghai', banner: 'shanghai', song: 'idol', vibe: 'sparkly', listeners: 1200, swirl: 0.15, level: 3, at: [121.5, 31.2], tag: 's', lesson: 'twirls' },
-  { id: 'sydney', name: 'Sydney', banner: 'sydney', song: 'mirror', vibe: 'wild', listeners: 1500, swirl: 0.2, level: 4, at: [151.2, -33.9], tag: 's' },
-  { id: 'paris', name: 'Paris', banner: 'paris', song: 'hearts', vibe: 'denim', listeners: 1900, swirl: 0.22, level: 5, at: [2.35, 48.85], tag: 's' },
-  { id: 'london', name: 'London', banner: 'london', song: 'idol', vibe: 'rock', listeners: 2400, swirl: 0.25, level: 7, at: [-0.1, 51.5], tag: 'n' },
-  { id: 'newyork', name: 'New York', banner: 'newyork', song: 'hearts', vibe: 'sparkly', listeners: 3000, swirl: 0.25, level: 8, at: [-74, 40.7], tag: 'n' },
-];
 // The world map (map.js). Map units: 10 per degree of longitude (Miller projection), the world
 // 3600 wide. The camera shows `span` map units of height: `span` while browsing (`min`..`max` with the
 // mouse wheel), `land` zoomed into a city on arrival; it eases at `ease` per second. A flight takes
@@ -272,66 +250,8 @@ const IS_LINES = {
 const IS_FLOOR = { cx: 800, cy: 692, rx: 400, ry: 56, reach: 0.88 };
 const IS_FORMATION = [[-0.62, 0.1], [0, 0.35], [0.62, 0.1]];   // Luna, Mina (front), Sora
 
-// Each city's stage, so every song looks new (isStageStyle(city) fills in the defaults): `formation`
-// (units as IS_FORMATION), `choreo` (the clip a move dances in this show, in place of its own: the rig's
-// loop dances, all 12 beats, so any fits), `mirror` (Luna dances mirrored: the side girls move as each
-// other's reflection), `seq`/`fever`/`beats` (the director's takes and how long each holds, as
-// IS_DIRECTOR's) and `poses` (the opening and ending poses, as IS_POSES). Seoul is the house style.
+// Each comeback's stage (formation, choreography, camera, poses) is content: comebacks.js, `stage`.
 const isLoopClip = (n, pose) => `kpop dance moves loop/0${n} pose ${pose} dance`;
-const IS_STAGE_STYLES = {
-  seoul: {},
-  tokyo: {   // a straight line, the camera gliding along it
-    formation: [[-0.62, 0.22], [0, 0.22], [0.62, 0.22]],
-    choreo: { up: isLoopClip(1, 3), down: isLoopClip(3, 1), out: isLoopClip(2, 1), wave: isLoopClip(1, 4), circle: isLoopClip(3, 3) },
-    seq: ['wide', 'pan', 'close', 'panBack', 'duo', 'pan', 'crane', 'panBack'],
-    poses: { start: ['kpop pose idles/02 pose 3 loop', 'kpop pose idles/03 pose 1 loop', 'kpop pose idles/02 pose 4 loop'], end: ['kpop pose one shots/01 pose 2', 'kpop pose one shots/02 pose 1', 'kpop pose one shots/01 pose 3'] },
-  },
-  shanghai: {   // Mina at the back of a V, the side girls mirrored; cranes and close-ups
-    formation: [[-0.6, 0.32], [0, 0.06], [0.6, 0.32]],
-    mirror: true,
-    choreo: { up: isLoopClip(4, 2), down: isLoopClip(3, 4), out: isLoopClip(1, 2), wave: isLoopClip(4, 1), circle: isLoopClip(2, 3), spiral: isLoopClip(3, 3), eight: isLoopClip(1, 4) },
-    seq: ['crane', 'close', 'push', 'duo', 'crane', 'close', 'wide', 'close'],
-    poses: { start: ['kpop pose idles/03 pose 2 loop', 'kpop pose idles/04 pose 1 loop', 'kpop pose idles/03 pose 2 loop'], end: ['kpop pose one shots/04 pose 2', 'kpop pose one shots/03 pose 1', 'kpop pose one shots/04 pose 2'] },
-  },
-  sydney: {   // spread wide, quick cuts every bar
-    formation: [[-0.76, 0.18], [0, 0.32], [0.76, 0.18]],
-    choreo: { up: isLoopClip(4, 1), down: isLoopClip(2, 3), out: isLoopClip(3, 1), wave: isLoopClip(1, 3), circle: isLoopClip(4, 2), spiral: isLoopClip(2, 1), eight: isLoopClip(3, 4) },
-    seq: ['wide', 'push', 'pan', 'close', 'wide', 'panBack', 'duo', 'close'], beats: 4,
-    poses: { start: ['kpop pose idles/04 pose 3 loop', 'kpop pose idles/02 pose 2 loop', 'kpop pose idles/04 pose 4 loop'], end: ['kpop pose one shots/02 pose 4', 'kpop pose one shots/01 pose 1', 'kpop pose one shots/03 pose 3'] },
-  },
-  paris: {   // a staircase from the back left to the front right, slow cinematic takes
-    formation: [[-0.6, 0.02], [0, 0.2], [0.6, 0.38]],
-    choreo: { up: isLoopClip(3, 3), down: isLoopClip(1, 4), out: isLoopClip(4, 2), wave: isLoopClip(2, 1), circle: isLoopClip(1, 3), spiral: isLoopClip(4, 1), eight: isLoopClip(3, 1) },
-    seq: ['wide', 'crane', 'pan', 'close', 'push', 'panBack'], beats: 16,
-    poses: { start: ['kpop pose idles/01 pose 4 loop', 'kpop pose idles/03 pose 3 loop', 'kpop pose idles/01 pose 1 loop'], end: ['kpop pose one shots/03 pose 2', 'kpop pose one shots/04 pose 3', 'kpop pose one shots/03 pose 4'] },
-  },
-  london: {   // Luna and Sora up front, mirrored; Mina behind
-    formation: [[-0.68, 0.36], [0, 0.04], [0.68, 0.36]],
-    mirror: true,
-    choreo: { up: isLoopClip(2, 1), down: isLoopClip(4, 2), out: isLoopClip(3, 4), wave: isLoopClip(3, 1), circle: isLoopClip(1, 4), spiral: isLoopClip(2, 3), eight: isLoopClip(4, 1) },
-    seq: ['push', 'duo', 'close', 'crane', 'wide', 'close', 'duo', 'pan'],
-    poses: { start: ['kpop pose idles/02 pose 1 loop', 'kpop pose idles/04 pose 2 loop', 'kpop pose idles/02 pose 1 loop'], end: ['kpop pose one shots/02 pose 2', 'kpop pose one shots/01 pose 4', 'kpop pose one shots/02 pose 2'] },
-  },
-  newyork: {   // the big finale: a wide line, every trick, fast cuts
-    formation: [[-0.7, 0.28], [0, 0.12], [0.7, 0.28]],
-    mirror: true,
-    choreo: { up: isLoopClip(1, 2), down: isLoopClip(4, 1), out: isLoopClip(2, 3), wave: isLoopClip(3, 4), circle: isLoopClip(2, 1), spiral: isLoopClip(1, 3), eight: isLoopClip(4, 2) },
-    seq: ['wide', 'crane', 'pan', 'close', 'push', 'duo', 'panBack', 'close'], beats: 4,
-    poses: { start: ['kpop pose idles/04 pose 1 loop', 'kpop pose idles/01 pose 2 loop', 'kpop pose idles/04 pose 1 loop'], end: ['kpop pose one shots/04 pose 4', 'kpop pose one shots/03 pose 3', 'kpop pose one shots/04 pose 4'] },
-  },
-};
-function isStageStyle(city) {
-  const s = IS_STAGE_STYLES[city?.id] || {};
-  return {
-    formation: s.formation || IS_FORMATION,
-    choreo: s.choreo || {},
-    mirror: !!s.mirror,
-    seq: s.seq || IS_DIRECTOR.seq,
-    fever: s.fever || IS_DIRECTOR.fever,
-    beats: s.beats || IS_DIRECTOR.beats,
-    poses: { ...IS_POSES, ...(s.poses || {}) },
-  };
-}
 // The LED screen in the stage image (pixels): it stays lit while the stage is dark.
 const IS_SCREEN_RECT = { x0: 448, y0: 262, x1: 1152, y1: 568 };
 

@@ -47,7 +47,7 @@ Open `../idol-stage.html` by double-clicking it (it works from file://).
    fever, cuts come every bar and the camera pulses on the beat. Dutch and mirrored shots are left
    out, because CSS-rotating the Spine overlay misplaces the idols.
 
-   **Every city has its own stage** (`IS_STAGE_STYLES` in `consts.js`), so each song looks new: its
+   **Every city has its own stage** (its comeback's `stage` in `comebacks.js`), so each song looks new: its
    formation (a line, a V, a staircase, ...), its own loop dance for each move, the director's takes and
    pace (Tokyo glides in pans, Shanghai cranes and close-ups, Sydney and New York cut every bar, Paris
    holds long takes), its opening and ending poses, and in some (Shanghai, London, New York) the side
@@ -200,8 +200,8 @@ idea's comeback brief).
 ## Progression and balance
 
 One loop: **a show → fans (more with a matching outfit) → XP and coins → levels open cities, coins buy
-clothes → a better outfit match → more fans.** The numbers are in `consts.js` (`IS_REWARD`, `IS_LEVEL`,
-each city's `level`) and `closet.js` (`IS_STYLE.fanBonus`).
+clothes → a better outfit match → more fans.** The numbers are in `consts.js` (`IS_REWARD`, `IS_LEVEL`),
+`comebacks.js` (each comeback's `level`, `listeners` and `outfitNeed`) and `closet.js` (`IS_STYLE.fanBonus`).
 
 - **Fans per show:** listeners × share of moves hit × (1 + outfit fit × 0.5). A perfect show gives the
   listeners; a perfect show with a full outfit match gives 1.5 times that. Every hit wins the same
@@ -378,11 +378,81 @@ in `onboard-data.js`, art copied to `onboard/assets/`) and Idol Stage's own trai
 A save from before the onboarding that has learned moves skips it (the girl keeps the name Mina).
 Tuning is in `onboard-data.js` (`IS_OB_*`).
 
+## The tour's rewards, My Show and the albums (`rewards.js`, `myshow.js`, `albums.js`)
+
+The tour gives; My Show creates (`design/gdd/creative-showcase.md`). Nothing here gives fans, coins or XP.
+
+- **Rewards.** A city's best stars grant its assets (`IS_ASSET_TIERS`, `isAssetIds` in `comebacks.js`):
+  - ★: its song (a shared song only once) and its stage;
+  - ★★: its effect (each comeback's `effect`) and its ending pose;
+  - ★★★: its trophy.
+
+  `IsSave.completeConcert` grants the missing ones, and the results show them as chips ("New for My Show!").
+  The map card shows each tier's chips, ticked when owned. An older save gets its assets from its
+  cities' stars on load. Saved in `IsSave.d.assets`; they are never spent.
+- **My Show.** Opens once a concert has given a song: the hub's pink button. The builder is in pictures:
+  - 1–3 songs, in the order tapped;
+  - a stage;
+  - an effect, or none.
+
+  The dice deals a Quick show, never the same setup twice running. Then:
+  - **Watch:** the concert's `myShow` mode, with no prompts. The crowd lights up and the combo tiers
+    dress the stage as the song plays. Four cues sit in the bottom corners (confetti, camera, spotlight,
+    cheer), each with a 1.5 s cooldown ring (`IS_MYSHOW`).
+  - **Perform:** the concert's swipes on the no-reward path.
+
+  Songs play in full with lyrics, the fan bar is hidden, and the show's effect fires every 4 phrases, at
+  the killing part and at the end. The set list plays song after song; the last ends with the bow and the
+  ending fairy. ■ Stop goes back to the builder. The show page offers Again, Save (6 at most; when full,
+  pick one to replace), Change and Home. Saved shows are ids only (`IsSave.d.shows`).
+- **Albums.** The hub's disc button: every comeback played, with its stars and trophy. Tapping one opens
+  its comeback prep, to replay it. Below them are the saved shows: tap to open one in the builder, or
+  "+" for a new show.
+- **Not built yet (the GDD's later parts):** the poster booth, hub decoration slots, my routine.
+
+## Adding a comeback (content only, no code)
+
+A comeback is one entry in `IS_COMEBACKS` (`comebacks.js`); the map, prep, concert, dress-up and save
+all read it. Its fields are documented above the list. Where it goes in the list is where it sits on the
+route.
+
+**With an existing song**, it's the entry alone:
+1. Copy an entry, give it a new `id` and `name`, and put it where it belongs on the route. `level` must
+   not be lower than the entry before it.
+2. Set:
+   - `song`, `vibe` (a theme) and `outfitNeed`;
+   - `listeners` (see "Progression and balance");
+   - the pin (`at`, `tag`) and `banner`: a picture at `tour-loop/assets/city/<banner>.webp`;
+   - `effect`, its reward for My Show: a name, an icon, the stage effects (`IS_SHOW_FX`) and confetti colours.
+3. Set `stage`: `{}` for the house style, or a formation, a clip per move, camera takes and poses,
+   picked from the rig's clips.
+4. Open `idol-stage.html?map`, then `?prep=<id>` and `?concert=<id>&autoplay`.
+
+**With a new song**, three more things first:
+1. Its audio in tour-loop's music bundle (`tools/make_loop_music.py`).
+2. Its `TL_SONGS` entry (bpm, beats, bundle key).
+3. Its lyrics in `IS_LYRICS` (`lyrics.js`), and its parts in `IS_SONG_PARTS`, with exactly one `key`
+   part (the one that opens the concert).
+
+**The content check** (`IsContent`) runs at every load. Anything a comeback names that doesn't exist
+shows as a red strip at the top of the page, in the console, and in `__game.errors`, so headless runs
+fail on it too. It checks:
+- ids;
+- themes, songs and their audio;
+- song-part lines against the lyrics;
+- lessons;
+- camera takes;
+- formations;
+- moves;
+- every animation name against the rig;
+- that each banner picture loads.
+
 ## Files
 
 | file | what |
 |---|---|
-| `consts.js` | moves → clips, cities, the director (`IS_DIRECTOR`), the show's lines (`IS_LINES`), every tuning value |
+| `consts.js` | moves → clips, the director (`IS_DIRECTOR`), the show's lines (`IS_LINES`), every tuning value |
+| `comebacks.js` | the content: every comeback (`IS_COMEBACKS`, read as `IS_CITIES`: city, song, theme, crowd, unlock, stage) and the songs' parts (`IS_SONG_PARTS`); `IsContent`, the content check at boot |
 | `save.js` | `IsSave`, key `kpopIdolStage.v1` |
 | `audio.js` | Tour Loop's `TlAudio`, forked: same name (the shared `TlUI` calls it), mute settings from `IsSave`, concert sfx |
 | `chart.js` | `IsChart.build`: seeded prompts from the city and the learned moves |
@@ -408,6 +478,9 @@ Tuning is in `onboard-data.js` (`IS_OB_*`).
 | `onboard-data.js` | the onboarding's tables (`IS_OB_*`) and the logo, like and bio-card HTML |
 | `onboard.js` | `IsOnboard`: the first-time onboarding, create → training → audition → members → name → logo |
 | `onboard.css` | the onboarding's screens (Idol Debut's CSS, ported) |
+| `rewards.js` | `IsRewards`: the tour's assets as pictures (results, map card, builder) |
+| `myshow.js`, `myshow.css` | `IsMyShow`: My Show's builder, Quick show, Watch and direct's cues, Perform, the show page and saved shows (the CSS also styles the rewards and albums) |
+| `albums.js` | `IsAlbums`: the hub's albums, the played comebacks and saved shows |
 | `hints.js` | `IsHint`: the "what next" hint bubbles on the hub and map |
 | `debug.js` | `IsDebug`: the in-game debug panel |
 | `fonts.css`, `fonts/` | the type: Fredoka (real bold weights) for all text, Lilita One for the big headlines; embedded in `fonts.css` so the page works from a file and as one file (both SIL OFL, licences in `fonts/`) |
@@ -424,7 +497,8 @@ modified.
 `?learned=all` · `?autoplay` / `?autoplay=0.3` (leaves that share of the timed prompts unswiped; a lesson too) ·
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
 `?onehand` (one-hand debug mode, this visit only) · `?prep=tokyo` (the comeback prep) ·
-`?keys=hearts:chorus` (Melody Keys on a part) · `?songs=1` (every song part at that many stars; 0 forgets).
+`?keys=hearts:chorus` (Melody Keys on a part) · `?songs=1` (every song part at that many stars; 0 forgets) ·
+`?assets=all` (every city's rewards) · `?myshow` (the builder) · `?myshow=watch` / `?myshow=perform` (a Quick show).
 
 **Debug panel.** The ` key opens it (there is no button on screen):
 - **One hand counts for both:** for testing with a mouse, one swipe on either side completes a
@@ -453,6 +527,9 @@ On the prep it returns `prep`, the city, its song, whether it is open, the part 
 Studio's moves; in Melody Keys `keys:<phase>`, the part, the beat, the tiles and hits and the result.
 `__game.prep('tokyo')` and `__game.keys('hearts', 'chorus')` open them, and `__game.press(0.5, 0.8)`
 presses the stage at a share of its size (Melody Keys' keys).
+In My Show, `state()` adds `myshow` (the run, the builder's show, the saved count, the cues). `__game.myshow(k)`
+opens the builder (with saved show k), `__game.quickShow('watch')` starts a Quick show, `__game.cue('confetti')`
+uses a cue and `__game.albums()` opens the albums.
 `__game.errors` holds the page errors.
 
 **Headless gotchas.** The screenshot pass resizes the window, and that clears every canvas. To capture

@@ -717,6 +717,7 @@
 </style>
 <link rel="stylesheet" href="idol-stage/onboard.css">
 <link rel="stylesheet" href="idol-stage/fandom.css">
+<link rel="stylesheet" href="idol-stage/myshow.css">
 </head>
 <body class="dark">
 <img id="bg" src="tour-loop/assets/bg/stage.webp" alt="">
@@ -753,6 +754,11 @@
     <div id="cuName"></div>
     <div id="hubLogo"></div>
     <button id="hubFans" class="fanClub" aria-label="Fan club"></button>
+    <!-- My Show (myshow.js) and the albums (albums.js): they show once the tour has given something -->
+    <div id="hubShowBar">
+      <button class="hubBig" id="hubAlbums" hidden><b>&#128191;</b>Albums</button>
+      <button class="hubBig main" id="hubShow" hidden><b>&#127908;</b>My Show</button>
+    </div>
     <div id="fiveRing"><i></i></div>
     <div id="cuBar">
       <button class="cuBtn" id="cuFive"><b>&#9995;</b>High five</button>
@@ -878,6 +884,9 @@
   <div id="cityLive"></div>
   <div id="nameTag"><b></b><small></small></div>
   <div id="fairyPicks"></div>
+  <!-- My Show on stage (myshow.js): Watch and direct's cues, and Stop -->
+  <div id="msCues"></div>
+  <button id="msStop">&#9632; Stop</button>
   <div id="call"><small></small><b></b></div>
   <div id="tapHint"></div>
   <div id="swipeUp"><i></i><i></i><i></i><b>Swipe up!</b></div>
@@ -910,6 +919,7 @@
 <script src="tour-loop/showfx.js"></script>
 <!-- Idol Stage -->
 <script src="idol-stage/consts.js"></script>
+<script src="idol-stage/comebacks.js"></script>
 <script src="idol-stage/save.js"></script>
 <script src="idol-stage/closet.js"></script>
 <script src="idol-stage/audio.js"></script>
@@ -930,6 +940,9 @@
 <script src="idol-stage/lyrics.js"></script>
 <script src="idol-stage/keys.js"></script>
 <script src="idol-stage/prep.js"></script>
+<script src="idol-stage/rewards.js"></script>
+<script src="idol-stage/myshow.js"></script>
+<script src="idol-stage/albums.js"></script>
 <script src="idol-stage/hub.js"></script>
 <script src="idol-stage/wardrobe.js"></script>
 <script src="idol-stage/onboard-data.js"></script>

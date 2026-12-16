@@ -48,6 +48,9 @@ const IsConcert = {
   //   solo     only Mina's slot (the player's girl) on stage, every take on her
   //   beats    the song cut short to this many beats
   //   onDone   called with the outcome instead of the results popup; nothing is saved
+  //   myShow   My Show (myshow.js), with onDone: { mode 'watch' (no prompts: the girls dance it, the
+  //            player cues) | 'perform', fx (fires the show's effect), last (the set list's last song:
+  //            the bow and the ending fairy) }. The song plays in full with its lyrics; no fans show.
   enter(cityId, opts = {}) {
     const city = typeof cityId === 'object' ? cityId : IS_CITIES.find((c) => c.id === cityId) || IS_CITIES[0];
     IsTrain.stop();
@@ -60,17 +63,18 @@ const IsConcert = {
     IsLife.clearMoods();
     this.city = city;
     this.opts = opts;
-    this.teaching = !IS_AUTO;
+    this.teaching = !IS_AUTO && !opts.myShow;
     IsStage.solo = !!opts.solo;
     this.chart = IsChart.build(city, IsSave.d.learned, opts.beats);
-    this.parts = opts.onDone ? null : IS_SONG_PARTS[city.song] || null;
+    if (this.watching()) this.chart.prompts = [];   // Watch and direct: the girls dance every phrase alone
+    this.parts = opts.onDone && !opts.myShow ? null : IS_SONG_PARTS[city.song] || null;
     this.curPart = undefined;
     this.muffled = false;
     this.spb = 60 / this.chart.bpm;
     Object.assign(this, { cheer: null, t: 0, combo: 0, best: 0, hits: 0, misses: 0, doubles: 0, tier: 0, phraseIdx: -1, clock: 0, songStarted: false, songStarting: false, fanShare: 0, liveFans: 0, outcome: null, posed: false, centerTurn: 0, killingUntil: -1 });
     this.cutAt = this.chart.phrases[0]?.beat ?? 0;
     document.body.classList.remove('killing');
-    // this city's stage: its formation, choreography, camera and poses (IS_STAGE_STYLES)
+    // this city's stage: its formation, choreography, camera and poses (the comeback's `stage`, comebacks.js)
     this.style = isStageStyle(city);
     IsStage.style = this.style;
     IsStage.facing = [1, 1, 1];
@@ -85,6 +89,7 @@ const IsConcert = {
 
     document.body.dataset.phase = 'concert';
     document.body.classList.add('dark');
+    document.body.classList.toggle('myshow', !!opts.myShow);   // no fan bar or count: My Show wins nothing
     this.setTier(0);
     $('bg').src = 'tour-loop/assets/bg/stage.webp';
     $('bg').style.objectPosition = '';   // Training's studio sets its own
@@ -95,7 +100,7 @@ const IsConcert = {
     this.buildFanBar();
     $('combo').classList.remove('on');
     // the fan club's look (its name, light stick, banners); the audition's judges' room has none
-    this.look = this.opts?.onDone ? { name: null, stick: null, banner: null } : IsFandom.concertLook();
+    this.look = this.opts?.onDone && !this.opts.myShow ? { name: null, stick: null, banner: null } : IsFandom.concertLook();
     IsCrowd.build(this.look);
     IsCrowd.light(0.12);
     IsCrowd.setBeat(this.spb);
@@ -123,6 +128,8 @@ const IsConcert = {
 
   // A solo concert leaves idol i off the stage.
   solo(i) { return !!this.opts?.solo && i !== TL_LEAD; },
+  // My Show's Watch and direct: no prompts, the player cues the show (myshow.js).
+  watching() { return this.opts?.myShow?.mode === 'watch'; },
   // What the show calls the group: the player's girl alone in a solo show.
   groupName() { return this.opts?.solo ? isMeName() : isGroupName(); },
 
@@ -133,7 +140,7 @@ const IsConcert = {
     this.cheer = null;
     this.call(null, null);
     this.setTier(0);
-    document.body.classList.remove('dark', 'killing');
+    document.body.classList.remove('dark', 'killing', 'myshow');
     for (const id of ['swipeUp', 'tapHint', 'combo', 'nameTag', 'fairyPicks']) $(id).classList.remove('on');
     $('swipeUp').classList.remove('down');
     this.ending = null;
@@ -195,7 +202,7 @@ const IsConcert = {
     } else if (this.phase === 'outro' || this.phase === 'results') {
       if (this.cheer) this.cheerUpdate();
       if (this.phase === 'outro' && this.t > IS_CHEER.outroSec) {
-        if (this.opts?.onDone) this.results();   // the audition stays short: no bow, no ending fairy
+        if (this.opts?.onDone && !this.opts.myShow?.last) this.results();   // the audition, a set list's song: no bow or fairy
         else this.toBow();
       }
     } else if (this.phase === 'bow' || this.phase === 'fairy') {
@@ -264,7 +271,7 @@ const IsConcert = {
   // ---- the song as learned (Melody Keys)
   // The part a lyric line is in, or null (the intro, the outro, a line in no part).
   partOfLine(i) { return this.parts?.find((p) => i >= p.lines[0] && i < p.lines[1]) || null; },
-  partLearned(part) { return IsSave.partStars(this.city.song, part.id) > 0; },
+  partLearned(part) { return !!this.opts?.myShow || IsSave.partStars(this.city.song, part.id) > 0; },   // My Show: the whole song
   lineLearned(i) {
     const part = this.partOfLine(i);
     return !part || this.partLearned(part);
@@ -297,7 +304,9 @@ const IsConcert = {
       this.phraseIdx++;
       this.danceMove(next.clip);
       if (this.tier >= 3) TlShowFx.fire(['lasers', 'flames', 'lights'][this.phraseIdx % 3]);
+      if (this.phraseIdx % 4 === 3) this.opts?.myShow?.fx?.();   // My Show: its effect every 4 phrases
     }
+    if (this.watching()) this.watchStep(beat);
     // the director: a take per phrase, one per bar in fever (until the ending pose takes over)
     const fever = this.tier >= 3;
     IsStage.pulse = fever;
@@ -471,6 +480,15 @@ const IsConcert = {
     this.winFans();
   },
 
+  // Watch and direct: with no hits, the song's progress lights the crowd and dresses the stage (the
+  // combo tiers at a fifth, nearly half and 70 % of the song; fever brings the killing part).
+  watchStep(beat) {
+    const k = Math.max(0, beat / this.chart.beats);
+    IsCrowd.update(Math.min(0.9, k));
+    const tier = k > 0.7 ? 3 : k > 0.45 ? 2 : k > 0.2 ? 1 : 0;
+    if (tier > this.tier) this.setTier(tier);
+  },
+
   // A center moment (the Initial idea's): one girl takes the camera, her name, hearts at her face.
   // Over a swirl in the middle the camera stays on its take (the swirl needs the centre clear).
   centerMoment() {
@@ -535,6 +553,7 @@ const IsConcert = {
     IsStage.force('killing', 1, beat, IS_DIRECTOR.killingBeats, IS_DIRECTOR.punch.killing);
     TlShowFx.fire('sparklers');
     TlShowFx.fire('confetti');
+    this.opts?.myShow?.fx?.();
     TlAudio.sfxConfetti();
     TlAudio.sfxCheer();
   },
@@ -677,7 +696,8 @@ const IsConcert = {
     this.call(this.groupName(), this.city.thanks || IS_LINES.thanks(this.look.name || this.city.name), 0, true);
     TlShowFx.fire('confetti');
     TlShowFx.fire('lights');
-    if (this.vibeFull) TlShowFx.fire(this.city.vibe === 'rock' ? 'flames' : 'sparklers');
+    if (this.opts?.myShow) this.opts.myShow.fx?.();
+    else if (this.vibeFull) TlShowFx.fire(this.city.vibe === 'rock' ? 'flames' : 'sparklers');
     TlFx.confetti(TlUI.W * 0.2, TlUI.H * 0.9, 70, 1, 0.35);
     TlFx.confetti(TlUI.W * 0.8, TlUI.H * 0.9, 70, 1, -0.35);
     TlAudio.sfxConfetti();
@@ -845,6 +865,7 @@ const IsConcert = {
         <div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${o.xp}${xpWhy ? `<small>${xpWhy}</small>` : ''}</div>
       </div>
       ${this.clubHtml(o)}
+      ${IsRewards.newHtml(o.newAssets)}
       ${levelUp ? '<div class="popBtns"><button class="btn" id="rsLevel">Next &#9654;</button></div>' : btnRow}`,
       levelUp ? { rsLevel: () => this.levelUp(o, btnRow, btns) } : btns);
     [0, 1, 2].slice(0, o.stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));

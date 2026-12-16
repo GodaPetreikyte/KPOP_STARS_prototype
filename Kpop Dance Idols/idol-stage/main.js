@@ -24,6 +24,8 @@
 //   ?coins=N ?level=N set coins / player level
 //   ?timer            drive the frame loop from a timer (headless tests: animation frames stall there)
 //   ?onehand          the one-hand debug mode, for this visit (see below)
+//   ?assets=all       every city's rewards owned (as if each had 3 stars; My Show has everything)
+//   ?myshow[=watch|perform] the hub with My Show's builder open; watch / perform: a Quick show starts
 //
 // One-hand debug mode (testing with a mouse): one swipe on either side clears both arrows of a
 // two-arrow move, ←→ too (no DOUBLE).
@@ -46,6 +48,7 @@ const IsMain = {
     window.addEventListener('error', (e) => this.errors.push(String(e.message)));
     window.addEventListener('unhandledrejection', (e) => this.errors.push(String(e.reason)));
     const obStep = IS_Q.get('onboard');
+    IsContent.report(IsContent.check());
     IsSave.load(IS_Q.has('reset') || (IS_Q.has('onboard') && !obStep));
     if (obStep && !IsSave.d.me.name && obStep !== 'create') IsSave.setMe({ name: IS_OB_NAMES[0] });   // a later step needs a name
     isObApplyName();
@@ -54,6 +57,7 @@ const IsMain = {
     if (lv || coins != null) IsSave.setTest(lv || 0, coins);
     if (IS_Q.get('learned') === 'all') IsSave.setLearned(Object.keys(IS_MOVES));
     if (IS_Q.has('songs')) IsSave.setAllParts(parseInt(IS_Q.get('songs'), 10) || 0);
+    if (IS_Q.get('assets') === 'all') IsSave.setAllAssets();
     TlAudio.rate = IS_RATE;
     let saved = false;
     try { saved = localStorage.getItem(IS_ONE_HAND_KEY) === '1'; } catch (e) { /* private mode */ }
@@ -71,11 +75,14 @@ const IsMain = {
     IsWardrobe.init();
     IsPrep.init();
     IsKeys.init();
+    IsMyShow.init();
+    IsAlbums.init();
     IsDebug.init();
     IsOnboard.init();
     window.addEventListener('pointerdown', () => TlAudio.unlock(), true);
     window.addEventListener('resize', () => this.resize());
     await TlIdols.init($('idolLayer'));
+    IsContent.checkClips(TlIdols.list[0].wc.skeleton.data);
     await IsCloset.applyAll();
     await IsCloset.makeIcons();
     document.body.classList.add('loaded');
@@ -101,6 +108,10 @@ const IsMain = {
       IsWardrobe.comebackFor(IS_Q.get('comeback') || this.nextCity());
     } else if (IS_Q.has('wardrobe')) {
       IsWardrobe.enter();
+    } else if (IS_Q.has('myshow')) {
+      IsHub.enter();
+      const mode = IS_Q.get('myshow');
+      if (mode === 'watch' || mode === 'perform') { IsMyShow.open(); IsMyShow.dice(); IsMyShow.start(mode); } else IsMyShow.open();
     } else if (IsSave.d.onboard !== 'done') {
       IsOnboard.enter(IsSave.d.onboard);
     } else {
@@ -133,6 +144,7 @@ const IsMain = {
     this.frames++;
     try {
       IsConcert.update(dt);
+      IsMyShow.update(dt * IS_RATE);
       IsMap.update(dt);
       IsHub.update(dt);
       IsWardrobe.update(dt);
@@ -203,6 +215,7 @@ window.__game = {
     if (ph === 'wardrobe') return IsWardrobe.state();
     if (ph === 'prep') return IsPrep.state();
     if (ph === 'keys') return IsKeys.state();
+    if (IsMyShow.run || TlUI.popupOpen() && $('msWatch')) return { ...IsConcert.state(), myshow: IsMyShow.state() };
     return ph === 'map' ? IsMap.state() : ['picker', 'lesson'].includes(ph) ? IsTrain.state() : IsConcert.state();
   },
   hub: () => IsHub.enter(),
@@ -239,6 +252,11 @@ window.__game = {
     return 'ok';
   },
   oneHand: (on = true) => IsMain.setOneHand(on, true),
+  // My Show: the builder (a saved show's index opens that one), a Quick show in a mode, a cue
+  myshow: (k) => IsMyShow.open(k != null ? IsSave.d.shows[k] : undefined),
+  quickShow: (mode = 'watch') => { IsMyShow.open(); IsMyShow.dice(); IsMyShow.start(mode); },
+  cue: (id) => IsMyShow.cue(id),
+  albums: () => IsAlbums.open(),
 };
 
 IsMain.boot();
