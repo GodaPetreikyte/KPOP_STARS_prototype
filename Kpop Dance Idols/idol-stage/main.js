@@ -19,13 +19,16 @@
 //   ?songs=N          every song's parts at N stars (0 forgets them; 1 learns every song)
 //   ?lesson=<id>      straight into a Training lesson (an IS_LESSONS id; opens it even if locked)
 //   ?learned=all      every move learned (swirls included)
+//   ?rank=N           the positions (ranks.js): every position at exactly rank N (?rank=vocal:2: one)
+//   ?position=<p>     with ?concert: play it as vocal, dance, rap or mix
+//   ?noranks          the positions off: lessons, song learning, level locks and line distribution as before
 //   ?autoplay[=miss]  swipes every prompt itself (miss: the share of prompts it leaves, e.g. 0.3)
 //   ?speed=N          the song and every timer N times faster (tests)
 //   ?coins=N ?level=N set coins / player level
 //   ?timer            drive the frame loop from a timer (headless tests: animation frames stall there)
 //   ?onehand          the one-hand debug mode, for this visit (see below)
 //   ?assets=all       every city's rewards owned (as if each had 3 stars; My Show has everything)
-//   ?myshow[=watch|perform] the hub with My Show's builder open; watch / perform: a Quick show starts
+//   ?myshow[=watch|vocal|dance|rap|mix] My Show's stage (a Quick show in that mode when one is named)
 //
 // One-hand debug mode (testing with a mouse): one swipe on either side clears both arrows of a
 // two-arrow move, ←→ too (no DOUBLE).
@@ -56,6 +59,11 @@ const IsMain = {
     const coins = IS_Q.has('coins') ? parseInt(IS_Q.get('coins'), 10) : null;
     if (lv || coins != null) IsSave.setTest(lv || 0, coins);
     if (IS_Q.get('learned') === 'all') IsSave.setLearned(Object.keys(IS_MOVES));
+    if (IS_Q.has('rank')) {   // ?rank=2 (every position) or ?rank=vocal:2
+      const [a, b] = IS_Q.get('rank').split(':');
+      if (b) IsRank.set(parseInt(b, 10) || 1, a); else IsRank.set(parseInt(a, 10) || 1);
+    }
+    IsRank.sync();
     if (IS_Q.has('songs')) IsSave.setAllParts(parseInt(IS_Q.get('songs'), 10) || 0);
     if (IS_Q.get('assets') === 'all') IsSave.setAllAssets();
     TlAudio.rate = IS_RATE;
@@ -94,7 +102,7 @@ const IsMain = {
       IsTrain.allOpen = true;
       IsTrain.start(lesson);
     } else if (IS_Q.has('concert')) {
-      IsConcert.enter(IS_Q.get('concert') || this.nextCity());
+      IsConcert.enter(IS_Q.get('concert') || this.nextCity(), IS_Q.has('position') ? { position: IS_Q.get('position') } : {});
     } else if (IS_Q.has('training')) {
       IsTrain.enterPicker();
     } else if (IS_Q.has('map')) {
@@ -111,7 +119,7 @@ const IsMain = {
     } else if (IS_Q.has('myshow')) {
       IsHub.enter();
       const mode = IS_Q.get('myshow');
-      if (mode === 'watch' || mode === 'perform') { IsMyShow.open(); IsMyShow.dice(); IsMyShow.start(mode); } else IsMyShow.open();
+      if (mode) IsMyShow.dice(mode === 'perform' ? 'dance' : mode); else IsMyShow.open();
     } else if (IsSave.d.onboard !== 'done') {
       IsOnboard.enter(IsSave.d.onboard);
     } else {
@@ -215,7 +223,7 @@ window.__game = {
     if (ph === 'wardrobe') return IsWardrobe.state();
     if (ph === 'prep') return IsPrep.state();
     if (ph === 'keys') return IsKeys.state();
-    if (IsMyShow.run || TlUI.popupOpen() && $('msWatch')) return { ...IsConcert.state(), myshow: IsMyShow.state() };
+    if (IsMyShow.run) return { ...IsConcert.state(), myshow: IsMyShow.state() };
     return ph === 'map' ? IsMap.state() : ['picker', 'lesson'].includes(ph) ? IsTrain.state() : IsConcert.state();
   },
   hub: () => IsHub.enter(),
@@ -252,9 +260,9 @@ window.__game = {
     return 'ok';
   },
   oneHand: (on = true) => IsMain.setOneHand(on, true),
-  // My Show: the builder (a saved show's index opens that one), a Quick show in a mode, a cue
+  // My Show: its stage (a saved show's index opens that one), a Quick show in a mode (watch or a part), a cue
   myshow: (k) => IsMyShow.open(k != null ? IsSave.d.shows[k] : undefined),
-  quickShow: (mode = 'watch') => { IsMyShow.open(); IsMyShow.dice(); IsMyShow.start(mode); },
+  quickShow: (mode = 'watch') => IsMyShow.dice(mode === 'perform' ? 'dance' : mode),
   cue: (id) => IsMyShow.cue(id),
   albums: () => IsAlbums.open(),
 };

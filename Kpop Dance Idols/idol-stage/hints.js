@@ -44,13 +44,14 @@ const IsHint = {
   t: 0,               // seconds the current one has waited
   check: 0,
 
-  // The hint for this screen, or null. el: the element pointed at; side: the bubble 'below' it (arrow
+  // The hint for this screen, or null. el: the element pointed at; side: the bubble 'below' it, 'left' of it (arrow
   // up) or 'above' it (arrow down).
   pick() {
     if (IsOnboard.active || TlUI.popupOpen()) return null;
     const ph = document.body.dataset.phase;
     const d = IsSave.d;
-    const newLesson = IS_LESSONS.find((l) => IsTrain.opened(l) && !d.lessonStars[l.id]);
+    // the ranks prototype: no lessons; the next city's rank still to earn is the "lesson" (its swipes)
+    const newLesson = IS_RANKED ? null : IS_LESSONS.find((l) => IsTrain.opened(l) && !d.lessonStars[l.id]);
     const next = IS_CITIES.find((c) => !d.cities[c.id]);   // the next city never played
     const st = next && IsMap.status(next);
     if (ph === 'hub') {
@@ -60,6 +61,10 @@ const IsHint = {
       if (newLesson) {
         return { key: `hub:lesson:${newLesson.id}`, el: $('hubTrain'), side: 'below', pics: isHintPics('train', '>', { lesson: newLesson }),
           text: d.learned.length ? `New training: ${newLesson.name}! &#10024;` : 'Learn your first moves here!' };
+      }
+      if (next && st.rank) {
+        return { key: `hub:rank:${st.rank}`, el: $('hubTrain'), side: 'below', pics: isHintPics('train', { lesson: st.lesson }, '>', { city: next }),
+          text: `Become ${st.lesson.name} to fly to ${next.name}!` };
       }
       if (next && st.ok) {
         return { key: `hub:city:${next.id}`, el: $('hubMap'), side: 'below', pics: isHintPics('map', '>', { city: next }),
@@ -75,11 +80,11 @@ const IsHint = {
       if (IsMap.phase !== 'browse' || !next) return null;
       if (IsMap.sel) {   // a card open: its button, when it is the next city's
         if (IsMap.sel !== next) return null;
-        if (st.lesson && $('mcTrain')) return { key: `map:card:lesson:${st.lesson.id}`, el: $('mcTrain'), side: 'below', pics: isHintPics('train', '>', { lesson: st.lesson }), text: `Learn ${st.lesson.name} first!` };
-        if (st.ok && $('mcGo')) return { key: `map:card:go:${next.id}`, el: $('mcGo'), side: 'below', pics: isHintPics({ city: next }, '>', 'show'), text: Object.keys(d.cities).length ? 'Ready for the next show?' : 'Your first concert! &#9835;' };
+        if (st.lesson && $('mcTrain')) return { key: `map:card:lesson:${st.lesson.id}`, el: $('mcTrain'), side: 'left', pics: isHintPics('train', '>', { lesson: st.lesson }), text: st.rank ? `Train to become ${st.lesson.name}!` : `Learn ${st.lesson.name} first!` };
+        if (st.ok && $('mcGo')) return { key: `map:card:go:${next.id}`, el: $('mcGo'), side: 'left', pics: isHintPics({ city: next }, '>', 'show'), text: Object.keys(d.cities).length ? 'Ready for the next show?' : 'Your first concert! &#9835;' };
         return null;
       }
-      if (st.lesson) return { key: `map:lesson:${st.lesson.id}`, el: $('mapTrain'), side: 'below', pics: isHintPics('train', { lesson: st.lesson }, '>', { city: next }), text: `Learn ${st.lesson.name} to fly to ${next.name}` };
+      if (st.lesson) return { key: `map:lesson:${st.lesson.id}`, el: $('mapTrain'), side: 'below', pics: isHintPics('train', { lesson: st.lesson }, '>', { city: next }), text: st.rank ? `Become ${st.lesson.name} to fly to ${next.name}` : `Learn ${st.lesson.name} to fly to ${next.name}` };
       if (st.ok) {
         const pin = $('mapPins').querySelector(`[data-id="${next.id}"] .pinTag`);
         return pin && { key: `map:city:${next.id}`, el: pin, side: next.tag === 'n' ? 'above' : 'below', pics: isHintPics({ city: next }), text: `Tap ${next.name} to start! &#9992;` };
@@ -94,7 +99,10 @@ const IsHint = {
         const el = $('prepCards').querySelector(`[data-part="${key.id}"]`);
         return el && { key: `prep:song:${c.song}`, el, side: 'below', pics: isHintPics('song', '>', 'show'), text: 'Learn the song to open the show! &#9835;' };
       }
-      if (!d.cities[c.id]) return { key: `prep:go:${c.id}`, el: $('prepGo'), side: 'above', pics: isHintPics('show'), text: 'Ready? Go on stage! &#10024;' };
+      if (!d.cities[c.id]) {
+        const el = IS_RANKED ? $('prepCards').querySelector('.posBtn:not(.locked)') : $('prepGo');   // the positions: a part to play
+        return el && { key: `prep:go:${c.id}`, el, side: IS_RANKED ? 'below' : 'above', pics: isHintPics('show'), text: IS_RANKED ? 'Pick your part! &#10024;' : 'Ready? Go on stage! &#10024;' };
+      }
       return null;
     }
     return null;   // the training picker: its NEW card glows instead (training.js)
@@ -155,6 +163,13 @@ const IsHint = {
     if (!r.width) { el.classList.remove('show'); return; }
     const u = st.height / 100;
     const w = el.offsetWidth;
+    if (this.cur.side === 'left') {   // beside it, the arrow on the bubble's right (the map card's buttons: no room below)
+      const edge = (this.cur.el.closest('#mapCard') || this.cur.el).getBoundingClientRect().left;   // outside its card
+      el.style.left = `${edge - st.left - 1.4 * u}px`;
+      el.style.top = `${r.top + r.height / 2 - st.top}px`;
+      el.style.setProperty('--ax', '0px');
+      return;
+    }
     const cx = r.left + r.width / 2 - st.left;
     const x = Math.max(w / 2 + u, Math.min(st.width - w / 2 - u, cx));
     const y = this.cur.side === 'below' ? r.bottom - st.top + 1.4 * u : r.top - st.top - 1.4 * u;

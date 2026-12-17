@@ -10,6 +10,8 @@ const IsSave = {
       fans: 0,               // the fan club: every fan won at every concert, added up
       learned: [], lessonStars: {},   // moves learned in Training; best stars per lesson id
       moveStars: {},         // move id -> best stars of its on-the-beat runs (Training, Studio)
+      ranks: {},             // position -> rank points from its Training room (ranks.js)
+      posStars: {},          // city id -> { position ('vocal', 'dance', 'rap', 'mix') -> best stars }
       medals: {},            // 'song:<id>' / 'lesson:<id>' -> best PERFECT medal, 1 bronze .. 3 gold (IS_MEDAL)
       songParts: {},         // song id -> { part id -> best stars } in Melody Keys (one star: learned)
       owned: [],             // closet item ids bought (IsCloset)
@@ -52,6 +54,8 @@ const IsSave = {
     out.learned = [...new Set((d.learned || []).filter((m) => IS_MOVES[m]))];
     out.lessonStars = { ...d.lessonStars };
     out.moveStars = { ...d.moveStars };
+    out.ranks = { ...d.ranks };
+    out.posStars = Object.fromEntries(Object.entries(d.posStars || {}).map(([k, v]) => [k, { ...v }]));
     out.medals = { ...d.medals };
     // a song is one part now: a save from the part-by-part build keeps its best part's stars as the song's
     out.songParts = Object.fromEntries(Object.entries(d.songParts || {}).map(([k, v]) => {
@@ -83,9 +87,10 @@ const IsSave = {
     out.fandom = { ...f.fandom, ...d.fandom };
     // the tour's assets: whatever each city's best stars grant, added to what the save has (a save from
     // before them gets them silently; idempotent)
+    // (the positions: what each part's stars there grant, isRoleAssetIds)
     out.assets = [...new Set([...(d.assets || []), ...Object.entries(out.cities).flatMap(([id, c]) => {
       const city = IS_CITIES.find((x) => x.id === id);
-      return city ? isAssetIds(city, c.stars || 0) : [];
+      return !city ? [] : IS_RANKED ? isRoleAssetIds(city, out.posStars?.[id]) : isAssetIds(city, c.stars || 0);
     })])];
     out.shows = (d.shows || []).map((s) => ({ ...s, songs: [...(s.songs || [])] }));
     return out;
@@ -183,6 +188,7 @@ const IsSave = {
   partStars(songId, partId) { return this.d.songParts[songId]?.[partId] || 0; },
   // The song's key part learned: its concert can be played.
   songOpen(songId) {
+    if (IS_RANKED) return true;   // the ranks prototype: no song to learn (ranks.js)
     const key = IS_SONG_PARTS[songId]?.find((p) => p.key);
     return !key || this.partStars(songId, key.id) > 0;
   },
@@ -212,6 +218,24 @@ const IsSave = {
   setAllParts(stars) {
     this.d.songParts = stars ? Object.fromEntries(Object.entries(IS_SONG_PARTS).map(([s, parts]) => [s, Object.fromEntries(parts.map((p) => [p.id, stars]))])) : {};
     this.write();
+  },
+  // A concert in a position (ranks.js): its best stars there. Returns whether it is the first time the
+  // position has played the city.
+  setPosStars(cityId, pos, stars) {
+    const c = (this.d.posStars[cityId] ||= {});
+    const first = !c[pos];
+    c[pos] = Math.max(c[pos] || 0, stars);
+    this.write();
+    return first;
+  },
+  posStarsOf(cityId, pos) { return this.d.posStars[cityId]?.[pos] || 0; },
+  // Mix cleared in the city: the All-Rounder (its rainbow star and finale).
+  allRounder(cityId) { return this.posStarsOf(cityId, 'mix') > 0; },
+  // A Training room run's rank points (ranks.js). Returns the new total.
+  addRankPts(pos, n) {
+    this.d.ranks[pos] = (this.d.ranks[pos] || 0) + n;
+    this.write();
+    return this.d.ranks[pos];
   },
   moveStarsOf(id) { return this.d.moveStars[id] || 0; },
   mastered(id) { return this.moveStarsOf(id) >= IS_MASTERY.stars; },
@@ -254,8 +278,11 @@ const IsSave = {
     this.d.atCity = cityId;
     // the city's assets for its best stars: only the missing ones are new
     const city = IS_CITIES.find((c) => c.id === cityId);
-    const newAssets = city ? isAssetIds(city, this.d.cities[cityId].stars).filter((a) => !this.d.assets.includes(a)) : [];
+    // (the positions: each part's own reward, from the stars per part, set just before: setPosStars)
+    const ids = !city ? [] : IS_RANKED ? isRoleAssetIds(city, this.d.posStars[cityId]) : isAssetIds(city, this.d.cities[cityId].stars);
+    const newAssets = ids.filter((a) => !this.d.assets.includes(a));
     this.d.assets.push(...newAssets);
+    this.giveOutfits(newAssets);
     this.write();
     return { xp, starXp, newStars, coins, fanClub: this.d.fans, levelBefore, levelAfter: this.d.level, newAssets };
   },
@@ -264,14 +291,24 @@ const IsSave = {
   hasAsset(id) { return this.d.assets.includes(id); },
   // Saves a show (ids only); `replace`: the index of the saved show it takes the place of.
   saveShow(show, replace) {
-    const s = { songs: show.songs.slice(), stage: show.stage, effect: show.effect || null };
+    const s = { songs: show.songs.slice(), stage: show.stage, effect: show.effect || null, mode: show.mode || 'watch' };   // mode: Watch or the part played (My Show)
     if (replace != null && this.d.shows[replace]) this.d.shows[replace] = s;
     else this.d.shows.push(s);
     this.write();
   },
   // Debug: every asset of every city, as if each had 3 stars (?assets=all, the debug panel).
   setAllAssets() {
-    this.d.assets = [...new Set([...this.d.assets, ...IS_CITIES.flatMap((c) => isAssetIds(c, 3))])];
+    const ids = IS_CITIES.flatMap((c) => [...isAssetIds(c, 3), `outfit:${c.id}`]);
+    this.giveOutfits(ids.filter((a) => !this.d.assets.includes(a)));
+    this.d.assets = [...new Set([...this.d.assets, ...ids])];
     this.write();
+  },
+  // A Mix clear's outfit piece (isGiftItem) goes into the closet, owned, free.
+  giveOutfits(ids) {
+    for (const id of ids) {
+      if (!id.startsWith('outfit:')) continue;
+      const it = isGiftItem(IS_CITIES.find((c) => c.id === id.slice(7)));
+      if (it && !this.d.owned.includes(it.id)) this.d.owned.push(it.id);
+    }
   },
 };

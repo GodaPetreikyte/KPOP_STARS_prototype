@@ -25,6 +25,13 @@
 // Studio (opts.studio: a city id): the comeback prep's practice (prep.js) of the least practised moves;
 // its popup and Back return to the prep, and it saves no lesson stars.
 // The beat is the lesson song's as heard; where no audio runs (a muted headless test) a clock of its own.
+//
+// The positions (ranks.js, on unless ?noranks): the picker is the three positions' room cards (badge,
+// title, rank bar, unlocks) instead of the lessons and the Songs shelf; Vocal and Rap runs are keys.js's.
+// The Dance room: a room run (opts.room, opts.chart) is the concert's swipes without the crowd: a chart from IsChart.build on a song of an open city (rotating),
+// with every move the rank has unlocked, the idols dancing each phrase's clip. Every hit fills the rank bar
+// (IS_RANK); the run's end gives each move its stars (as Studio) and the points; a new rank pops its badge
+// and the girls dance its new move. The hint hand swipes a new move's first prompts (IS_RANK.handHits hits).
 
 // An arrow's character, by its direction's signs (diagonals included).
 const IS_ARROW = { '0,-1': '↑', '0,1': '↓', '-1,0': '←', '1,0': '→', '1,-1': '↗', '-1,-1': '↖', '-1,1': '↙', '1,1': '↘' };
@@ -44,6 +51,11 @@ const IsTrain = {
   clock: 0, spb: 0.5, songKey: null, token: 0, nextId: 1,
   result: null,
   allOpen: false,     // debug: every lesson open
+  runPts: 0, ptsBefore: 0,   // a room run: rank points won so far, and the total before it
+  phrases: [], phraseAt: -1, // a room run: the chart's phrases, the one danced now
+  handKey: null,             // a room run: the prompt the hint hand is swiping
+  endAt: null,               // a room run: the beat its results come up (a little after the last prompt)
+  roomRuns: 0,               // room runs this session (the song rotates)
 
   init() {
     $('lessonHome').onclick = () => { TlAudio.sfxBack(); this.back(); };
@@ -120,6 +132,8 @@ const IsTrain = {
     TlIdols.hideAll();
     TlAudio.play(TL_HUB_MUSIC);
     const d = IsSave.d;
+    $('pickPanel').classList.toggle('ranked', IS_RANKED);
+    if (IS_RANKED) { this.renderRooms(); return; }
     $('lessonCards').innerHTML = IS_LESSONS.map((l) => {
       const open = this.opened(l);
       const isNew = open && !d.lessonStars[l.id];
@@ -152,6 +166,53 @@ const IsTrain = {
       TlAudio.sfxTap();
       IsMap.enter();
     };
+  },
+
+  // The positions' picker: a room card each (Vocal, Dance, Rap): its badge, title and bar, what it has
+  // unlocked, the next rank's unlocks locked; the world map below.
+  renderRooms() {
+    $('lessonCards').innerHTML = IS_POSITIONS.map((pos) => {
+      const pts = IsRank.pts(pos);
+      const r = IsRank.rank(pos);
+      const soon = IsRank.newAt(pos, r + 1);
+      return `<button class="roomCard" data-pos="${pos}" style="--c:${IS_RANKS[pos].color}">
+        ${IsRank.badge(r, pos, 'big')}<b>${IsRank.entry(r, pos).title}</b>
+        <span class="rkLine">${IsRank.bar(pts, pos)}</span>
+        <span class="glyphs">${IsRank.inputs(pos).map((m) => IsRank.glyph(m, pos)).join('')}</span>
+        ${soon.length ? `<span class="glyphs rkSoon"><i class="lockIco"></i>${soon.map((m) => IsRank.glyph(m, pos, '#9a86c0')).join('')}</span>` : ''}
+        <i class="roomGo">&#9654;</i></button>`;
+    }).join('');
+    for (const b of $('lessonCards').children) b.onclick = () => { TlAudio.sfxTap(); this.startRoom(b.dataset.pos); };
+    $('songCards').innerHTML = '';
+    $('pickFoot').innerHTML = '<button class="btn" id="pickConcert">World map &#9992;</button>';
+    $('pickConcert').onclick = () => { TlAudio.sfxTap(); IsMap.enter(); };
+  },
+  // A room run's song: one of an open city's, the next one each run (all positions share the turn).
+  roomSong() {
+    const open = IS_CITIES.filter((c) => IsMap.played(c) || IsMap.status(c).ok);
+    const songs = [...new Set((open.length ? open : [IS_CITIES[0]]).map((c) => c.song))];
+    const song = songs[this.roomRuns++ % songs.length];
+    return { song, city: IS_CITIES.find((c) => c.song === song) };
+  },
+  // A room run. Dance: the chart of the song with the rank's moves, here. Vocal and Rap: IS_RANK.runLines
+  // lyric lines of the song (a different stretch each run) in keys.js, with the rank's notes.
+  startRoom(pos = 'dance') {
+    const { song, city } = this.roomSong();
+    if (pos !== 'dance') {
+      const lyr = IS_LYRICS[song];
+      const n = IS_RANK.runLines;
+      const at = (this.roomRuns * 3) % Math.max(1, lyr.lines.length - n + 1);
+      IsKeys.start(song, { room: pos, lines: [at, Math.min(lyr.lines.length, at + n)] });
+      return;
+    }
+    // a move with no star yet (a new rank's) is in the run: the seed is tried again until it is
+    const fresh = IsRank.learned().filter((m) => !IsSave.moveStarsOf(m));
+    let chart;
+    for (let k = 0; k < 12; k++) {
+      chart = IsChart.build({ ...city, id: `room${this.roomRuns}.${k}`, swirl: IS_RANK.swirl, stage: {} }, IsRank.learned(), IS_RANK.runBeats);
+      if (fresh.every((m) => chart.prompts.some((p) => p.move === m))) break;
+    }
+    this.start({ id: 'room:dance', name: IsRank.title('dance'), song, moves: [] }, { room: 'dance', chart });
   },
 
   // The Songs shelf: one card a song, in tour order, open once a city with it is open on the map; a tap
@@ -198,7 +259,8 @@ const IsTrain = {
     IsKeys.stop();
     IsPrep.leave();
     this.stop();
-    Object.assign(this, { lesson, opts, move: 0, step: null, hits: 0, total: 0, perfects: 0, result: null, prompts: [], moveResults: [] });
+    Object.assign(this, { lesson, opts, move: 0, step: null, hits: 0, total: 0, perfects: 0, result: null, prompts: [], moveResults: [],
+      runPts: 0, ptsBefore: opts.room ? IsRank.pts(opts.room) : 0, phrases: [], phraseAt: -1, handKey: null, endAt: null });
     document.body.dataset.phase = 'lesson';
     this.room();
     IsSwipe.clear();
@@ -218,7 +280,35 @@ const IsTrain = {
     if (token !== this.token || this.phase !== 'loading') return;   // left while the song decoded
     this.phase = 'on';
     this.clock = 0;
-    this.startMove(0);
+    if (opts.room) this.startRun();
+    else this.startMove(0);
+  },
+
+  // A room run starts: the chart's prompts as they are (the first a phrase into the song).
+  startRun() {
+    const ch = this.opts.chart;
+    Object.assign(this, { step: 'beat', round: 1, roundHits: 0, replay: true, phrases: ch.phrases, phraseAt: -1 });
+    this.prompts = ch.prompts.map((p) => ({ ...p, id: this.nextId++, done: p.done ? { L: null, R: null } : undefined }));
+    this.total = this.prompts.length;
+    this.callOut(IsRank.entry(IsRank.rank(this.opts.room), this.opts.room).title, 'Swipe on the beat!', false);
+    this.renderReps();
+    TlAudio.sfxNice();
+  },
+  // The idols dance the phrase that is on (a beat early, so the move is up as its prompt shows); the hint
+  // hand swipes a prompt whose move has no star yet (a new rank's swipe), until IS_RANK.handHits of it are hit.
+  roomTick(beat) {
+    let k = -1;
+    this.phrases.forEach((ph, i) => { if (ph.beat <= beat + 1) k = i; });
+    if (k >= 0 && k !== this.phraseAt) { this.phraseAt = k; this.dance(this.phrases[k].clip); }
+    const guided = (q) => !IsSave.moveStarsOf(q.move) && this.prompts.filter((o) => o.move === q.move && o.state === 'hit').length < IS_RANK.handHits;
+    const p = this.prompts.find((q) => q.state === 'wait' && guided(q) && beat >= q.beat - IS_PROMPT.open && beat <= this.closeBeat(q));
+    const key = p ? `room${p.id}` : null;
+    if (key === this.handKey) return;
+    this.handKey = key;
+    if (!p) { TlHand.hide(); return; }
+    const gd = IsSwipe.parts(p)[0];
+    const step = Math.max(1, Math.floor(gd.pts.length / 16));
+    TlHand.drag(gd.pts.filter((_, i) => i % step === 0 || i === gd.pts.length - 1), key);
   },
 
   audioLive() { return !!TlAudio.ctx && TlAudio.ctx.state === 'running'; },
@@ -392,6 +482,13 @@ const IsTrain = {
     this.hits++;
     if (quality === 'perfect') this.perfects++;
     this.roundHits++;
+    if (this.opts?.room) {
+      const n = quality === 'perfect' ? IS_RANK.perfect : IS_RANK.hit;
+      this.runPts += n;
+      const gd = IsSwipe.parts(p)[0];
+      TlUI.pop(`+${n}`, gd.end[0], gd.end[1] + TlUI.H * 0.05, '#ffe066');
+      this.roomHud();
+    }
     TlAudio.sfxSwipe(this.roundHits, quality);
     this.checkRound();
     this.renderReps();
@@ -426,6 +523,7 @@ const IsTrain = {
   // The run is over once every prompt is answered: enough hits (or enough runs) and the move is learned.
   checkRound() {
     if (this.prompts.some((p) => p.state === 'wait')) return;
+    if (this.opts?.room) { this.endAt ??= this.beat() + 2; return; }   // a last DOUBLE may still be swiping
     if (this.replay || this.roundHits >= IS_TRAIN.beatPass || this.round >= IS_TRAIN.rounds) this.toLearned();
     else this.toBeat();
   },
@@ -480,6 +578,10 @@ const IsTrain = {
     } else if (this.step === 'traced' && beat >= this.at) {
       this.toBeat();
     } else if (this.step === 'beat') {
+      if (this.opts?.room) {
+        this.roomTick(beat);
+        if (this.endAt != null && beat >= this.endAt) { this.finishRoom(); return; }
+      }
       for (const p of this.prompts) {
         if (p.state === 'wait' && beat > this.closeBeat(p)) this.miss(p);
         if (p.more && beat > this.closeBeat(p)) IsSwipe.closeMore(p);
@@ -524,10 +626,19 @@ const IsTrain = {
     if (title) tlReplay(c, 'on');
   },
   renderMoves(doneNow = false) {
+    if (this.opts?.room) { this.roomHud(); return; }
     $('lmList').innerHTML = this.lesson.moves.map((m, i) => {
       const done = i < this.move || (doneNow && i === this.move);
       return `<div class="lmRow ${i === this.move && !done ? 'cur' : ''} ${done ? 'done' : ''}">${this.glyph(m)}${IS_MOVES[m].name}</div>`;
     }).join('');
+  },
+  // A room run's HUD: the rank's badge and title, the bar filling with each hit.
+  roomHud() {
+    const pos = this.opts.room;
+    const pts = this.ptsBefore + this.runPts;
+    const r = IsRank.rankOf(pts, pos);
+    $('lsName').innerHTML = `${IsRank.badge(r, pos)}${IsRank.entry(r, pos).title}`;
+    $('lmList').innerHTML = `<span class="rkLine">${IsRank.bar(pts, pos)}</span>`;
   },
   // Progress dots: each on-the-beat prompt (gold hit, grey missed).
   renderReps() {
@@ -580,6 +691,42 @@ const IsTrain = {
     [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
   },
 
+  // A room run's end: each move's stars (its share of hits, as Studio), the rank points, the stars of the
+  // run. A new rank: its badge pops, its title, its new swipes, and the girls dance the first of them.
+  finishRoom() {
+    if (this.phase !== 'on') return;
+    this.phase = 'done';
+    this.step = 'done';
+    TlHand.hide();
+    const pos = this.opts.room;
+    const S = IS_TRAIN.stars;
+    const starsOf = (share) => (share >= S.three ? 3 : share >= S.two ? 2 : 1);
+    const byMove = {};
+    for (const p of this.prompts) {
+      const m = (byMove[p.move] ||= { hit: 0, n: 0 });
+      m.n++;
+      if (p.state === 'hit') m.hit++;
+    }
+    let coins = 0;
+    for (const [move, m] of Object.entries(byMove)) {
+      const stars = starsOf(m.hit / m.n);
+      const r = IsSave.setMoveStars(move, stars);
+      coins += r.coins;
+      this.moveResults.push({ move, stars, before: r.before, coins: r.coins });
+    }
+    const share = this.total ? this.hits / this.total : 1;
+    const stars = starsOf(share);
+    this.prompts = [];
+    this.callOut('', '', false);
+    $('lessonReps').innerHTML = '';
+    TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 70);
+    TlAudio.sfxCheer();
+    const got = IsRank.runEnd({ pos, hits: this.hits, total: this.total, pts: this.runPts, coins, stars },
+      { again: () => this.startRoom(pos), back: () => this.enterPicker() });
+    this.result = { stars, share, coins, perfects: this.perfects, pts: this.runPts, ...got };
+    if (got.up && got.fresh.length) this.dance(IS_MOVES[got.fresh[0]].clips[0]);   // the girls show the new swipe
+  },
+
   // Studio's end: each move's stars from this run (a new best marked), then again or back to the prep.
   studioDone(stars) {
     const rows = this.moveResults.map((r) => `<span class="${r.stars > r.before ? 'best' : ''}">${this.glyph(r.move)}${TlUI.stars(r.stars)}${IsSave.mastered(r.move) ? '<small>MASTERED</small>' : r.stars > r.before ? '<small>NEW BEST</small>' : ''}</span>`).join('');
@@ -604,6 +751,7 @@ const IsTrain = {
     this.token++;
     this.prompts = [];
     this.posing = false;
+    this.handKey = null;
     IsTrace.clear();
     IsSwipe.clear();
     TlHand.hide();
@@ -622,6 +770,7 @@ const IsTrain = {
       prompts: this.prompts.map((p) => `${p.state}${p.done ? `:${p.done.L ? 'L' : ''}${p.done.R ? 'R' : ''}` : ''}`),
       hits: this.hits, total: this.total, learned: IsSave.d.learned.slice(), lessonStars: { ...IsSave.d.lessonStars }, result: this.result,
       replay: this.replay, studio: this.opts?.studio || null, moveStars: { ...IsSave.d.moveStars }, moveResults: this.moveResults,
+      room: this.opts?.room || null, runPts: this.runPts, ranks: IsRank.state(),
       clips: TlIdols.list.map((d) => d.wc?.state?.tracks[0]?.animation?.name),
     };
   },

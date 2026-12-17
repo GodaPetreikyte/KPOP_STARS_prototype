@@ -188,7 +188,7 @@ its best part's stars as the song's.
 
 The first step of `design/ideas/line-distribution.md`: a song's sections belong to positions, and the
 concert's minigame changes with them. Built: **dance** (the swipes) and **vocal** (the Melody Keys tiles
-over the stage). Rap (the beat rings) is next. Only **Mirror Mirror (Seoul)** has sections so far.
+over the stage). Now the **Mix** mode of the ranks prototype (below), which adds rap.
 
 - **Data:** `sections` on a song's part in `IS_SONG_PARTS` (`comebacks.js`): `[{ lines: [6, 10], role:
   'vocal' }]`, lyric lines like the part's own. Every other line is dance. The content check catches a
@@ -205,6 +205,72 @@ over the stage). Rap (the beat rings) is next. Only **Mirror Mirror (Seoul)** ha
 - **Off:** the audition, Watch and direct, songs with no sections, and `?nosections` (to compare).
 - Measured (headless, autoplay, Seoul): 21 tiles in beats 56–88 and 13 swipes, 34 of 34 hit, 3 stars;
   real taps through the stage's touch layer hit all 21 tiles.
+
+## Pick your position: the ranks prototype (`ranks.js`, `pads.js`)
+
+`design/ideas/pick-your-position.md`, all four build stages: you pick one position for a concert
+(Vocal, Dance or Rap), each position has its own Training room and title ladder, and Mix (the old line
+distribution, above) is the hard mode. On by default; `?noranks` gives the old flow (lessons, song
+learning, level locks, Seoul's vocal section) to compare.
+
+- **Training** is three room cards (Vocal, Dance, Rap), each with its badge, title, bar, the inputs it
+  has and the next rank's inputs locked. A tap starts a run on the song of an open city (the next one
+  each run). No tracing and no fail; every hit fills the bar live (+1, PERFECT +2, a finished hold +1).
+  - **Dance:** the concert's swipes without the crowd (about 12 prompts, 35–40 s), every move the rank
+    has, swirls at `IS_RANK.swirl`. A move with no stars yet always appears; the hint hand swipes its
+    first 2 hits.
+  - **Vocal:** Melody Keys on 7 lyric lines (`IS_RANK.runLines`), Mina singing. Rank 2 adds **holds** (a
+    line's last word is a ribbon to keep pressed), rank 3 **slides** (every other hold bends to another
+    key: drag along it).
+  - **Rap:** the beat rings ported from the initial idea (`IS_RINGS`): rings pop on the beat along a
+    flowing path, a star (the comet) flies into each, tap as it lands. Luna raps. Rank 2 adds **doubles**
+    (a second ring half a beat later, ×2), rank 3 **chains** (three rings half a beat apart).
+- **The ladders** (`IS_RANKS`), bronze → silver → gold → crystal → rainbow: Rookie Vocalist → Rising
+  Voice (90) → Star Singer (220) → Crystal Voice (400) → Legend Vocalist (640); Rookie Dancer → Groove
+  Maker (40) → Main Dancer (100) → Dance Machine (180) → Legend Dancer (280); Rookie Rapper → Beat
+  Starter (100) → Flow Rider (240) → Mic Master (440) → Legend Rapper (700). Vocal and Rap runs have
+  more notes than a Dance run, so their points are higher. New inputs come only from ranks.
+- **The run's end** (`IsRank.runEnd`, shared): stars, the points with the bar filling; a new rank pops
+  its badge with its new inputs marked NEW (the dancers dance a new move).
+- **City locks:** the city before played, and **any** position at the city's rank (`rank` in
+  `IS_COMEBACKS`: Seoul 1, Tokyo 2, Shanghai, Sydney and Paris 3, London and New York 4). The pin shows
+  the badge it needs; the card shows the closest position's bar and the hint "Become Groove Maker to fly
+  to Tokyo!". XP and levels still count (the fan club, coins) but lock nothing.
+- **Picking the part, on the map's card** (pictures first, for 6–12): a line saying where things stand ("Pick
+  your part"; or "Play Seoul first", with a Seoul ✈ button; or "Rank up in one part!" with the badge it
+  needs and a Training button), with the song any part's first clear gives at its end. Then a tile per part
+  in its own colour (Vocal pink, Dance violet, Rap cyan, Mix gold): its big icon on your rank's badge, its
+  name, your stars there; or, locked, a lock on the icon and your bar ending in the badge the city needs
+  (Mix: the three badges). Then the part's own reward. The words (your title, the one needed, the points)
+  are in the tile's tooltip. Tapping an open tile picks it (ringed; kept between cities); a locked one shakes
+  and a bubble over it says why (`IsMap.lockTip`): your badge ➜ the badge it needs, "Reach Groove Maker to play
+  Dance!" (Mix: each part's step, a tick where it is there already), and Train ▶; it goes after `IS_MAP.tipSec`. **Prepare for concert** flies there and goes
+  straight to the comeback dress-up, whose **Go on stage!** shows the part's badge and starts the concert in
+  it; Back returns to the city's card. No prep screen in between (`prep.js` is kept for `?prep` and
+  `?noranks`).
+- Under the map's top bar, `#mapParts` (`IsMap.renderParts`) always shows your rank in each part: its badge,
+  name, title and the bar to the next badge; a tap opens that part's Training room. Hidden with `?noranks`.
+- **The concert** (`IsSections.build` with the position): Dance is the swipes; Vocal and Rap play the
+  whole song as tiles or rings over the stage (no swipes), with the camera on the singer or rapper.
+  Scoring is the same as the swipes (combo, crowd, fans, stars).
+- **Each part's own reward** (`IS_ROLE_REWARDS`, comebacks.js): a first clear in any part gives the city's
+  song (for My Show); Vocal at 3 stars its stage (the background), Rap at 3 its effect (confetti and
+  lights), Dance at 3 its ending pose; a first Mix clear its trophy (the albums shelf) and an outfit piece
+  put straight into the closet (`isGiftItem`: the theme's priciest clothes or accessory no earlier city
+  gives, e.g. Seoul the Doll top, Tokyo the Mermaid shorts), with the All-Rounder title. The map card shows
+  each part's reward on its tile (its stars ➜ the chips, ticked once owned) and the song as "any part".
+  `?noranks` keeps the old star tiers (`IS_ASSET_TIERS`).
+- **Mix (hard mode):** opens when every position is at rank 2 (`IS_RANK.mixRank`) and can play the city.
+  The song's sections switch between vocal, rap and dance (`sections` in `IS_SONG_PARTS`, on all three
+  songs, so every city). The first Mix clear makes the city **All-Rounder**: a line on the results, a rainbow star on
+  the pin and the prep, and the city's finale gets lasers and sparklers.
+- **Save:** `IsSave.d.ranks` (points per position), `IsSave.d.posStars[city][position]`. The Dance rank's
+  moves are kept learned (`IsRank.sync`).
+- Measured (headless, autoplay): Dance reaches Groove Maker after 2 runs, Main Dancer after 5. Vocal rank
+  3: 27 taps, 3 holds, 3 slides in a run; Rap rank 3: 26 rings, 15 chain rings, 4 doubles. Seoul at rank
+  3, all hit and 3 stars: Vocal 68 tiles (6 holds, 6 slides), Rap 89 notes, Mix 9 swipes plus 37 notes
+  (rap 24–40, vocal 56–88), All-Rounder on the first clear. No errors.
+- Not built: the rank-up demo outside the popup; sound for holds and slides beyond the tap.
 
 ## The comeback dress-up (the prep's step 3)
 
@@ -444,21 +510,23 @@ The tour gives; My Show creates (`design/gdd/creative-showcase.md`). Nothing her
   `IsSave.completeConcert` grants the missing ones, and the results show them as chips ("New for My Show!").
   The map card shows each tier's chips, ticked when owned. An older save gets its assets from its
   cities' stars on load. Saved in `IsSave.d.assets`; they are never spent.
-- **My Show.** Opens once a concert has given a song: the hub's pink button. The builder is in pictures:
-  - 1–3 songs, in the order tapped;
-  - a stage;
-  - an effect, or none.
+- **My Show** (`myshow.js`): a live stage of your own. It opens once a concert has given a song: the hub's pink
+  button goes straight onto the stage, and the show plays while you change it. A dock of picture tabs runs
+  down the right edge (`#msDock`); each opens a tray (`#msTray`):
+  - **Play:** Watch (no prompts: the girls perform it and four cues sit in the bottom corners: confetti,
+    camera, spotlight, cheer, each with a 1.5 s cooldown ring, `IS_MYSHOW`), or play a part: Vocal, Dance,
+    Rap (at your rank's inputs) or Mix once it's open. The song restarts in that part; nothing is won (the
+    concert's `onDone` path with `myShow.position`).
+  - **Song:** each owned song; restarts the show.
+  - **Stage** (live): the stage's art on the LED wall (`#msLed`, kept on the screen by `IsStage.place`) and its
+    formation, camera and poses; or the house stage.
+  - **Effect** (live): fires at once, then every 4 phrases, at the killing part and at the end; or none.
+  - **Outfits** (live): the girl, the category, then the pieces the closet owns (no buying here).
+  - 🎲 a Quick show (song, stage, effect at random, the part kept); ⭐ Save the setup (6 at most; when full,
+    pick one to replace). Saved shows keep their part (`IsSave.d.shows`).
 
-  The dice deals a Quick show, never the same setup twice running. Then:
-  - **Watch:** the concert's `myShow` mode, with no prompts. The crowd lights up and the combo tiers
-    dress the stage as the song plays. Four cues sit in the bottom corners (confetti, camera, spotlight,
-    cheer), each with a 1.5 s cooldown ring (`IS_MYSHOW`).
-  - **Perform:** the concert's swipes on the no-reward path.
-
-  Songs play in full with lyrics, the fan bar is hidden, and the show's effect fires every 4 phrases, at
-  the killing part and at the end. The set list plays song after song; the last ends with the bow and the
-  ending fairy. ■ Stop goes back to the builder. The show page offers Again, Save (6 at most; when full,
-  pick one to replace), Change and Home. Saved shows are ids only (`IsSave.d.shows`).
+  Watch starts by itself and loops the song with its bow and ending fairy. A played part ends on a small page
+  (stars, Home, Watch, Again). ⌂ (top left) goes back to the hub.
 - **Albums.** The hub's disc button: every comeback played, with its stars and trophy. Tapping one opens
   its comeback prep, to replay it. Below them are the saved shows: tap to open one in the builder, or
   "+" for a new show.
@@ -525,7 +593,9 @@ fail on it too. It checks:
 | `fandom.css` | the fan club card, road, makers, light sticks and crowd banners |
 | `lyrics.js` | `IS_LYRICS`, `IsKaraoke`: the songs' lyrics and the karaoke line (the hub's jukebox, and the concert's learned parts) |
 | `keys.js` | `IsKeys`: Melody Keys, learning a whole song by tapping its words on three keys (prep and Training's Songs shelf); `drawTiles` also draws the concert's vocal sections |
-| `sections.js` | `IsSections`: line distribution in the concert, a song's vocal sections as Melody Keys tiles, the switch's cue |
+| `ranks.js` | `IsRank`: the ranks prototype, the three title ladders (`IS_RANKS`), rank points, the city locks by rank, the badges and bar |
+| `pads.js` | `IsPad`: the Vocal tiles (taps, holds, slides) and the Rap beat rings (doubles, chains), shared by the rooms and the concert: notes, input, drawing |
+| `sections.js` | `IsSections`: the concert's position (Vocal or Rap over the whole song, or Mix's switching sections), the switch's cue |
 | `prep.js` | `IsPrep`: the comeback prep board, song → dance → dress up → on stage |
 | `hub.js` | `IsHub`: the lounge, its camera, top bar, settings and the jukebox |
 | `closet.js` | `IsCloset`: every piece and its themes, putting a look on the rig, icons, the theme fit |
@@ -534,7 +604,7 @@ fail on it too. It checks:
 | `onboard.js` | `IsOnboard`: the first-time onboarding, create → training → audition → members → name → logo |
 | `onboard.css` | the onboarding's screens (Idol Debut's CSS, ported) |
 | `rewards.js` | `IsRewards`: the tour's assets as pictures (results, map card, builder) |
-| `myshow.js`, `myshow.css` | `IsMyShow`: My Show's builder, Quick show, Watch and direct's cues, Perform, the show page and saved shows (the CSS also styles the rewards and albums) |
+| `myshow.js`, `myshow.css` | `IsMyShow`: My Show's live stage: the dock and its trays, Quick show, Watch and direct's cues, playing a part, saved shows (the CSS also styles the rewards and albums) |
 | `albums.js` | `IsAlbums`: the hub's albums, the played comebacks and saved shows |
 | `hints.js` | `IsHint`: the "what next" hint bubbles on the hub and map |
 | `debug.js` | `IsDebug`: the in-game debug panel |
@@ -552,8 +622,8 @@ modified.
 `?learned=all` · `?autoplay` / `?autoplay=0.3` (leaves that share of the timed prompts unswiped; a lesson too) ·
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
 `?onehand` (one-hand debug mode, this visit only) · `?prep=tokyo` (the comeback prep) ·
-`?keys=hearts` (Melody Keys on a whole song) · `?nosections` (the concert without line distribution) · `?songs=1` (every song at that many stars; 0 forgets) ·
-`?assets=all` (every city's rewards) · `?myshow` (the builder) · `?myshow=watch` / `?myshow=perform` (a Quick show).
+`?keys=hearts` (Melody Keys on a whole song) · `?nosections` (the concert without line distribution) · `?noranks` (the old flow without the ranks prototype) · `?rank=2` (every position at that rank) · `?rank=vocal:2` (one position) · `?concert=seoul&position=rap` (a concert as vocal, dance, rap or mix) · `?songs=1` (every song at that many stars; 0 forgets) ·
+`?assets=all` (every city's rewards) · `?myshow` (its stage) · `?myshow=watch` / `?myshow=vocal|dance|rap|mix` (a Quick show in that mode).
 
 **Debug panel.** The ` key opens it (there is no button on screen):
 - **One hand counts for both:** for testing with a mouse, one swipe on either side completes a

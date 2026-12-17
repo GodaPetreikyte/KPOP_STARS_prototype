@@ -9,7 +9,8 @@
 //             then the theme's star on every piece that suits it, a bar of how well the group fits the
 //             theme (IsCloset.fit: each girl wants a few pieces in it; a piece two girls share counts
 //             half), a little meter per girl, and "Go on stage!" to the concert (IsPrep.go: once its song
-//             is unlocked, else back to the prep); Back returns to the prep.
+//             is unlocked, else back to the prep); Back returns to the prep. The positions (ranks.js): from
+//             the map's Prepare, Go on stage shows the part picked there, and Back returns to the map.
 // All three idols are on stage as a carousel, the one being dressed in front, the other two behind and
 // dimmed; her chip or a tap on another brings that one forward. The categories sit beside the items panel. The camera frames the part being dressed
 // (IS_WARD_VIEW).
@@ -44,7 +45,7 @@ const IsWardrobe = {
   init() {
     $('wardHome').onclick = () => {
       TlAudio.sfxBack();
-      if (this.comeback) { const id = this.comeback; this.leave(); IsPrep.enter(id); } else IsHub.enter();
+      if (this.comeback) { const id = this.comeback; this.leave(); if (IS_RANKED) IsMap.enter({ select: id }); else IsPrep.enter(id); } else IsHub.enter();
     };
     $('wardGo').onclick = () => this.go();
     $('scrWard').addEventListener('pointerdown', (e) => {
@@ -199,6 +200,10 @@ const IsWardrobe = {
     const fit = this.comeback ? IsCloset.fit(this.comeback) : null;
     const theme = this.comeback ? this.theme() : null;
     const vibe = this.comeback ? this.city().vibe : null;
+    // Go on stage shows the part it plays (the positions: picked on the map's card; Mix its three icons)
+    const pos = IS_RANKED && this.comeback ? IsPrep.position : null;
+    $('wardGo').innerHTML = !pos ? '&#127908; Go on stage!'
+      : `${pos === 'mix' ? IS_POSITIONS.map((p) => IsRank.badge(IsRank.rank(p), p, 'mini')).join('') : IsRank.badge(IsRank.rank(pos), pos, 'mini')} Go on stage!`;
     const def = TL_IDOLS[this.idol];
     const look = d.looks[def.id];
     IsWallet.render(null);

@@ -1,58 +1,76 @@
-// sections.js — line distribution in the concert (IsSections), the switching prototype of
-// design/ideas/line-distribution.md: a song's sections each belong to a position, and the concert's
-// minigame changes with them. Built so far: dance (the swipes, concert.js) and vocal (Melody Keys
-// tiles over the stage, the same tiles and keys as keys.js, so what is trained is what is played).
-// Rap (the beat rings) is the next step.
+// sections.js — the concert's positions (IsSections; design/ideas/pick-your-position.md). A concert is
+// played in one position, chosen in the prep (IsConcert opts.position):
+//   dance  the swipes (concert.js): nothing here;
+//   vocal  the whole song's words as Melody Keys tiles over the stage, at the Vocal rank (holds, slides);
+//   rap    the whole song as Beat Rings over the stage, at the Rap rank (doubles, chains);
+//   mix    the hard mode: the song's sections (IS_SONG_PARTS[song][0].sections, [{ lines: [from, to),
+//          role }], every other line dance) switch between the three, each at its own rank.
+// The notes, judging and drawing are pads.js's, the Training rooms' own, so what is trained is played.
+// A vocal or rap stretch takes the swipe prompts out of its beats (the girls keep dancing its phrases).
 //
-// A song's sections are data: IS_SONG_PARTS[song][0].sections, [{ lines: [from, to), role }] (lyric
-// lines, as the part's `lines`); every line not in a section is dance. A vocal section takes the swipe
-// prompts out of its beats (the girls keep dancing its phrases) and puts its words' tiles in.
-//
-// The switch is shown, not told (IS_SECTIONS): IS_SECTIONS.cueBeats before a section starts, its
-// position's icon pops in the middle of the stage with a count-in tick on each beat, and for vocal the
-// camera goes to the vocalist (Mina, the centre) for a phrase. While a vocal section is on, a touch on
-// the stage is a key press (IsConcert.stroke sends it here); hits and misses score in the concert
-// (IsConcert.keyHit / keyMiss) like a swipe's: the same combo, fans and stars.
-// Off (no sections): the audition, Watch and direct, a song with none, and ?nosections (to compare).
+// The switch is shown, not told (IS_SECTIONS): cueBeats before a position starts, its icon pops in the
+// middle of the stage with a count-in tick on each beat, and the camera goes to its girl (Mina sings, Luna
+// raps) for a phrase, and again every followBeats while it lasts. While a vocal or rap stretch is live, a
+// touch on the stage is its (IsConcert.stroke sends it here): down presses, moving slides a slide, up
+// ends a hold. Hits and misses score in the concert (IsConcert.keyHit / keyMiss) like a swipe's.
+// A role's first show: the hint hand taps its first notes (IsSave.d.tips 'stage:<role>').
+// Off: the audition, Watch and direct, and ?nosections. With ?noranks (the old flow), the song's vocal
+// sections play in every concert (the switching prototype as it was).
 
 const IS_SECTIONS = {
-  cueBeats: 2,         // the icon and the count-in come this many beats before a section starts
-  fadeBeats: 1,
-  laneFill: 'rgba(40,10,90,.14)',   // the keys' lanes on stage: light, so the girls show through        // the tiles' lanes fade in and out over this many beats around a vocal section
+  cueBeats: 2,          // the icon and the count-in come this many beats before a position starts
+  fadeBeats: 1,         // the notes' layer fades in and out over this many beats around a stretch
+  followBeats: 16,      // the camera goes back to the position's girl this often
+  laneFill: 'rgba(40,10,90,.14)',   // the keys' lanes on stage: light, so the girls show through
   roles: {
-    vocal: { icon: 'tour-loop/assets/ui/golive.webp', girl: 1, color: '#ff8fd0' },   // Mina sings (the initial idea's main vocal)
+    vocal: { icon: 'tour-loop/assets/ui/golive.webp', girl: 1, color: '#ff8fd0' },
+    rap: { icon: IS_CAP_ICON, girl: 0, color: '#3fc6f0' },
     dance: { icon: 'tour-loop/assets/ui/dance.webp', girl: null, color: '#9b6bff' },
   },
-  tickHz: [988, 1319],   // the count-in: a tick on each of the cue's beats, the last one higher
+  tickHz: [988, 1319],  // the count-in: a tick on each of the cue's beats, the last one higher
+  teachHits: 3,         // a role's first show: the hint hand until this many of its hits
 };
 
 const IsSections = {
-  list: null,          // this concert's sections: [{ role, from, to (beats), lines }], in song order; null: off
-  tiles: [],           // the vocal sections' tiles (keys.js shape, plus `sec`: its section)
-  flash: [9, 9, 9],    // per key, seconds since pressed (keys.js draws the press)
-  cues: [],            // the switches still to show: { at (beat the cue starts), role, ticks: beats left to tick }
+  list: null,          // this concert's stretches: [{ role, from, to (beats), lines, whole }]; null: off
+  game: null,          // pads.js's game: { notes (each with `sec`), flash, held }
+  flash: [9, 9, 9],
+  cues: [],            // the switches still to show: { at (beat the cue starts), role, beat, ticks }
   song: null,
-  shownRole: 'dance',  // the role whose input is up now (changes at a section's start and end)
+  position: 'dance',
+  shownRole: 'dance',  // the role whose input is up now
+  followAt: 0,         // the beat the camera next goes back to the position's girl
+  roleHits: {},        // hits per role this show (the hint hand)
+  holds: 0,            // holds kept to their end this show
 
-  // A concert's sections from its song (chart: IsChart.build's; its prompts in vocal beats go). Off for
-  // opts.off. Returns whether line distribution is on.
-  build(city, chart, off) {
+  // A concert's stretches from its song and position (chart: IsChart.build's; its prompts in them go).
+  // Off for `off`. Returns whether any is on.
+  build(city, chart, off, position = 'dance') {
     this.clear();
     const part = IS_SONG_PARTS[city.song]?.[0];
     const lyr = IS_LYRICS[city.song];
-    if (off || !part?.sections?.length || !lyr || IS_Q.has('nosections')) return false;
+    if (off || !lyr || IS_Q.has('nosections')) return false;
+    let secs;
+    if (!IS_RANKED) secs = (part?.sections || []).filter((s) => s.role === 'vocal');
+    else if (position === 'mix') secs = part?.sections || [];
+    else if (position === 'vocal' || position === 'rap') secs = [{ lines: [0, lyr.lines.length], role: position, whole: true }];
+    else secs = [];
+    if (!secs.length) return false;
     const P = IS_CHART.phrase;
     this.song = city.song;
-    this.list = part.sections.map((s) => ({ role: s.role, lines: s.lines, from: lyr.start + s.lines[0] * P, to: lyr.start + s.lines[1] * P }))
+    this.position = position;
+    this.list = secs.map((s) => ({ role: s.role, lines: s.lines, whole: !!s.whole, from: lyr.start + s.lines[0] * P, to: Math.min(lyr.start + s.lines[1] * P, chart.beats - IS_CHART.edge) }))
       .filter((s) => s.from < chart.beats);
+    const notes = [];
     for (const s of this.list) {
-      if (s.role !== 'vocal') continue;
-      // its beats are the keys'; the first swipe after it goes too (a breath to switch back: a swipe
-      // opening while the last tiles are live would be a key press)
-      chart.prompts = chart.prompts.filter((p) => p.beat < s.from || p.beat >= s.to + IS_PROMPT.open + IS_KEYS.good);
-      for (const n of IsKeys.tilesFor(city.song, { lines: s.lines })) this.tiles.push({ ...n, sec: s });
+      // its beats are the pads'; the first swipe after it goes too (a breath to switch back: a swipe
+      // opening while the last notes are live would be a press)
+      chart.prompts = s.whole ? [] : chart.prompts.filter((p) => p.beat < s.from || p.beat >= s.to + IS_PROMPT.open + IS_KEYS.good);
+      const rank = IS_RANKED ? IsRank.rank(s.role) : 1;
+      for (const n of IsPad.notesFor(s.role, city.song, s.lines, rank)) if (n.beat < s.to) notes.push({ ...n, sec: s });
     }
-    // a cue at each change of role: into a section, and back to dance after it (unless the next one starts there)
+    this.game = { notes, flash: this.flash, held: {} };
+    // a cue at each change of role: into a stretch, and back to dance after it (unless the next starts there)
     let prev = 'dance';
     const edges = [];
     for (const s of this.list) {
@@ -65,24 +83,25 @@ const IsSections = {
     return true;
   },
   on() { return !!this.list; },
-  // The section at `beat`, or null (dance).
+  notes() { return this.game?.notes || []; },
+  // The stretch at `beat`, or null (dance).
   at(beat) { return this.list?.find((s) => beat >= s.from && beat < s.to) || null; },
   role(beat) { return this.at(beat)?.role || 'dance'; },
-  // Taps go to the keys from just before a vocal section to just after it (a late last tile still counts).
-  keysLive(beat) {
-    return !!this.list?.some((s) => s.role === 'vocal' && beat >= s.from - IS_PROMPT.open && beat < s.to + IS_KEYS.good);
+  // Touches go to the pads from just before a stretch to just after it (a late last note still counts).
+  padLive(beat) {
+    return !!this.list?.some((s) => beat >= s.from - IS_PROMPT.open && beat < s.to + IS_KEYS.good);
   },
+  keysLive(beat) { return this.padLive(beat); },
   // The number of things to hit that are not swipe prompts (the concert's totals add it).
-  count() { return this.tiles.length; },
+  count() { return this.notes().length; },
 
   // ---- every frame of the play (concert.js play)
   update(beat, dt) {
     if (!this.list) return;
     for (let l = 0; l < this.flash.length; l++) this.flash[l] += dt;
-    // the switch cues: the icon at the cue's start, a tick on each beat up to the section
     for (const c of this.cues) {
       if (beat < c.at || c.done) continue;
-      if (!c.shown) { c.shown = true; this.cue(c, beat); }
+      if (!c.shown) { c.shown = true; this.cue(c); }
       const tick = IS_SECTIONS.cueBeats - c.ticks;
       if (c.ticks > 0 && beat >= c.at + tick) {
         c.ticks--;
@@ -90,27 +109,29 @@ const IsSections = {
       }
       if (beat >= c.beat) c.done = true;
     }
-    const role = this.role(beat);
+    const s = this.at(beat);
+    const role = s?.role || 'dance';
     if (role !== this.shownRole) {
       this.shownRole = role;
       document.body.dataset.role = role;
+      this.followAt = beat + IS_SECTIONS.followBeats;
     }
-    // tiles left unhit past their window are missed
-    for (const n of this.tiles) {
-      if (n.state === 'wait' && beat > n.beat + IS_KEYS.good) { n.state = 'miss'; IsConcert.keyMiss(n); }
+    // the camera back to the position's girl now and then (a whole song in one position)
+    const girl = IS_SECTIONS.roles[role].girl;
+    if (s && girl != null && beat >= this.followAt && beat + IS_CHART.phrase <= s.to && !IsConcert.opts?.solo) {
+      this.followAt = beat + IS_SECTIONS.followBeats;
+      IsStage.force('center', girl, beat, IS_CHART.phrase, IS_DIRECTOR.punch.center * 0.6);
     }
-    if (IS_AUTO) {   // ?autoplay: taps each tile on its beat (?autoplay=0.3 leaves that share)
-      for (const n of this.tiles) {
-        if (n.state !== 'wait' || n.auto || beat < n.beat - 0.05) continue;
-        n.auto = true;
-        if (Math.random() >= IS_AUTO_MISS) this.press(IsKeys.lanesX(n.lane) + IsKeys.laneW() / 2, beat);
-      }
-    }
+    const ev = IsPad.tick(this.game, beat);
+    for (const n of ev.missed) IsConcert.keyMiss(n);
+    for (const h of ev.holds) this.holdEnd(h);
+    if (IS_AUTO) IsPad.autoStep(this.game, beat, IS_AUTO_MISS, (kind, id, x, y) => this.touch(kind, id, x, y, IsConcert.beat()));
+    this.teach(beat, role);
     this.draw(beat);
   },
 
-  // A switch: the role's icon pops in the middle; for vocal the camera goes to the vocalist for a phrase.
-  cue(c, beat) {
+  // A switch: the role's icon pops in the middle; the camera goes to its girl.
+  cue(c) {
     const R = IS_SECTIONS.roles[c.role];
     const el = $('roleCue');
     el.querySelector('img').src = R.icon;
@@ -121,48 +142,73 @@ const IsSections = {
     TlAudio.sfxSparkle();
   },
 
-  // A touch at stage x while the keys are live: its key sings the nearest waiting tile within
-  // IS_KEYS.good beats (as keys.js press). Returns true (the touch was the keys').
-  press(x, beat) {
-    const lane = IsKeys.laneAt(x);
-    if (lane < 0) return true;
-    this.flash[lane] = 0;
-    const K = IS_KEYS;
-    let best = null;
-    for (const n of this.tiles) {
-      if (n.state !== 'wait' || n.lane !== lane) continue;
-      const off = Math.abs(n.beat - beat);
-      if (off <= K.good && (!best || off < Math.abs(best.beat - beat))) best = n;
+  // A stroke from the stage (swipe.js's s) while the pads are live.
+  input(kind, s) {
+    const [x, y] = kind === 'start' ? s.pts[0] : s.pts[s.pts.length - 1];
+    this.touch(kind, s.id, x, y, kind === 'start' ? s.beat0 ?? IsConcert.beat() : IsConcert.beat());
+  },
+  touch(kind, id, x, y, beat) {
+    if (kind === 'move') { IsPad.drag(this.game, id, x); return; }
+    if (kind === 'end') { const h = IsPad.release(this.game, id, beat); if (h) this.holdEnd(h); return; }
+    const got = IsPad.press(this.game, id, x, y, beat);
+    if (!got) {
+      const lane = IsKeys.laneAt(x);
+      if (lane >= 0 && this.role(beat) === 'vocal') TlAudio.tone(IS_KEYS.tones[lane] / 2, 0.12, 'sine', 0.05);   // a soft empty key
+      return;
     }
-    if (!best) { TlAudio.tone(K.tones[lane] / 2, 0.12, 'sine', 0.05); return true; }
-    const perfect = Math.abs(best.beat - beat) <= K.perfect;
-    best.state = 'hit';
-    best.q = perfect ? 'perfect' : 'good';
-    TlAudio.sfxKey(K.tones[lane], perfect);
-    IsConcert.keyHit(best, perfect ? 'perfect' : 'great', IsKeys.lanesX(lane) + IsKeys.laneW() / 2, K.hitY * TlUI.H);
-    return true;
+    const { note: n, quality } = got;
+    const role = n.sec.role;
+    this.roleHits[role] = (this.roleHits[role] || 0) + 1;
+    if (n.kind === 'tile') TlAudio.sfxKey(IS_KEYS.tones[n.lane], quality === 'perfect');
+    IsConcert.keyHit(n, quality === 'perfect' ? 'perfect' : 'great', ...IsPad.at(n));
+  },
+  holdEnd({ note: n, done }) {
+    const [x, y] = [IsPad.laneX(n.to ?? n.lane), IS_KEYS.hitY * TlUI.H];
+    if (!done) return;
+    this.holds++;
+    TlFx.burst(x, y, '#ffe066', 18);
+    TlAudio.sfxSparkle();
+    TlUI.pop(n.to != null ? 'SLIDE!' : 'HOLD!', x, y - TlUI.H * 0.18, '#ffe066');
   },
 
-  // The tiles over the stage (keys.js's drawing), faded in around each vocal section.
+  // A role's first show: the hint hand taps its next note until it has a few hits.
+  teach(beat, role) {
+    if (role === 'dance' || IS_AUTO) { if (this.teaching) { TlHand.hide(); this.teaching = false; } return; }
+    const tip = `stage:${role}`;
+    if (IsSave.d.tips[tip]) return;
+    if ((this.roleHits[role] || 0) >= IS_SECTIONS.teachHits) { IsSave.seeTip(tip); TlHand.hide(); this.teaching = false; return; }
+    const n = IsPad.teachNote({ notes: this.notes().filter((q) => q.sec.role === role) }, beat);
+    if (!n) { if (this.teaching) TlHand.hide(); this.teaching = false; return; }
+    this.teaching = true;
+    TlHand.tap(...IsPad.at(n));
+  },
+
+  // The notes over the stage (pads.js's drawing), faded in around each stretch.
   draw(beat) {
     const cv = $('cKeysCv');
-    const s = this.list.find((q) => q.role === 'vocal' && beat >= q.from - IS_SECTIONS.cueBeats - IS_SECTIONS.fadeBeats && beat < q.to + IS_SECTIONS.fadeBeats + IS_KEYS.good);
+    const F = IS_SECTIONS.fadeBeats;
+    const C = IS_SECTIONS.cueBeats;
+    const s = this.list.find((q) => beat >= q.from - C - F && beat < q.to + F + IS_KEYS.good);
     if (!s) {
       if (cv.dataset.drawn) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); delete cv.dataset.drawn; }
       return;
     }
-    const F = IS_SECTIONS.fadeBeats;
-    const alpha = Math.max(0, Math.min(1, (beat - (s.from - IS_SECTIONS.cueBeats - F)) / F, (s.to + F + IS_KEYS.good - beat) / F));
+    const alpha = Math.max(0, Math.min(1, (beat - (s.from - C - F)) / F, (s.to + F + IS_KEYS.good - beat) / F));
     cv.dataset.drawn = '1';
-    IsKeys.drawTiles(cv, beat, this.tiles.filter((n) => n.sec === s), this.song, this.flash, alpha, IS_SECTIONS.laneFill);
+    IsPad.draw(cv, this.notes().filter((n) => n.sec === s), this.song, this.flash, beat, alpha, IS_SECTIONS.laneFill);
   },
 
   clear() {
     this.list = null;
-    this.tiles = [];
+    this.game = null;
     this.cues = [];
     this.flash = [9, 9, 9];
     this.shownRole = 'dance';
+    this.position = 'dance';
+    this.roleHits = {};
+    this.holds = 0;
+    if (this.teaching) TlHand.hide();
+    this.teaching = false;
     delete document.body.dataset.role;
     const cv = $('cKeysCv');
     if (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); delete cv.dataset.drawn; }
@@ -172,9 +218,12 @@ const IsSections = {
   // For __game.state() in the concert.
   state(beat) {
     if (!this.list) return null;
+    const N = this.notes();
     return {
-      role: this.role(beat), sections: this.list.map((s) => `${s.role}:${s.from}-${s.to}`),
-      tiles: this.tiles.length, hit: this.tiles.filter((n) => n.state === 'hit').length, missed: this.tiles.filter((n) => n.state === 'miss').length,
+      position: this.position, role: this.role(beat), sections: this.list.map((s) => `${s.role}:${s.from}-${s.to}`),
+      notes: N.length, hit: N.filter((n) => n.state === 'hit').length, missed: N.filter((n) => n.state === 'miss').length, holds: this.holds,
+      kinds: N.reduce((o, n) => { const k = n.kind === 'ring' ? (n.chain ? 'chain' : n.pair ? 'double' : 'ring') : n.to != null ? 'slide' : n.len ? 'hold' : 'tap'; o[k] = (o[k] || 0) + 1; return o; }, {}),
+      tiles: N.length,
     };
   },
 };

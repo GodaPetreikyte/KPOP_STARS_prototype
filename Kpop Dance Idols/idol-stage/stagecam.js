@@ -233,6 +233,16 @@ const IsStage = {
     const W = window.innerWidth;
     const H = window.innerHeight;
     tlSet($('bgScreen'), 'clipPath', `inset(${y0.toFixed(0)}px ${(W - x1).toFixed(0)}px ${(H - y1).toFixed(0)}px ${x0.toFixed(0)}px round 0.4%)`);
+    // My Show's stage art on the screen (myshow.js): the screen's box, moved with the room
+    const led = $('msLed');
+    if (led.classList.contains('on')) {
+      tlSet(led, 'left', `${x0.toFixed(1)}px`);
+      tlSet(led, 'top', `${y0.toFixed(1)}px`);
+      tlSet(led, 'width', `${(x1 - x0).toFixed(1)}px`);
+      tlSet(led, 'height', `${(y1 - y0).toFixed(1)}px`);
+      tlSet(led, 'transformOrigin', `${(m.cx - x0).toFixed(1)}px ${(m.cy - y0).toFixed(1)}px`);
+      tlSet(led, 'transform', m.bgT);
+    }
     const sf = (ix, iy) => { const [x, y] = m.restSet(ix, iy); return [(x - sx) / SW, (y - sy) / SH]; };
     TlShowFx.spots = {
       front: [[...sf(400, 744), 1], [...sf(1200, 744), -1]],

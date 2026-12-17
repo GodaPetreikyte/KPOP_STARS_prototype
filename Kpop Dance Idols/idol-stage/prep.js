@@ -11,10 +11,17 @@
 // Wordless first: each card leads with its picture (the mic, the dancer, the clothes) and says what it
 // gives in pictures (★ ➜ the show, ★★★ ➜ a medal or a sparkle, a full match ➜ ♥); a locked Go on stage
 // shows a lock and the mic, and a tap on it shakes the song card while the hint hand taps it.
+// The positions (ranks.js): the dress-up card and "Your part", the position picker: Vocal, Dance and Rap
+// (each its badge and title, its stars in this city; locked under the city's rank, with the badge it
+// needs) and Mix (once every position has IS_RANK.mixRank; its rainbow star once cleared). A tap on a
+// position goes on stage in it. No song to learn and no Studio: what a position plays is its rank's.
+// Since 2026-12-17 the ranked flow skips this screen: the part is picked on the map's card and Prepare
+// goes to the comeback dress-up, then on stage (go() with `position`). It is kept for ?prep and ?noranks.
 
 const IsPrep = {
   on: false,
   city: null,       // the IS_CITIES entry being prepared for
+  position: null,   // the positions: the part picked on the map's card (IsMap.pos), played by go()
 
   init() {
     $('prepHome').onclick = () => { TlAudio.sfxBack(); const id = this.city?.id; this.leave(); IsMap.enter({ select: id }); };
@@ -68,19 +75,30 @@ const IsPrep = {
     }).join('');
     const fit = IsCloset.fit(c.id).fit;
     $('prepTitle').innerHTML = `${c.name} <small>COMEBACK &middot; ${theme.concert}</small>`;
-    $('prepCards').innerHTML = `
+    const ranked = IS_RANKED;
+    $('prepCards').classList.toggle('ranked', ranked);
+    $('prepCards').innerHTML = `${ranked ? '' : `
       <div class="prCard" id="prSong"><div class="prHead"><span class="prN">1</span><img class="prIco" src="${IS_HINT_PIC.song}" alt=""><b>Learn the song</b></div>
         <small>&#9835; ${song.name}</small><div class="prParts">${parts}</div>
         <p class="prGives" title="One star opens the show; three stars win a medal">${this.gives(1, null, isShowPic())}${this.gives(3, null, '&#129351;')}</p></div>
       <div class="prCard" id="prDance"><div class="prHead"><span class="prN">2</span><img class="prIco" src="${IS_HINT_PIC.train}" alt=""><b>Learn the dance</b></div>
         <div class="prMoves">${moves}</div>
         <p class="prGives" title="Three-star moves shine on stage">${this.gives(3, null, '&#10024;')}</p>
-        <button class="btn violet" id="prStudio">Studio &#9654;</button></div>
-      <div class="prCard" id="prLook" style="--c:${theme.color}"><div class="prHead"><span class="prN">3</span><img class="prIco" src="tour-loop/assets/ui/looks.webp" alt=""><b>Dress up</b></div>
+        <button class="btn violet" id="prStudio">Studio &#9654;</button></div>`}
+      <div class="prCard" id="prLook" style="--c:${theme.color}"><div class="prHead">${ranked ? '' : '<span class="prN">3</span>'}<img class="prIco" src="tour-loop/assets/ui/looks.webp" alt=""><b>Dress up</b></div>
         <span class="briefChip"><i></i>${theme.label}</span>
         <div class="prFit"><i style="width:${Math.round(fit * 100)}%"></i></div>
         <p class="prGives" title="${fit >= 1 - 1e-6 ? 'Perfect vibe! Max bonus fans' : 'Match the theme for bonus fans'}"><span class="prGive"><i class="prFitIco" style="--k:${Math.max(0.15, fit).toFixed(2)}"></i><i class="hArrow">&#10140;</i><img src="${IS_HINT_PIC.fans}" alt="">${fit >= 1 - 1e-6 ? '<img src="tour-loop/assets/ui/tick.webp" alt="">' : '<b>+</b>'}</span></p>
-        <button class="btn violet" id="prDress">Dress up &#9654;</button></div>`;
+        <button class="btn violet" id="prDress">Dress up &#9654;</button></div>${ranked ? `
+      <div class="prCard" id="prPos"><div class="prHead"><img class="prIco" src="tour-loop/assets/ui/star.webp" alt=""><b>Your part</b></div>
+        <div class="posBtns">${[...IS_POSITIONS, 'mix'].map((p) => this.posBtn(c, p)).join('')}</div></div>` : ''}`;
+    $('prepGo').style.display = ranked ? 'none' : '';
+    for (const b of $('prepCards').querySelectorAll('.posBtn')) {
+      b.onclick = () => {
+        if (!IsRank.canPlay(c, b.dataset.pos)) { TlAudio.sfxNo(); tlReplay(b, 'shake'); return; }
+        this.go(c.id, b.dataset.pos);
+      };
+    }
     $('prepGo').className = `btn ${open ? '' : 'off'}`;
     $('prepGo').innerHTML = open ? `${isShowPic('prGoIco')}Go on stage! &#10024;`
       : `<img class="prGoIco" src="tour-loop/assets/ui/lock.webp" alt="Locked"><i class="hArrow">&#8592;</i><img class="prGoIco" src="${IS_HINT_PIC.song}" alt="Learn the song first">`;
@@ -88,8 +106,26 @@ const IsPrep = {
     for (const b of $('prepCards').querySelectorAll('.prPart')) {
       b.onclick = () => { TlAudio.sfxTap(); this.leave(); IsKeys.start(c.song, { city: c.id }); };
     }
-    $('prStudio').onclick = () => this.studio();
+    if ($('prStudio')) $('prStudio').onclick = () => this.studio();
     $('prDress').onclick = () => { TlAudio.sfxTap(); this.leave(); IsWardrobe.comebackFor(c.id); };
+  },
+
+  // A position's button on "Your part": playable (its badge, title, stars here) or locked (the badge the
+  // city needs). Mix: the three icons, its stars, the All-Rounder's rainbow star.
+  posBtn(c, pos) {
+    const ok = IsRank.canPlay(c, pos);
+    const st = IsSave.posStarsOf(c.id, pos);
+    const need = c.rank || 1;
+    if (pos === 'mix') {
+      const mixNeed = Math.max(IS_RANK.mixRank, need);
+      return `<button class="posBtn mix ${ok ? '' : 'locked'}" data-pos="mix" title="Mix: every position, switching (hard)">
+        <span class="mixIcons">${IS_POSITIONS.map((p) => `<img src="${IS_RANKS[p].icon}" alt="">`).join('')}</span><b>MIX</b>
+        ${ok ? TlUI.stars(st) : `<span class="posNeed">${IS_POSITIONS.map((p) => IsRank.badge(mixNeed, p, 'mini')).join('')}</span>`}
+        ${IsSave.allRounder(c.id) ? '<i class="arStar" title="All-Rounder"></i>' : ''}</button>`;
+    }
+    return `<button class="posBtn ${ok ? '' : 'locked'}" data-pos="${pos}" style="--c:${IS_RANKS[pos].color}">
+      ${IsRank.badge(ok ? IsRank.rank(pos) : need, pos, 'big')}<small>${ok ? IsRank.title(pos) : IsRank.entry(need, pos).title}</small>
+      ${ok ? TlUI.stars(st) : '<i class="posLock"></i>'}</button>`;
   },
 
   // "N stars ➜ what they give", in pictures: a picture (src) or an emoji (html).
@@ -109,7 +145,7 @@ const IsPrep = {
   },
 
   // On stage: only with the song unlocked (else the song card shakes and says why).
-  go(cityId = this.city?.id) {
+  go(cityId = this.city?.id, position) {
     const c = IS_CITIES.find((x) => x.id === cityId);
     if (!IsSave.songOpen(c.song)) {
       if (!this.on) this.enter(c.id);
@@ -121,7 +157,7 @@ const IsPrep = {
     }
     TlAudio.sfxTap();
     this.leave();
-    IsConcert.enter(c.id);
+    IsConcert.enter(c.id, IS_RANKED ? { position: position || this.position || 'dance' } : {});
   },
 
   // For __game.state() while the prep is up.
@@ -130,6 +166,7 @@ const IsPrep = {
     return {
       phase: 'prep', city: c?.id, song: c?.song, open: c ? IsSave.songOpen(c.song) : false,
       parts: c ? { ...IsSave.d.songParts[c.song] } : {}, moves: Object.fromEntries(IsSave.d.learned.map((m) => [m, IsSave.moveStarsOf(m)])),
+      positions: c && IS_RANKED ? Object.fromEntries([...IS_POSITIONS, 'mix'].map((p) => [p, IsRank.canPlay(c, p)])) : null,
       studio: this.studioMoves(), fit: c ? +IsCloset.fit(c.id).fit.toFixed(2) : 0, frames: IsMain.frames,
     };
   },

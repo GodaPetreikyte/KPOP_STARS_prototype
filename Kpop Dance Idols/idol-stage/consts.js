@@ -143,6 +143,7 @@ const IS_MAP = {
   span: 820, min: 350, max: 1500, land: 170, ease: 3.5,
   flySec: 1.4, flyPerSec: 900, flyMax: 4, bow: 0.22, climb: 1.5,
   landSec: 1.6, fadeSec: 0.5, dragPx: 10,
+  tipSec: 4,   // a locked part's bubble on the card (IsMap.lockTip), seconds
   sparkles: 70, clouds: 7,
 };
 

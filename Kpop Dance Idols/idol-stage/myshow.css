@@ -37,12 +37,7 @@ img.asStage { object-fit: cover; }
   box-shadow: inset 0 -.7cqh 0 rgba(150,0,80,.35), inset 0 0 0 .35cqh rgba(255,255,255,.5), 0 .7cqh 0 rgba(90,10,80,.45); }
 .hubBig:active { scale: .94; }
 
-/* ---- the builder */
-.msBuild { display: flex; flex-direction: column; gap: 1.4cqh; width: min(130cqh, 86cqw); }
-.msRow { display: flex; align-items: center; gap: 1.6cqh; padding: 1cqh 1.4cqh; border-radius: 2.6cqh; background: rgba(40,8,100,.45); }
-.msHead { display: flex; flex-direction: column; align-items: center; width: 13cqh; flex: none; font-weight: 800; font-size: 2.4cqh; }
-.msHead b { font-size: 4.4cqh; line-height: 1; }
-.msHead small { opacity: .8; font-size: 2cqh; }
+/* ---- My Show's picture tiles (the tray) */
 .msTiles { display: flex; gap: 1.2cqh; overflow-x: auto; padding: 1cqh .6cqh; }
 .msTile { position: relative; flex: none; min-width: 13cqh; min-height: 13cqh; padding: .8cqh; border-radius: 2.4cqh; background: rgba(255,255,255,.08);
   display: flex; align-items: center; justify-content: center; transition: scale .12s; }
@@ -50,12 +45,6 @@ img.asStage { object-fit: cover; }
 .msTile.on { background: rgba(255,224,102,.25); box-shadow: 0 0 0 .5cqh #ffe066; }
 .msTile em { position: absolute; left: -.8cqh; top: -.8cqh; width: 4cqh; height: 4cqh; border-radius: 50%; background: #ffe066; color: #5a1f8c; font-style: normal;
   font-weight: 900; font-size: 2.4cqh; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 .3cqh #fff; }
-.msEmpty { font-weight: 700; font-size: 2.3cqh; opacity: .75; }
-.msBtns { margin-top: 1.4cqh; }
-.msRound { width: 9cqh; padding: 0; font-size: 3.4cqh; }
-.msRound img { width: 6cqh; height: 6cqh; }
-.msGo { min-width: 26cqh; font-size: 3.8cqh; }
-.msGo b { font-size: 4.6cqh; }
 
 /* a show's cover: its stage's banner and its songs' notes */
 .msCover { position: relative; display: block; width: 24cqh; height: 14cqh; border-radius: 2cqh; overflow: hidden; box-shadow: 0 0 0 .35cqh rgba(255,255,255,.6); }
@@ -88,9 +77,49 @@ body.myshow #fanBar, body.myshow #fanPill { display: none; }
 #msCues button i { position: absolute; inset: -.6cqh; border-radius: 50%; pointer-events: none;
   background: conic-gradient(rgba(30,0,70,.55) calc(var(--k, 0) * 360deg), transparent 0); }
 #msCues button.cool b { opacity: .55; }
-#msStop { position: absolute; right: 2.6cqh; top: 12cqh; z-index: 9; height: 7cqh; padding: 0 2.4cqh; border-radius: 3.6cqh; display: none; align-items: center; gap: 1cqh;
-  font-weight: 800; font-size: 2.8cqh; color: #fff; background: rgba(40,12,90,.75); box-shadow: inset 0 0 0 .3cqh rgba(255,255,255,.4); }
+#msStop { position: absolute; left: 2.6cqh; top: 2.6cqh; z-index: 9; width: 8cqh; height: 8cqh; border-radius: 50%; display: none; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 4.6cqh; color: #fff; background: rgba(40,12,90,.8); box-shadow: inset 0 0 0 .35cqh rgba(255,255,255,.5); }
 #msStop.on { display: flex; }
+#msStop:active { scale: .92; }
+
+/* ---- My Show's stage (myshow.js): the stage's art on the LED wall, the dock and its tray */
+#msLed { position: fixed; display: none; object-fit: cover; pointer-events: none; border-radius: .4%; filter: brightness(1.05) saturate(1.25);
+  box-shadow: 0 0 3cqh rgba(255,140,220,.5); }
+body.myshow[data-phase=concert] #msLed.on { display: block; }
+#msDock { position: absolute; right: 2cqh; top: 2.6cqh; z-index: 9; display: none; flex-direction: column; gap: 1cqh; }
+body.msScene #msDock { display: flex; }
+.msTab { width: 8.6cqh; height: 8.6cqh; border-radius: 2.6cqh; display: grid; place-items: center; background: rgba(40,12,90,.8);
+  box-shadow: inset 0 0 0 .35cqh rgba(255,255,255,.4), 0 .5cqh 1.4cqh rgba(20,0,60,.4); transition: scale .12s; }
+.msTab b { font-size: 4.6cqh; line-height: 1; }
+.msTab img { width: 6cqh; height: 6cqh; }
+.msTab:active { scale: .92; }
+.msTab.on { background: linear-gradient(180deg, #ff7cc0, #ff3d97); box-shadow: inset 0 0 0 .4cqh #fff, 0 0 2cqh rgba(255,90,170,.7); }
+.msTab.act { background: rgba(255,210,63,.25); }
+#msSave.done b { filter: drop-shadow(0 0 1cqh #ffe066); }
+#msTray { position: absolute; right: 12.6cqh; top: 2.6cqh; z-index: 9; display: none; max-width: min(96cqh, 70cqw); max-height: 74cqh; padding: 1.4cqh; overflow-y: auto; }
+body.msScene #msTray.on { display: block; animation: msTrayIn .25s cubic-bezier(.3,1.4,.5,1); }
+@keyframes msTrayIn { from { translate: 6cqh 0; opacity: 0; } }
+.msTrayBody { display: flex; flex-wrap: wrap; gap: 1.2cqh; justify-content: flex-end; }
+#msTray .msTile { min-width: 12cqh; min-height: 12cqh; }
+#msTray .msTile.locked { filter: grayscale(.8); opacity: .7; }
+#msTray .msTile .mcLockIco { position: absolute; right: .4cqh; bottom: 3cqh; }
+.msPos { background: color-mix(in srgb, var(--c) 35%, rgba(40,8,100,.6)); }
+.msPos .rkBadge { width: 6.6cqh; height: 6.6cqh; }
+.msMix { gap: 0; }
+.msMix .rkBadge.mini { width: 2.9cqh; height: 2.9cqh; margin: 0 -.3cqh; }
+.msPlayed { display: flex; justify-content: center; gap: 1cqh; margin: 1cqh 0; }
+/* outfits: the girls, the categories, then what she can wear (owned pieces only) */
+#msTray.outfit .msTrayBody { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.msGirls, .msCats { display: flex; gap: 1cqh; justify-content: center; }
+.msGirl { width: 8cqh; height: 8cqh; border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.15); box-shadow: inset 0 0 0 .35cqh rgba(255,255,255,.4); }
+.msGirl img { width: 100%; height: 100%; object-fit: cover; }
+.msGirl.on { box-shadow: 0 0 0 .5cqh var(--c), 0 0 1.6cqh var(--c); }
+.msCat { width: 7cqh; height: 7cqh; border-radius: 2cqh; display: grid; place-items: center; background: rgba(255,255,255,.1); }
+.msCat img { width: 80%; height: 80%; object-fit: contain; }
+.msCat.on { background: rgba(255,224,102,.3); box-shadow: 0 0 0 .4cqh #ffe066; }
+.msItems { display: grid; grid-template-columns: repeat(5, 11cqh); gap: 1cqh; justify-content: center; }
+#msTray .msItems .msTile { min-width: 0; min-height: 0; width: 11cqh; height: 11cqh; padding: .4cqh; background: #fff3; }
+.msItem { width: 100%; height: 100%; object-fit: contain; }
 
 /* ---- the albums */
 .alHead { display: flex; align-items: center; gap: 1cqh; font-weight: 800; font-size: 3cqh; margin: 1cqh 0 .4cqh; }
@@ -106,3 +135,12 @@ body.myshow #fanBar, body.myshow #fanPill { display: none; }
 .alStars i { font-style: normal; color: rgba(255,255,255,.25); }
 .alTrophy { position: absolute; right: -1cqh; top: -1.4cqh; font-size: 5cqh; filter: drop-shadow(0 .4cqh .4cqh rgba(0,0,0,.35)); }
 .alCard.gold { box-shadow: inset 0 0 0 .5cqh #ffd23f, 0 0 2cqh rgba(255,210,63,.5); }
+/* the positions: a part's own reward on its map-card tile (rewards.js roleHtml), and the song's "any part" */
+.mcGift { display: flex; align-items: center; justify-content: center; gap: .3cqh; margin-top: .2cqh; padding: .3cqh .6cqh; border-radius: 1.4cqh; background: rgba(40,8,100,.12); }
+.mcGift .mcTierStars { writing-mode: horizontal-tb; font-size: 1.5cqh; letter-spacing: -.2cqh; color: #e0a800; }
+.mcGift .asChip.small .asPic { width: 3.8cqh; height: 3.8cqh; border-radius: 1cqh; font-size: 2.2cqh; }
+.mcGift .asChip.owned::after { width: 2cqh; height: 2cqh; font-size: 1.3cqh; right: -.5cqh; top: -.5cqh; }
+.mcTierWhy { font-size: 1.7cqh; font-weight: 800; opacity: .85; }
+.asOutfit { object-fit: contain; background: #fff; }
+/* the concert's HUD makes room for ⌂ on My Show's stage */
+body.msScene #cHud { left: 12.6cqh; }

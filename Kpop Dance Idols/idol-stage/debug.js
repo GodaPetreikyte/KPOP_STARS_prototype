@@ -11,6 +11,7 @@
 //   Hub / World map / Comeback prep / Comeback dress-up (the shown city's) / Training / Restart concert
 //   Onboarding from the start (the save kept) / Skip the onboarding (while in it)
 //   +1 level: XP to the start of the next level (city level locks)
+//   All tour rewards: every song, stage, effect, pose and trophy, so My Show and the albums open (kept in the save)
 //   Reset game: wipes the save (tap it twice) and reloads, so the onboarding starts fresh
 // It sits above the touch layer, so taps on it never reach the concert.
 
@@ -56,6 +57,7 @@ const IsDebug = {
       <button class="dbgWide" data-act="onboard">Onboarding from the start</button>
       ${IsOnboard.active ? '<button class="dbgWide" data-act="skipOnboard">Skip the onboarding</button>' : ''}
       <button class="dbgWide" data-act="restart">↻ Restart concert</button>
+      <button class="dbgWide" data-act="rewards">${IsMyShow.isOpen() && IS_CITIES.every((c) => IsRewards.owned('stage').includes(`stage:${c.id}`)) ? '✓ All tour rewards (My Show open)' : 'All tour rewards (opens My Show)'}</button>
       <button class="dbgWide" data-act="levelUp">+1 level (Lv ${IsSave.d.level})</button>
       <button class="dbgWide" data-act="resetGame">⚠ Reset game (wipe the save)</button>`;
     this.el.querySelectorAll('[data-act]').forEach((n) => {
@@ -93,6 +95,9 @@ const IsDebug = {
       IsSave.write();
       IsHub.renderHud();
       this.again();   // the map redrawn with its new locks
+    } else if (act === 'rewards') {
+      IsSave.setAllAssets();
+      if (document.body.dataset.phase === 'hub') IsHub.enter();   // the My Show button shows
     } else if (act === 'resetGame') {
       // tap twice: a confirm() box is blocked where the page runs sandboxed (a shared Claude artifact)
       const b = document.querySelector('[data-act="resetGame"]');

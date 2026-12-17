@@ -343,6 +343,74 @@
   .lessonCard .cardMedal { position: absolute; top: 1cqh; left: 1.2cqh; }
   .rwMedal .medal { font-size: 5.4cqh; line-height: 1; animation: medalIn .6s .5s both cubic-bezier(.3,1.6,.5,1); }
   @keyframes medalIn { from { scale: 0; rotate: -30deg; } }
+  /* the ranks prototype (ranks.js): a rank's badge (its colour is the rank), the bar to the next, the Dance room card */
+  .rkBadge { display: inline-grid; place-items: center; width: 5.4cqh; height: 5.4cqh; border-radius: 50%; flex: none; vertical-align: middle;
+    background: var(--rk); box-shadow: inset 0 0 0 .45cqh rgba(255,255,255,.75), 0 .3cqh .8cqh rgba(40,0,80,.4); }
+  .rkBadge img { width: 66%; height: 66%; object-fit: contain; }
+  .rkBadge.bronze { --rk: radial-gradient(circle at 35% 30%, #ffd3a8, #c97a3a 60%, #8a4a1c); }
+  .rkBadge.silver { --rk: radial-gradient(circle at 35% 30%, #ffffff, #c4cfdc 55%, #7d8a9c); }
+  .rkBadge.gold { --rk: radial-gradient(circle at 35% 30%, #fff6b8, #ffd23f 55%, #c78a00); }
+  .rkBadge.crystal { --rk: radial-gradient(circle at 35% 30%, #ffffff, #9ff3ff 50%, #4ab4e8); }
+  .rkBadge.rainbow { --rk: conic-gradient(#ff6fb5, #ffd23f, #7dff9a, #6fd6ff, #b88cff, #ff6fb5); }
+  .rkBadge.big { width: 13cqh; height: 13cqh; }
+  .rkBadge.next { width: 3.8cqh; height: 3.8cqh; filter: grayscale(.4) brightness(.9); }
+  .rkBadge.pin { width: 3.2cqh; height: 3.2cqh; }
+  .rkBadge.pop { animation: medalIn .7s .2s both cubic-bezier(.3,1.6,.5,1); }
+  .rkLine { display: flex; align-items: center; gap: 1cqh; }
+  .rkBar { display: block; width: 22cqh; height: 2.2cqh; border-radius: 1.2cqh; background: rgba(40,8,100,.55); box-shadow: inset 0 0 0 .3cqh #fff; overflow: hidden; }
+  .rkBar > i { display: block; height: 100%; background: linear-gradient(90deg, #ff8fd0, #ffd23f); transition: width .9s ease-out; }
+  #pickPanel.ranked > p, #pickPanel.ranked .pickHead, #pickPanel.ranked #songCards { display: none; }
+  .roomCard { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.4cqh; padding: 2.4cqh; border-radius: 2.6cqh;
+    background: #fbefff; color: var(--ink); font: inherit; box-shadow: inset 0 -.6cqh 0 rgba(120,60,180,.25); transition: scale .12s; animation: roomPulse 2.4s ease-in-out infinite; }
+  .roomCard:active { scale: .96; }
+  .roomCard > b { font-size: 4.4cqh; }
+  .roomCard .glyphs { display: flex; gap: 1cqh; align-items: center; }
+  .roomCard .rkSoon { opacity: .75; }
+  .roomCard .lockIco { width: 4.4cqh; height: 4.4cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+  .roomGo { position: absolute; right: 3cqh; top: 50%; translate: 0 -50%; font-style: normal; font-size: 7cqh; color: #ff5fa8; }
+  @keyframes roomPulse { 50% { box-shadow: inset 0 -.6cqh 0 rgba(120,60,180,.25), 0 0 0 .6cqh rgba(255,210,63,.8); } }
+  #lessonMoves .title .rkBadge { width: 4.4cqh; height: 4.4cqh; margin-right: 1cqh; }
+  .rkUp { display: flex; flex-direction: column; align-items: center; gap: 1cqh; }
+  .rkUp .popGlyphs small { color: #ffe066; font-size: 1.8cqh; }
+  .rkGain { display: flex; align-items: center; justify-content: center; gap: 1.2cqh; font-weight: 800; font-size: 3cqh; color: #ffe066; }
+  .mcLock.rk .rkBadge { width: 4.4cqh; height: 4.4cqh; margin-right: .8cqh; }
+  .mcLock.rk .rkLine { margin-left: 1cqh; }
+  .mcLock.rk .rkBar { width: 12cqh; }
+  #prepCards.ranked { width: min(150cqh, 94cqw); }
+  #prepCards.ranked #prLook { flex: .8; }
+  #prPos { flex: 1.6; }
+  .posBtns { display: flex; gap: 1.4cqh; width: 100%; flex: 1; }
+  .posBtn { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8cqh; padding: 1.6cqh .8cqh;
+    border-radius: 2.4cqh; background: #fff; color: var(--ink); font: inherit; box-shadow: inset 0 0 0 .4cqh var(--c, #c9a6ff), inset 0 -.6cqh 0 rgba(120,60,180,.25); transition: scale .12s; }
+  .posBtn:active { scale: .94; }
+  .posBtn small { font-weight: 800; font-size: 2cqh; text-align: center; line-height: 1.1; }
+  .posBtn .stars i { width: 3cqh; height: 3cqh; }
+  .posBtn.locked { background: #e6dcf5; }
+  .posBtn.locked > :not(.posLock):not(.posNeed) { opacity: .55; }
+  .posBtn.shake { animation: prShake .45s; }
+  .posLock { width: 4cqh; height: 4cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+  .posBtn.mix { --c: #ffd23f; background: linear-gradient(160deg, #fff6cf, #ffe1f3 50%, #dff4ff); }
+  .posBtn.mix > b { font-size: 3.4cqh; letter-spacing: .3cqh; color: #ff4fa8; -webkit-text-stroke: .15cqh #fff; }
+  .mixIcons { display: flex; }
+  .mixIcons img { width: 5cqh; height: 5cqh; object-fit: contain; margin: 0 -.6cqh; }
+  .posNeed { display: flex; gap: .4cqh; }
+  .rkBadge.mini { width: 3.4cqh; height: 3.4cqh; }
+  .arStar { display: inline-block; width: 3.4cqh; height: 3.4cqh; vertical-align: middle; background: conic-gradient(#ff6fb5, #ffd23f, #7dff9a, #6fd6ff, #b88cff, #ff6fb5);
+    clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+  .posBtn .arStar { position: absolute; top: .6cqh; right: .6cqh; }
+  .rwAllRound { display: flex; align-items: center; justify-content: center; gap: 1cqh; font-size: 3.4cqh; color: #ffe066; }
+  .rwAllRound .arStar { width: 6cqh; height: 6cqh; animation: medalIn .7s .3s both cubic-bezier(.3,1.6,.5,1); }
+  .rwAllRound small { font-size: 2.2cqh; color: #fff; font-weight: 700; }
+  .roomCard { box-shadow: inset 0 0 0 .4cqh var(--c, transparent), inset 0 -.6cqh 0 rgba(120,60,180,.25); }
+  .roomCard > b { font-size: 3.4cqh; }
+  .roomCard .glyphs { flex-wrap: wrap; justify-content: center; }
+  .roomCard .mvGlyph { width: 5.6cqh; height: 5.6cqh; border-radius: 1.3cqh; }
+  .roomCard .roomGo { right: 1.4cqh; top: auto; bottom: 1cqh; translate: none; font-size: 5cqh; }
+  .roomCard .rkBar { width: 16cqh; }
+  .roomCard .rkBadge.big { width: 11cqh; height: 11cqh; }
+  #keysTitle .rkBadge { width: 5cqh; height: 5cqh; margin-right: 1cqh; }
+  #keysTitle .rkLine { justify-content: flex-end; margin-top: .6cqh; }
+  body.padRap #keysTitle { color: #fff; }
   #lessonMoves { left: 50%; bottom: 2.4cqh; translate: -50% 0; padding: 1cqh 1.4cqh; display: flex; align-items: center; gap: 1cqh; }
   #lessonMoves .title { font-size: 2.6cqh; padding: 0 1cqh; }
   #lmList { display: flex; gap: 1cqh; }
@@ -411,12 +479,26 @@
   .cityPin.sel .pinTag, .cityPin:hover .pinTag { scale: 1.08; box-shadow: 0 0 0 .45cqh #ffd23f, 0 0 2.4cqh #ffd23f; }
   .cityPin.landed .pinTag { animation: mpLanded .6s cubic-bezier(.3,1.6,.5,1); }
   @keyframes mpLanded { 0% { scale: 1; } 40% { scale: 1.3; } 100% { scale: 1.08; } }
-  #scrMap.flying #mapTop, #scrMap.flying #mapCard { opacity: 0; pointer-events: none; }
+  #scrMap.flying #mapTop, #scrMap.flying #mapCard, #scrMap.flying #mapParts { opacity: 0; pointer-events: none; }
   #mapTop { position: absolute; left: 3cqh; right: 3cqh; top: 2.6cqh; display: flex; align-items: center; gap: 1.6cqh; pointer-events: none; transition: opacity .3s; }
   #mapTop > * { pointer-events: auto; }
   #mapTitle { flex: 1; text-align: center; font-size: 4.6cqh; -webkit-text-stroke: .2cqh rgba(60,10,110,.9); paint-order: stroke fill; pointer-events: none; }
   #mapTrain { cursor: pointer; background: linear-gradient(180deg, #a57bff, #7240e0); }
   #mapTrain:active { scale: .94; }
+  /* your three parts' ranks, always in view on the map (IsMap.renderParts); a tap opens that room */
+  #mapParts { position: absolute; left: 3cqh; top: 10.6cqh; display: flex; gap: 1.2cqh; transition: opacity .3s; }
+  #mapParts:empty { display: none; }
+  .mpPart { all: unset; cursor: pointer; display: flex; align-items: center; gap: .9cqh; padding: .7cqh 1.4cqh .7cqh .7cqh; border-radius: 3.4cqh;
+    background: rgba(40,10,90,.82); box-shadow: inset 0 0 0 .35cqh var(--c), 0 .5cqh 1.4cqh rgba(20,0,60,.4); }
+  .mpPart:active { scale: .94; }
+  .mpPart .rkBadge { width: 5cqh; height: 5cqh; }
+  .mpPartTx { display: flex; flex-direction: column; gap: .5cqh; color: #fff; font-weight: 900; }
+  .mpPartTx b { font-size: 2.2cqh; line-height: 1; color: var(--c); }
+  .mpPartTx small { font-size: 1.5cqh; line-height: 1; opacity: .9; }
+  .mpPartBar { display: flex; align-items: center; gap: .6cqh; }
+  .mpPart .rkBar { width: 9cqh; height: 1.5cqh; }
+  .mpPart .rkBar > i { background: var(--c); }
+  .mpPart .rkBadge.next { width: 2.8cqh; height: 2.8cqh; }
   #mapCard { right: 3cqh; top: 50%; width: 58cqh; padding: 2.4cqh; display: flex; flex-direction: column; align-items: center; gap: 1.3cqh;
     translate: 130% -50%; transition: translate .35s cubic-bezier(.3,1.2,.5,1), opacity .3s; cursor: default; }
   #mapCard.open { translate: 0 -50%; }
@@ -427,6 +509,66 @@
   .mcChip { padding: .4cqh 1.6cqh; border-radius: 2cqh; background: var(--c, rgba(40,8,100,.55)); font-weight: 800; font-size: 2.3cqh; letter-spacing: .1cqh; box-shadow: inset 0 0 0 .25cqh rgba(255,255,255,.4); }
   #mapCard .stars i { width: 5cqh; height: 5cqh; }
   #mapCard .btn { min-width: 34cqh; }
+  /* the positions: the card's part tiles (map.js partsHtml), for young players: a big icon and name in the
+     part's colour, stars or a lock and bar, its reward; the picked one ringed and lifted */
+  #mapCard.ranked { gap: .9cqh; padding-block: 1.8cqh; }
+  #mapCard.ranked .mcBanner { height: 6.5cqh; }
+  #mapCard.ranked .mcGainWhy { display: none; }   /* the dress-up says it; room for the parts */
+  #mapCard.ranked .briefConcept { font-size: 3.8cqh; }
+  .mcParts { display: flex; gap: 1.2cqh; width: 100%; }
+  .mcPart { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: .6cqh; padding: 1.2cqh .4cqh 1cqh;
+    border: .45cqh solid var(--c, #ffd23f); border-radius: 2.2cqh; background: #fff; color: #3a1670; font: inherit; cursor: pointer;
+    box-shadow: 0 .6cqh 0 color-mix(in srgb, var(--c, #ffd23f) 60%, #2a0f5a); transition: translate .15s; }
+  .mcPart.on { translate: 0 -.8cqh; box-shadow: 0 0 0 .5cqh #fff, 0 0 2.4cqh .4cqh var(--c, #ffd23f), 0 .6cqh 0 color-mix(in srgb, var(--c, #ffd23f) 60%, #2a0f5a); }
+  .mcPart:active { scale: .94; }
+  .mcIco { position: relative; display: grid; place-items: center; }
+  .mcIco .rkBadge { width: 8cqh; height: 8cqh; box-shadow: 0 0 0 .45cqh var(--c, #fff); }
+  .mcName { font-size: 2.8cqh; font-weight: 900; line-height: 1; color: var(--c); -webkit-text-stroke: .1cqh #3a1670; paint-order: stroke fill; }
+  #mapCard .mcPart .stars i { width: 3cqh; height: 3cqh; }
+  .mcPart.locked { background: #ece6f5; border-color: #b9a9d4; box-shadow: 0 .6cqh 0 #8f7bb0; }
+  .mcPart.locked .mcIco .rkBadge, .mcPart.locked .mixIcons { filter: grayscale(.85) brightness(.95); opacity: .7; box-shadow: none; }
+  .mcPart.locked .mcName { color: #8f7bb0; -webkit-text-stroke: 0; }
+  .mcLockIco { position: absolute; right: -1cqh; bottom: -.6cqh; width: 4.2cqh; height: 4.2cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; filter: drop-shadow(0 .3cqh .3cqh rgba(40,8,100,.4)); }
+  .mcPart.shake { animation: prShake .45s; }
+  .mcNeed { display: flex; align-items: center; gap: .3cqh; height: 3cqh; }
+  .mcNeed .rkBar { width: 6cqh; height: 1.8cqh; box-shadow: inset 0 0 0 .25cqh #fff; }
+  .mcNeed .rkBadge.mini { width: 3cqh; height: 3cqh; }
+  .mcPart.mix { --c: #ffb300; background: linear-gradient(160deg, #fff6cf, #ffe1f3 50%, #dff4ff); }
+  .mcPart.mix.locked { background: #ece6f5; }
+  .mcIco.mix { height: 8cqh; }
+  .mcPart .mixIcons img { width: 4.4cqh; height: 4.4cqh; margin: 0 -.7cqh; }
+  .mcPart.mix .mcNeed .rkBadge.mini { width: 2.6cqh; height: 2.6cqh; margin: 0 -.2cqh; }
+  .mcPart .arStar { position: absolute; top: .4cqh; right: .4cqh; width: 2.8cqh; height: 2.8cqh; }
+  /* the line over the tiles: why the city is locked (the city before, or the rank it needs), else "Pick your part"; the song at its end */
+  .mcWhy { display: flex; align-items: center; justify-content: center; gap: .8cqh; width: 100%; padding: .5cqh 1.2cqh; border-radius: 1.6cqh;
+    background: rgba(40,8,100,.45); font-weight: 800; font-size: 2.5cqh; line-height: 1.15; }
+  .mcWhy.locked { background: rgba(40,8,100,.75); color: #ffe066; box-shadow: inset 0 0 0 .3cqh #ffe066; }
+  .mcWhy.shake { animation: prShake .45s; }
+  .mcWhy .posLock { width: 3.4cqh; height: 3.4cqh; flex: none; }
+  .mcWhy .rkBadge.mini { width: 3.4cqh; height: 3.4cqh; }
+  .mcWhySong { margin-left: auto; display: flex; }
+  .mcWhySong .asChip.small .asPic { width: 4cqh; height: 4cqh; font-size: 2.4cqh; border-radius: 1cqh; }
+  .mcWhyCity { height: 3.6cqh; border-radius: .8cqh; }
+  .mcWhyStar { height: 3.2cqh; }
+  .mcParts.off { opacity: .55; filter: grayscale(.5); }
+  .mcParts { position: relative; }
+  /* a tap on a locked part: why, over its tile (map.js lockTip) */
+  .mcTip { position: absolute; bottom: calc(100% + 1.4cqh); z-index: 3; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: .8cqh;
+    width: 36cqh; padding: 1.4cqh 1.6cqh; border-radius: 2.4cqh; background: #fff; color: #3a1670; box-shadow: 0 0 0 .5cqh var(--c), 0 1cqh 2.4cqh rgba(20,0,60,.45);
+    animation: mcTipIn .3s cubic-bezier(.3,1.6,.5,1) both; cursor: pointer; }
+  .mcTip::after { content: ''; position: absolute; top: 100%; left: calc(50% + var(--ax, 0px)); margin-left: -1.4cqh; border: 1.4cqh solid transparent; border-top-color: var(--c); }
+  .mcTipPics { display: flex; align-items: center; gap: .6cqh; }
+  .mcTipPics .rkBadge { width: 7cqh; height: 7cqh; }
+  .mcTipPics .rkBadge.mini { width: 3.6cqh; height: 3.6cqh; }
+  .mcTipPics .hArrow { font-style: normal; font-size: 3cqh; color: var(--c); -webkit-text-stroke: .1cqh #3a1670; }
+  .mcTip.mix .mcTipPics .hArrow { font-size: 2cqh; }
+  .mcTipOk { font-style: normal; display: grid; place-items: center; width: 2.6cqh; height: 2.6cqh; border-radius: 50%; background: #3ddc84; color: #fff; font-weight: 900; font-size: 1.7cqh; }
+  .mcTipSep { width: .3cqh; height: 3cqh; margin: 0 .6cqh; background: #d9cdee; border-radius: .2cqh; }
+  .mcTipLine { font-weight: 800; font-size: 2.5cqh; line-height: 1.15; text-align: center; }
+  .mcTipLine b { color: var(--c); -webkit-text-stroke: .08cqh #3a1670; }
+  #mapCard .mcTip .btn { min-width: 0; height: 6cqh; font-size: 2.6cqh; padding: 0 3cqh; }
+  @keyframes mcTipIn { from { opacity: 0; transform: translateY(1.5cqh) scale(.85); } }
+  #wardGo .rkBadge.mini { width: 4cqh; height: 4cqh; margin-right: -.4cqh; }
   .mcLock { display: flex; align-items: center; gap: 1cqh; padding: .8cqh 1.8cqh; border-radius: 2cqh; background: rgba(40,8,100,.6); font-weight: 800; font-size: 2.6cqh; color: #ffe066; }
   /* the "what next" hint (hints.js): under its button (arrow up) or over it (arrow down); --ax keeps the
      arrow on the button when the bubble is pushed inside the screen */
@@ -436,6 +578,8 @@
     padding: 1cqh 2.4cqh; border-radius: 3cqh; background: #fff; color: var(--ink); font-weight: 800; font-size: 2.6cqh; white-space: nowrap;
     box-shadow: 0 0 0 .35cqh #ffd23f, 0 .8cqh 2cqh rgba(40,0,90,.35); }
   #hint.above { translate: -50% -100%; }
+  #hint.left { translate: -100% -50%; }
+  #hint.left::before { left: auto; right: -1.2cqh; top: 50%; margin: -1.2cqh 0 0; box-shadow: .35cqh -.35cqh 0 0 #ffd23f; }
   #hint.show { opacity: 1; animation: hintBob 1.4s ease-in-out infinite; }
   #hint::before { content: ''; position: absolute; left: calc(50% + var(--ax, 0px)); width: 2.4cqh; height: 2.4cqh; margin-left: -1.2cqh; background: #fff; rotate: 45deg;
     box-shadow: -.35cqh -.35cqh 0 0 #ffd23f; }
@@ -790,6 +934,7 @@
 <body class="dark">
 <img id="bg" src="tour-loop/assets/bg/stage.webp" alt="">
 <img id="bgScreen" src="tour-loop/assets/bg/stage.webp" alt="">
+<img id="msLed" alt="">
 <div id="obRays"></div>
 <svg id="mapSvg"></svg>
 <div id="stage">
@@ -863,6 +1008,7 @@
       <div class="pill"><img src="tour-loop/assets/ui/level.webp" alt=""><span id="mapLevel"></span></div>
       <button class="pill wallet" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
     </div>
+    <div id="mapParts"></div>
     <div class="panel" id="mapCard"></div>
   </section>
   <section class="screen" id="scrPrep">
@@ -955,9 +1101,11 @@
   <div id="cityLive"></div>
   <div id="nameTag"><b></b><small></small></div>
   <div id="fairyPicks"></div>
-  <!-- My Show on stage (myshow.js): Watch and direct's cues, and Stop -->
+  <!-- My Show on stage (myshow.js): Watch and direct's cues, ⌂ Home, the dock and its tray -->
   <div id="msCues"></div>
-  <button id="msStop">&#9632; Stop</button>
+  <button id="msStop" aria-label="Home">&#8962;</button>
+  <div id="msDock"></div>
+  <div class="panel" id="msTray"></div>
   <div id="call"><small></small><b></b></div>
   <div id="tapHint"></div>
   <div id="swipeUp"><i></i><i></i><i></i><b>Swipe up!</b></div>
@@ -992,6 +1140,7 @@
 <script src="idol-stage/consts.js"></script>
 <script src="idol-stage/comebacks.js"></script>
 <script src="idol-stage/save.js"></script>
+<script src="idol-stage/ranks.js"></script>
 <script src="idol-stage/closet.js"></script>
 <script src="idol-stage/audio.js"></script>
 <script src="idol-stage/chart.js"></script>
@@ -1010,6 +1159,7 @@
 <script src="idol-stage/fandom.js"></script>
 <script src="idol-stage/lyrics.js"></script>
 <script src="idol-stage/keys.js"></script>
+<script src="idol-stage/pads.js"></script>
 <script src="idol-stage/sections.js"></script>
 <script src="idol-stage/prep.js"></script>
 <script src="idol-stage/rewards.js"></script>

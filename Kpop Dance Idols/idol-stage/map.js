@@ -73,6 +73,8 @@ const IsMap = {
   to: { x: 1800, y: 600, span: IS_MAP.span },    // where it eases to
   vw: 1, vh: 1, off: [0, 0],                      // the screen (the SVG) and #stage's offset in it, px
   sel: null,           // the city whose card is open (an IS_CITIES entry)
+  pos: null,           // the part picked on the card (ranks.js: a position or 'mix'), kept between cities
+  tipT: 0,             // the locked part's bubble timer (lockTip)
   plane: [0, 0], planeAng: -0.4, alt: 0, bank: 0,
   flight: null,        // { city, from, ctl, to, t, dur, fit: { x, y, span } }
   landT: 0, fadeT: 0,
@@ -142,8 +144,14 @@ const IsMap = {
   played(c) { return !!IsSave.d.cities[c.id]; },
   // { ok } or { ok: false, why, level, lesson }: first the player level it needs (`level`: that level),
   // then the city before it played, then its lesson (the IS_LESSONS entry still to learn).
+  // The positions (ranks.js): no level; the city before it played, then its rank in any position (`rank`).
   status(c) {
     if (this.allOpen) return { ok: true };
+    if (IS_RANKED) {
+      const prev = IS_CITIES[IS_CITIES.indexOf(c) - 1];
+      if (prev && !this.played(prev)) return { ok: false, why: `Play ${prev.name} first`, prev };
+      return IsRank.cityLock(c) || { ok: true };
+    }
     if (IsSave.d.level < (c.level || 1)) return { ok: false, why: `Reach Lv ${c.level}`, level: c.level };
     const i = IS_CITIES.indexOf(c);
     const prev = IS_CITIES[i - 1];
@@ -210,6 +218,17 @@ const IsMap = {
   renderHud() {
     $('mapLevel').innerHTML = IsSave.levelHtml();
     IsWallet.render($('mapTop'));   // fans and coins (a concert's earnings count up here)
+    this.renderParts();
+  },
+  // Your rank in each part, always in view: its badge, its name, its title, the bar to the next badge.
+  // The card's tiles say what a city needs; these say where you are. A tap opens that part's room.
+  renderParts() {
+    const el = $('mapParts');
+    if (!IS_RANKED) { el.innerHTML = ''; return; }
+    el.innerHTML = IS_POSITIONS.map((p) => `<button class="mpPart" data-pos="${p}" style="--c:${IS_RANKS[p].color}">
+      ${IsRank.badge(IsRank.rank(p), p)}<span class="mpPartTx"><b>${IS_POS_NAMES[p]}</b><small>${IsRank.title(p)}</small>
+      <span class="mpPartBar">${IsRank.bar(IsRank.pts(p), p)}</span></span></button>`).join('');
+    for (const b of el.children) b.onclick = () => { TlAudio.sfxTap(); IsTrain.enterPicker(); IsTrain.startRoom(b.dataset.pos); };   // the picker leaves the map
   },
   renderRoute() {
     const segs = [];
@@ -229,8 +248,10 @@ const IsMap = {
       const st = this.status(c);
       const best = IsSave.d.cities[c.id];
       const cls = [c.tag, st.ok ? '' : 'locked', best ? 'played' : '', st.ok && c.id === next ? 'next' : '', c.id === here ? 'here' : '', this.sel === c ? 'sel' : ''].join(' ');
-      const lv = IsSave.d.level < (c.level || 1) ? `<em class="pinLv">Lv ${c.level}</em>` : '';   // the level it opens at, while short of it
-      const badge = !st.ok ? `<i class="pinLock"></i>${lv}` : best ? TlUI.stars(best.stars) : c.id === next ? '<em>NEXT</em>' : '';
+      const lv = IS_RANKED ? (st.rank ? IsRank.badge(st.rank, st.pos, 'pin') : '')   // the positions: the badge it opens at
+        : IsSave.d.level < (c.level || 1) ? `<em class="pinLv">Lv ${c.level}</em>` : '';   // the level it opens at, while short of it
+      const ar = IS_RANKED && IsSave.allRounder(c.id) ? '<i class="arStar" title="All-Rounder"></i>' : '';   // Mix cleared here
+      const badge = !st.ok ? `<i class="pinLock"></i>${lv}` : best ? `${TlUI.stars(best.stars)}${ar}` : c.id === next ? '<em>NEXT</em>' : '';
       return `<button class="cityPin ${cls}" data-id="${c.id}"><i class="pinDot"></i>
         <span class="pinTag"><img src="tour-loop/assets/city/${c.banner}.webp" alt=""><b>${c.name}</b><span class="pinBadge">${badge}</span></span></button>`;
     }).join('');
@@ -252,6 +273,8 @@ const IsMap = {
     const best = IsSave.d.cities[c.id];
     const theme = TL_THEMES[c.vibe];
     const card = $('mapCard');
+    const pos = IS_RANKED ? this.pickPos(c) : null;   // the part this concert is played in
+    card.classList.toggle('ranked', IS_RANKED);
     // the most a show here can win: every move hit, dressed fully for the theme
     const maxFans = Math.round(c.listeners * (1 + IS_STYLE.fanBonus));
     const maxCoins = Math.floor(maxFans / 100) * IS_REWARD.coinsPerHundredFans;
@@ -269,14 +292,26 @@ const IsMap = {
       </div>
       <p class="mcGainWhy"><i class="briefStar"></i> outfit = more fans!</p>
       ${IsRewards.tiersHtml(c)}
-      ${TlUI.stars(best ? best.stars : 0)}
-      ${st.ok
+      ${IS_RANKED ? this.partsHtml(c, st) : TlUI.stars(best ? best.stars : 0)}
+      ${st.ok && (!IS_RANKED || pos)
     ? '<button class="btn" id="mcGo">Prepare for concert &#10024;</button>'
-    : `<div class="mcLock"><i></i>${st.why}${st.level ? `<span class="mcXp">${IsSave.levelHtml()}</span>` : ''}</div>${st.lesson ? '<button class="btn violet" id="mcTrain">Training</button>' : ''}`}`;
+    : IS_RANKED && st.rank ? '<button class="btn violet" id="mcTrain">Training &#9654;</button>'   // the tiles show the rank it needs
+    : IS_RANKED && st.prev ? `<button class="btn violet" id="mcPrev">${st.prev.name} &#9992;</button>`   // the city before, to play first
+    : `<div class="mcLock ${st.rank ? 'rk' : ''}"><i></i>${st.why}${st.rank ? `<span class="rkLine">${IsRank.bar(IsRank.pts(st.pos), st.pos)}</span>` : ''}${st.level ? `<span class="mcXp">${IsSave.levelHtml()}</span>` : ''}</div>${st.lesson ? '<button class="btn violet" id="mcTrain">Training</button>' : ''}`}`;
     card.classList.add('open');
     $('mcClose').onclick = () => { TlAudio.sfxBack(); this.closeCard(); };
     if ($('mcGo')) $('mcGo').onclick = () => this.fly(c);
     if ($('mcTrain')) $('mcTrain').onclick = () => { TlAudio.sfxTap(); IsTrain.enterPicker(); };
+    if ($('mcPrev')) $('mcPrev').onclick = () => this.select(st.prev);
+    for (const b of card.querySelectorAll('.mcPart')) {
+      b.onclick = () => {
+        if (st.prev) { TlAudio.sfxNo(); tlReplay($('mcWhy'), 'shake'); return; }   // the city before first: the line says so
+        if (!IsRank.canPlay(c, b.dataset.pos)) { TlAudio.sfxNo(); tlReplay(b, 'shake'); this.lockTip(b, c); return; }
+        TlAudio.sfxTap();
+        this.pos = b.dataset.pos;
+        this.select(c, true);
+      };
+    }
     // the city left of the card
     const S = this.vh / this.to.span;
     const p = isProj(c.at);
@@ -284,6 +319,87 @@ const IsMap = {
     this.to.y = p[1];
     this.renderPins();
     if (!quiet) TlAudio.sfxNice();
+  },
+  // ---- the parts (ranks.js): the concert is played as Vocal, Dance, Rap or Mix, picked on the card
+  // The part picked: the one picked last if it can play here, else the first that can (null: none can).
+  pickPos(c) {
+    if (this.pos && IsRank.canPlay(c, this.pos)) return this.pos;
+    return [...IS_POSITIONS, 'mix'].find((p) => IsRank.canPlay(c, p)) || null;
+  },
+  // The parts' row, for 6-12 year olds: pictures first, few words. A line saying where things stand (the
+  // city before to play; or "rank up in one part" with the badge it needs; or "Pick your part"), with the
+  // song any part's first clear gives. Then a tile per part, each in its own colour: its big icon on your
+  // rank's badge, its name (Vocal, Dance, Rap, Mix), then your stars here (open) or a lock on the icon and
+  // your bar toward the badge the city needs (locked; Mix: the three badges), then the part's own reward
+  // (IsRewards.roleHtml). The words (your title, the one needed, the points) are in the tile's tooltip.
+  // The picked tile is ringed; behind a city not yet reached the tiles are dimmed and the line says why.
+  partsHtml(c, st) {
+    const pick = this.pickPos(c);
+    const need = c.rank || 1;
+    const song = `song:${c.song}`;
+    const why = st.prev
+      ? `<i class="posLock"></i><img class="mcWhyCity" src="tour-loop/assets/city/${st.prev.banner}.webp" alt=""><span>Play <b>${st.prev.name}</b> first</span>`
+      : !st.ok
+        ? `<i class="posLock"></i>${IsRank.badge(need, 'dance', 'mini')}<span>Rank up in one part!</span>`
+        : `<img class="mcWhyStar" src="tour-loop/assets/ui/star.webp" alt=""><span>Pick your part</span>`;
+    const tiles = [...IS_POSITIONS, 'mix'].map((p) => {
+      const ok = IsRank.canPlay(c, p);
+      const cls = `mcPart ${p} ${ok ? '' : 'locked'} ${st.ok && p === pick ? 'on' : ''}`;
+      const lock = ok ? '' : '<i class="mcLockIco"></i>';
+      if (p === 'mix') {
+        const mixNeed = Math.max(IS_RANK.mixRank, need);
+        const ar = IsSave.allRounder(c.id) ? '<i class="arStar" title="All-Rounder"></i>' : '';
+        return `<button class="${cls}" data-pos="mix" title="Mix: every part, switching (hard)${ok ? '' : `. Needs every part at ${IsRank.entry(mixNeed, 'dance').badge}`}">
+          <span class="mcIco mix"><span class="mixIcons">${IS_POSITIONS.map((q) => `<img src="${IS_RANKS[q].icon}" alt="">`).join('')}</span>${lock}</span>
+          <b class="mcName">${IS_POS_NAMES.mix}</b>
+          ${ok ? TlUI.stars(IsSave.posStarsOf(c.id, 'mix')) : `<span class="mcNeed">${IS_POSITIONS.map((q) => IsRank.badge(mixNeed, q, 'mini')).join('')}</span>`}
+          ${IsRewards.roleHtml(c, 'mix')}${ar}</button>`;
+      }
+      const tip = ok ? `${IS_POS_NAMES[p]}: ${IsRank.title(p)}`
+        : `${IS_POS_NAMES[p]}: you are ${IsRank.title(p)}, ${c.name} needs ${IsRank.entry(need, p).title} (${IsRank.pts(p)}/${IsRank.entry(need, p).need})`;
+      return `<button class="${cls}" data-pos="${p}" style="--c:${IS_RANKS[p].color}" title="${tip}">
+        <span class="mcIco">${IsRank.badge(IsRank.rank(p), p)}${lock}</span>
+        <b class="mcName">${IS_POS_NAMES[p]}</b>
+        ${ok ? TlUI.stars(IsSave.posStarsOf(c.id, p)) : `<span class="mcNeed">${IsRank.needBar(p, need)}${IsRank.badge(need, p, 'mini')}</span>`}
+        ${IsRewards.roleHtml(c, p)}</button>`;
+    }).join('');
+    return `<div class="mcWhy ${st.ok ? '' : 'locked'}" id="mcWhy">${why}<span class="mcWhySong">${IsRewards.chip(song, { small: true, owned: IsSave.hasAsset(song) })}</span></div>
+      <div class="mcParts ${st.prev ? 'off' : ''}">${tiles}</div>`;
+  },
+  // A tap on a locked part: a bubble over its tile saying why, in pictures first (your badge ➜ the badge
+  // it needs; Mix: the three) and a short line, with a Train button to Training. It goes after
+  // IS_MAP.tipSec, on another tap, or when the card is redrawn.
+  lockTip(tile, c) {
+    const pos = tile.dataset.pos;
+    const need = c.rank || 1;
+    $('mcTip')?.remove();
+    clearTimeout(this.tipT);
+    let pics, line;
+    if (pos === 'mix') {
+      const mixNeed = Math.max(IS_RANK.mixRank, need);
+      const tier = IsRank.entry(mixNeed, 'dance').badge;
+      pics = IS_POSITIONS.map((q) => (IsRank.rank(q) >= mixNeed ? `${IsRank.badge(IsRank.rank(q), q, 'mini')}<i class="mcTipOk">&#10003;</i>`   // this part is there
+        : `${IsRank.badge(IsRank.rank(q), q, 'mini')}<i class="hArrow">&#10140;</i>${IsRank.badge(mixNeed, q, 'mini')}`)).join('<i class="mcTipSep"></i>');
+      line = `Get every part to <b>${tier}</b> to play Mix!`;
+    } else {
+      pics = `${IsRank.badge(IsRank.rank(pos), pos)}<i class="hArrow">&#10140;</i>${IsRank.badge(need, pos)}`;
+      line = `Reach <b>${IsRank.entry(need, pos).title}</b> to play ${IS_POS_NAMES[pos]}!`;
+    }
+    const tip = document.createElement('div');
+    tip.id = 'mcTip';
+    tip.className = `mcTip ${pos}`;
+    tip.style.setProperty('--c', pos === 'mix' ? '#ffb300' : IS_RANKS[pos].color);
+    tip.innerHTML = `<span class="mcTipPics">${pics}</span><span class="mcTipLine">${line}</span>
+      <button class="btn violet" id="mcTipTrain">Train &#9654;</button>`;
+    const parts = tile.parentElement;
+    parts.append(tip);
+    // over the tile, kept inside the row
+    const x = tile.offsetLeft + tile.offsetWidth / 2;
+    tip.style.left = `${Math.max(tip.offsetWidth / 2, Math.min(parts.clientWidth - tip.offsetWidth / 2, x))}px`;
+    tip.style.setProperty('--ax', `${x - parseFloat(tip.style.left)}px`);
+    $('mcTipTrain').onclick = (e) => { e.stopPropagation(); TlAudio.sfxTap(); IsTrain.enterPicker(); };
+    tip.onclick = () => tip.remove();
+    this.tipT = setTimeout(() => tip.remove(), IS_MAP.tipSec * 1000);
   },
   closeCard(quiet) {
     this.sel = null;
@@ -295,6 +411,7 @@ const IsMap = {
   fly(c) {
     if (this.phase !== 'browse') return;
     TlAudio.sfxTap();
+    if (IS_RANKED) this.pos = this.pickPos(c);
     this.closeCard(true);
     const from = this.plane.slice();
     const to = isProj(c.at);
@@ -358,7 +475,8 @@ const IsMap = {
       if (this.fadeT > M.fadeSec) {
         const id = IsSave.d.atCity;
         this.leave();
-        IsPrep.enter(id);                      // the comeback prep: learn the song and the dance, dress up, then on stage
+        if (IS_RANKED) { IsPrep.position = this.pos || this.pickPos(IS_CITIES.find((c) => c.id === id)); IsWardrobe.comebackFor(id); }   // the parts: dress up, then on stage in the part picked
+        else IsPrep.enter(id);                 // the comeback prep: learn the song and the dance, dress up, then on stage
         $('mapFade').classList.remove('on');
         return;
       }

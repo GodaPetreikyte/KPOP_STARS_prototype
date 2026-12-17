@@ -11,12 +11,12 @@
 // stage, its lyrics over the crowd. The list shape stays so a song could be split into parts again (an
 // unlearned part plays muffled, IS_SONG_LEARN). `chorus`: the lyric line ranges [from, to) the crowd
 // sings along with once the song has IS_SING_ALONG.stars (concert.js). `sections` (optional): line
-// distribution, the concert's positions by lyric lines ({ lines, role: 'vocal' }; the rest is dance;
-// sections.js). Only Mirror Mirror has them so far (the switching prototype).
+// distribution, the song's positions by lyric lines for Mix ({ lines, role: 'vocal' | 'rap' }; the rest is
+// dance; sections.js). With ?noranks only the vocal ones play, in every concert (the switching prototype).
 const IS_SONG_PARTS = {
-  mirror: [{ id: 'song', name: 'Song', lines: [0, 12], key: true, chorus: [[6, 12]], sections: [{ lines: [6, 10], role: 'vocal' }] }],
-  hearts: [{ id: 'song', name: 'Song', lines: [0, 15], key: true, chorus: [[7, 11], [12, 15]] }],
-  idol: [{ id: 'song', name: 'Song', lines: [0, 16], key: true, chorus: [[6, 10], [13, 16]] }],
+  mirror: [{ id: 'song', name: 'Song', lines: [0, 12], key: true, chorus: [[6, 12]], sections: [{ lines: [2, 4], role: 'rap' }, { lines: [6, 10], role: 'vocal' }] }],
+  hearts: [{ id: 'song', name: 'Song', lines: [0, 15], key: true, chorus: [[7, 11], [12, 15]], sections: [{ lines: [5, 7], role: 'rap' }, { lines: [7, 11], role: 'vocal' }, { lines: [12, 14], role: 'rap' }] }],
+  idol: [{ id: 'song', name: 'Song', lines: [0, 16], key: true, chorus: [[6, 10], [13, 16]], sections: [{ lines: [4, 6], role: 'rap' }, { lines: [6, 10], role: 'vocal' }, { lines: [11, 13], role: 'rap' }] }],
 };
 
 // ---- comebacks, in unlock order (the map's route; each needs the one before it played).
@@ -26,6 +26,7 @@ const IS_SONG_PARTS = {
 //   at, tag   the map pin: [longitude, latitude]; which side its name card sits ('n' above, 's' below)
 //   level     the player level it needs (README "Progression")
 //   lesson    optional: the IS_LESSONS id whose moves it needs learned
+//   rank      the Dance rank it needs in the ranks prototype (ranks.js; level and lesson are then unused)
 //   song      an IS_SONG_PARTS / TL_SONGS id (songs may be shared; a new song needs its audio first)
 //   vibe      the dress-up theme, a TL_THEMES id (the outfit bonus)
 //   outfitNeed theme pieces a girl wears for a full match (closet.js)
@@ -38,13 +39,13 @@ const IS_SONG_PARTS = {
 //             beats (camera takes, IS_TAKES ids, and how long each holds) · poses { start, end } (3 clips each)
 const IS_COMEBACKS = [
   {
-    id: 'seoul', name: 'Seoul', banner: 'seoul', at: [127, 37.5], tag: 'n', level: 1, lesson: 'basics',
+    id: 'seoul', name: 'Seoul', banner: 'seoul', at: [127, 37.5], tag: 'n', level: 1, rank: 1, lesson: 'basics',
     song: 'mirror', vibe: 'cutie', outfitNeed: 2, listeners: 600, swirl: 0,
     effect: { name: 'Heart rain', icon: '💖', fx: ['confetti'], colors: ['#ff6fb5', '#ff9ad5', '#ffd1ea', '#ffffff'] },
     stage: {},   // the house style
   },
   {
-    id: 'tokyo', name: 'Tokyo', banner: 'tokyo', at: [139.7, 35.7], tag: 's', level: 2, lesson: 'swirls',
+    id: 'tokyo', name: 'Tokyo', banner: 'tokyo', at: [139.7, 35.7], tag: 's', level: 2, rank: 2, lesson: 'swirls',
     song: 'hearts', vibe: 'rainbow', outfitNeed: 3, listeners: 900, swirl: 0.1,
     effect: { name: 'Rainbow', icon: '🌈', fx: ['confetti', 'lights'], colors: ['#ff4f6d', '#ffb02e', '#ffe066', '#69f0ae', '#80d8ff', '#b388ff'] },
     stage: {   // a straight line, the camera gliding along it
@@ -55,7 +56,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'shanghai', name: 'Shanghai', banner: 'shanghai', at: [121.5, 31.2], tag: 's', level: 3, lesson: 'twirls',
+    id: 'shanghai', name: 'Shanghai', banner: 'shanghai', at: [121.5, 31.2], tag: 's', level: 3, rank: 3, lesson: 'twirls',
     song: 'idol', vibe: 'sparkly', outfitNeed: 3, listeners: 1200, swirl: 0.15,
     effect: { name: 'Gold sparks', icon: '✨', fx: ['sparklers'], colors: ['#ffd23f', '#ffe9a0', '#ffffff'] },
     stage: {   // Mina at the back of a V, the side girls mirrored; cranes and close-ups
@@ -67,7 +68,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'sydney', name: 'Sydney', banner: 'sydney', at: [151.2, -33.9], tag: 's', level: 4,
+    id: 'sydney', name: 'Sydney', banner: 'sydney', at: [151.2, -33.9], tag: 's', level: 4, rank: 3,
     song: 'mirror', vibe: 'wild', outfitNeed: 4, listeners: 1500, swirl: 0.2,
     effect: { name: 'Fire', icon: '🔥', fx: ['flames'], colors: ['#ff7a1e', '#ffb02e', '#ffe066'] },
     stage: {   // spread wide, quick cuts every bar
@@ -78,7 +79,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'paris', name: 'Paris', banner: 'paris', at: [2.35, 48.85], tag: 's', level: 5,
+    id: 'paris', name: 'Paris', banner: 'paris', at: [2.35, 48.85], tag: 's', level: 5, rank: 3,
     song: 'hearts', vibe: 'denim', outfitNeed: 4, listeners: 1900, swirl: 0.22,
     effect: { name: 'Light show', icon: '💡', fx: ['lights', 'confetti'], colors: ['#9fb6ff', '#ffffff', '#c9a3ff'] },
     stage: {   // a staircase from the back left to the front right, slow cinematic takes
@@ -89,7 +90,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'london', name: 'London', banner: 'london', at: [-0.1, 51.5], tag: 'n', level: 7,
+    id: 'london', name: 'London', banner: 'london', at: [-0.1, 51.5], tag: 'n', level: 7, rank: 4,
     song: 'idol', vibe: 'rock', outfitNeed: 5, listeners: 2400, swirl: 0.25,
     effect: { name: 'Lasers', icon: '⚡', fx: ['lasers'], colors: ['#7ff3dd', '#80d8ff', '#ffffff'] },
     stage: {   // Luna and Sora up front, mirrored; Mina behind
@@ -101,7 +102,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'newyork', name: 'New York', banner: 'newyork', at: [-74, 40.7], tag: 'n', level: 8,
+    id: 'newyork', name: 'New York', banner: 'newyork', at: [-74, 40.7], tag: 'n', level: 8, rank: 4,
     song: 'hearts', vibe: 'sparkly', outfitNeed: 5, listeners: 3000, swirl: 0.25,
     effect: { name: 'Fireworks', icon: '🎆', fx: ['lasers', 'sparklers', 'confetti'], colors: ['#ffd23f', '#ff4fa3', '#80d8ff', '#ffffff'] },
     stage: {   // the big finale: a wide line, every trick, fast cuts
@@ -123,6 +124,37 @@ const IS_ASSET_TIERS = { song: 1, stage: 1, effect: 2, pose: 2, trophy: 3 };   /
 const IS_SHOW_FX = ['confetti', 'lights', 'lasers', 'flames', 'sparklers'];   // TlShowFx.fire ids an effect may use
 function isAssetIds(city, stars) {
   return Object.entries(IS_ASSET_TIERS).filter(([, t]) => stars >= t).map(([kind]) => (kind === 'song' ? `song:${city.song}` : `${kind}:${city.id}`));
+}
+// The positions (ranks.js): each part gives its own reward. The song for a first clear in any part; the
+// stage (the background) for Vocal at 3 stars, the effect (confetti and lights) for Rap at 3, the ending
+// pose for Dance at 3; a first Mix clear gives the city's trophy and an outfit piece (isGiftItem), with
+// the All-Rounder title. Each entry: the stars it needs per part ('any': the best of them).
+const IS_ROLE_REWARDS = { song: { any: 1 }, stage: { vocal: 3 }, effect: { rap: 3 }, pose: { dance: 3 }, trophy: { mix: 1 }, outfit: { mix: 1 } };
+// The asset ids a city's stars per part (IsSave.d.posStars[city]) grant.
+function isRoleAssetIds(city, ps = {}) {
+  const any = Math.max(0, ...Object.values(ps));
+  return Object.entries(IS_ROLE_REWARDS)
+    .filter(([, need]) => Object.entries(need).every(([p, n]) => (p === 'any' ? any : ps[p] || 0) >= n))
+    .map(([kind]) => (kind === 'song' ? `song:${city.song}` : `${kind}:${city.id}`));
+}
+// The reward one part gives in a city (the map card's tiles): { ids, stars }. Mix: the trophy and the outfit.
+function isRoleReward(city, pos) {
+  const kinds = Object.entries(IS_ROLE_REWARDS).filter(([k, need]) => need[pos] && k !== 'song').map(([k]) => k);
+  return { ids: kinds.map((k) => `${k}:${city.id}`), stars: IS_ROLE_REWARDS[kinds[0]][pos] };
+}
+// The closet piece a city's Mix gives: its theme's priciest clothes or accessory no earlier city gives (IsCloset is built
+// by then; worked out once, in tour order).
+const IS_GIFTS = {};
+const IS_GIFT_CATS = ['top', 'bottom', 'shoes', 'acc'];   // clothes and accessories (no hair or make-up)
+function isGiftItem(city) {
+  if (!Object.keys(IS_GIFTS).length) {
+    const used = new Set();
+    for (const c of IS_CITIES) {
+      const it = IsCloset.items.filter((x) => IS_GIFT_CATS.includes(x.cat) && x.price && x.tags.includes(c.vibe) && !used.has(x.id)).sort((a, b) => b.price - a.price)[0];
+      if (it) { IS_GIFTS[c.id] = it; used.add(it.id); }
+    }
+  }
+  return IS_GIFTS[city.id] || null;
 }
 
 // A city's stage with the defaults filled in. `city` may be a city-shaped object with no `stage` (the
@@ -160,6 +192,7 @@ const IsContent = {
       if (!(c.level >= 1)) bad(at, 'level must be 1 or more');
       else if (c.level < prevLevel) bad(at, `level ${c.level} is below the one before it (${prevLevel}): the route is in unlock order`);
       prevLevel = c.level || prevLevel;
+      if (!(c.rank >= 1 && c.rank <= IS_RANKS.dance.ladder.length)) bad(at, `rank ${c.rank} is not a Dance rank (ranks.js)`);
       if (c.lesson && !IS_LESSONS.some((l) => l.id === c.lesson)) bad(at, `lesson '${c.lesson}' is not in IS_LESSONS`);
       if (!TL_THEMES[c.vibe]) bad(at, `vibe '${c.vibe}' is not a TL_THEMES id (${Object.keys(TL_THEMES).join(', ')})`);
       if (!(c.outfitNeed >= 1)) bad(at, 'outfitNeed must be 1 or more');
@@ -199,7 +232,7 @@ const IsContent = {
       const [a, b] = p.lines || [];
       if (!(a >= 0 && b > a && b <= lyr.lines.length)) bad(at, `part '${p.id}' lines [${a}, ${b}) outside the ${lyr.lines.length} lyric lines`);
       for (const s of p.sections || []) {
-        if (!IS_SECTIONS.roles[s.role] || s.role === 'dance') bad(at, `section role '${s.role}' (vocal; the rest is dance)`);
+        if (!IS_SECTIONS.roles[s.role] || s.role === 'dance') bad(at, `section role '${s.role}' (vocal or rap; the rest is dance)`);
         const [s0, s1] = s.lines || [];
         if (!(s0 >= a && s1 > s0 && s1 <= b)) bad(at, `section lines [${s0}, ${s1}) outside the part's [${a}, ${b})`);
       }
