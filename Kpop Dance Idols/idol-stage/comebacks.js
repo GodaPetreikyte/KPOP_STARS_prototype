@@ -10,9 +10,11 @@
 // `start`). One star learns it and opens the concert (the `key` part); a learned song plays full on
 // stage, its lyrics over the crowd. The list shape stays so a song could be split into parts again (an
 // unlearned part plays muffled, IS_SONG_LEARN). `chorus`: the lyric line ranges [from, to) the crowd
-// sings along with once the song has IS_SING_ALONG.stars (concert.js).
+// sings along with once the song has IS_SING_ALONG.stars (concert.js). `sections` (optional): line
+// distribution, the concert's positions by lyric lines ({ lines, role: 'vocal' }; the rest is dance;
+// sections.js). Only Mirror Mirror has them so far (the switching prototype).
 const IS_SONG_PARTS = {
-  mirror: [{ id: 'song', name: 'Song', lines: [0, 12], key: true, chorus: [[6, 12]] }],
+  mirror: [{ id: 'song', name: 'Song', lines: [0, 12], key: true, chorus: [[6, 12]], sections: [{ lines: [6, 10], role: 'vocal' }] }],
   hearts: [{ id: 'song', name: 'Song', lines: [0, 15], key: true, chorus: [[7, 11], [12, 15]] }],
   idol: [{ id: 'song', name: 'Song', lines: [0, 16], key: true, chorus: [[6, 10], [13, 16]] }],
 };
@@ -196,6 +198,11 @@ const IsContent = {
       pids.add(p.id);
       const [a, b] = p.lines || [];
       if (!(a >= 0 && b > a && b <= lyr.lines.length)) bad(at, `part '${p.id}' lines [${a}, ${b}) outside the ${lyr.lines.length} lyric lines`);
+      for (const s of p.sections || []) {
+        if (!IS_SECTIONS.roles[s.role] || s.role === 'dance') bad(at, `section role '${s.role}' (vocal; the rest is dance)`);
+        const [s0, s1] = s.lines || [];
+        if (!(s0 >= a && s1 > s0 && s1 <= b)) bad(at, `section lines [${s0}, ${s1}) outside the part's [${a}, ${b})`);
+      }
       for (const [c0, c1] of p.chorus || []) if (!(c0 >= a && c1 > c0 && c1 <= b)) bad(at, `part '${p.id}' chorus [${c0}, ${c1}) outside its lines [${a}, ${b})`);
     });
   },

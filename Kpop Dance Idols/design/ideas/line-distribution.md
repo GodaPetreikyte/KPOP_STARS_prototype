@@ -2,7 +2,7 @@
 
 > From `/loop-revamp`, 2026-12-17 (`design/ideas/loop-revamp-2026-12-17-positions.md`, direction A, recommended). Builds on the four-test stopping rule in `loop-revamp-2026-12-16-roles.md`.
 > Audience: 6–12 (`design/audience.md`). Pillars: all three (immersive, a real rhythm game, "I am the idol"). Business frame as in `loop-revamp-2026-12-16.md`.
-> Status: idea, ready for `/design-system`. Test the switch first (the playtest plan in the brainstorm).
+> Status: idea, ready for `/design-system`. **The switching prototype is built** (2026-12-17, `idol-stage/sections.js`: Seoul's chorus as Melody Keys tiles between swipes; README "Line distribution"). Next: run the playtest plan in the brainstorm.
 
 ## The player's moment
 The lights go up in Tokyo. She swipes the girls through the opening moves, *up, out, swirl*. Then the

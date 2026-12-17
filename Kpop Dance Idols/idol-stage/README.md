@@ -184,6 +184,28 @@ The hint bubble points at the song until it is learned, then at Go on stage for 
 A save from before song learning has every played city's song; a save from the part-by-part build keeps
 its best part's stars as the song's.
 
+## Line distribution: the switching prototype (`sections.js`)
+
+The first step of `design/ideas/line-distribution.md`: a song's sections belong to positions, and the
+concert's minigame changes with them. Built: **dance** (the swipes) and **vocal** (the Melody Keys tiles
+over the stage). Rap (the beat rings) is next. Only **Mirror Mirror (Seoul)** has sections so far.
+
+- **Data:** `sections` on a song's part in `IS_SONG_PARTS` (`comebacks.js`): `[{ lines: [6, 10], role:
+  'vocal' }]`, lyric lines like the part's own. Every other line is dance. The content check catches a
+  bad role or lines outside the part.
+- **On stage:** a vocal section's beats lose their swipe prompts (and the first swipe after it, a breath to
+  switch back); its words fall as the same tiles on the same three keys as Melody Keys
+  (`IsKeys.drawTiles`), lighter lanes so the girls show through. The girls keep dancing. A touch on the
+  stage is a key press while the keys are live.
+- **The switch, without words** (`IS_SECTIONS`): 2 beats before a section, its position's icon (the mic,
+  or the dancer for the way back) pops in the middle with a tick on each beat; into vocal, the camera goes
+  to Mina for a phrase.
+- **Scoring:** a tile is scored like a swipe (`IsConcert.keyHit` / `keyMiss`): the same combo, crowd,
+  tiers, fans and stars, out of the prompts plus the tiles (`IsConcert.total()`).
+- **Off:** the audition, Watch and direct, songs with no sections, and `?nosections` (to compare).
+- Measured (headless, autoplay, Seoul): 21 tiles in beats 56–88 and 13 swipes, 34 of 34 hit, 3 stars;
+  real taps through the stage's touch layer hit all 21 tiles.
+
 ## The comeback dress-up (the prep's step 3)
 
 From the comeback prep, the trio dresses for the city's theme before going on stage (after the Initial
@@ -502,7 +524,8 @@ fail on it too. It checks:
 | `fandom.js` | `IsFandom`: the fan club unlocks, the hub card, the club road, the makers, the concert's look |
 | `fandom.css` | the fan club card, road, makers, light sticks and crowd banners |
 | `lyrics.js` | `IS_LYRICS`, `IsKaraoke`: the songs' lyrics and the karaoke line (the hub's jukebox, and the concert's learned parts) |
-| `keys.js` | `IsKeys`: Melody Keys, learning a whole song by tapping its words on three keys (prep and Training's Songs shelf) |
+| `keys.js` | `IsKeys`: Melody Keys, learning a whole song by tapping its words on three keys (prep and Training's Songs shelf); `drawTiles` also draws the concert's vocal sections |
+| `sections.js` | `IsSections`: line distribution in the concert, a song's vocal sections as Melody Keys tiles, the switch's cue |
 | `prep.js` | `IsPrep`: the comeback prep board, song → dance → dress up → on stage |
 | `hub.js` | `IsHub`: the lounge, its camera, top bar, settings and the jukebox |
 | `closet.js` | `IsCloset`: every piece and its themes, putting a look on the rig, icons, the theme fit |
@@ -529,7 +552,7 @@ modified.
 `?learned=all` · `?autoplay` / `?autoplay=0.3` (leaves that share of the timed prompts unswiped; a lesson too) ·
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
 `?onehand` (one-hand debug mode, this visit only) · `?prep=tokyo` (the comeback prep) ·
-`?keys=hearts` (Melody Keys on a whole song) · `?songs=1` (every song at that many stars; 0 forgets) ·
+`?keys=hearts` (Melody Keys on a whole song) · `?nosections` (the concert without line distribution) · `?songs=1` (every song at that many stars; 0 forgets) ·
 `?assets=all` (every city's rewards) · `?myshow` (the builder) · `?myshow=watch` / `?myshow=perform` (a Quick show).
 
 **Debug panel.** The ` key opens it (there is no button on screen):

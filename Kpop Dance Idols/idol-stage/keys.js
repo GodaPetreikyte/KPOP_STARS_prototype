@@ -226,8 +226,11 @@ const IsKeys = {
     for (const k of n.words) $('keysLine').querySelector(`[data-k="${k}"]`)?.classList.add(n.state === 'hit' ? 'sung' : 'missed');
   },
 
-  draw(beat) {
-    const cv = $('keysCv');
+  draw(beat) { this.drawTiles($('keysCv'), beat, this.notes, this.song, this.flash); },
+  // The keys and their falling tiles on canvas cv (stage size): Melody Keys' own, and the concert's
+  // vocal sections (sections.js), so the stage's tiles are the trained ones. alpha fades it all;
+  // laneFill: the lanes' colour (lighter on stage, so the singer shows through).
+  drawTiles(cv, beat, notes, songId, flash, alpha = 1, laneFill = 'rgba(40,10,90,.42)') {
     const W = TlUI.W;
     const H = TlUI.H;
     const r = Math.min(window.devicePixelRatio || 1, 2);
@@ -235,6 +238,7 @@ const IsKeys = {
     const g = cv.getContext('2d');
     g.setTransform(r, 0, 0, r, 0, 0);
     g.clearRect(0, 0, W, H);
+    g.globalAlpha = alpha;
     const K = IS_KEYS;
     const lw = this.laneW();
     const top = K.topY * H;
@@ -243,15 +247,15 @@ const IsKeys = {
     // the lanes: see-through columns, the key at the hit line (lit for a moment when pressed)
     for (let l = 0; l < K.lanes; l++) {
       const x = this.lanesX(l);
-      g.fillStyle = 'rgba(40,10,90,.42)';
+      g.fillStyle = laneFill;
       this.round(g, x + lw * 0.06, top - 4 * u, lw * 0.88, hit - top + 16 * u, 2.4 * u);
       g.fill();
-      const lit = Math.max(0, 1 - this.flash[l] / 0.25);
+      const lit = Math.max(0, 1 - flash[l] / 0.25);
       g.fillStyle = K.colors[l];
-      g.globalAlpha = 0.55 + 0.45 * lit;
+      g.globalAlpha = alpha * (0.55 + 0.45 * lit);
       this.round(g, x + lw * 0.1, hit - 4 * u, lw * 0.8, 9 * u, 2.4 * u);
       g.fill();
-      g.globalAlpha = 1;
+      g.globalAlpha = alpha;
       g.lineWidth = 0.5 * u;
       g.strokeStyle = '#fff';
       g.stroke();
@@ -260,10 +264,10 @@ const IsKeys = {
     g.fillStyle = 'rgba(255,230,120,.9)';
     g.fillRect(this.lanesX(0) + lw * 0.06, hit - 0.3 * u, K.lanes * lw - lw * 0.12, 0.6 * u);
     // the tiles, falling onto the line on their word's beat
-    const lyr = IS_LYRICS[this.song];
+    const lyr = IS_LYRICS[songId];
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (const n of this.notes) {
+    for (const n of notes) {
       if (n.state === 'hit') continue;
       const k = (n.beat - beat) / K.fallBeats;   // 1 at the top, 0 on the line
       if (k > 1.05 || k < -0.25) continue;
@@ -271,7 +275,7 @@ const IsKeys = {
       const x = this.lanesX(n.lane) + lw * 0.14;
       const w = lw * 0.72;
       const h = 7 * u;
-      g.globalAlpha = n.state === 'miss' ? 0.35 : Math.min(1, (1.05 - k) * 5);
+      g.globalAlpha = alpha * (n.state === 'miss' ? 0.35 : Math.min(1, (1.05 - k) * 5));
       g.fillStyle = n.state === 'miss' ? '#8a80a8' : K.colors[n.lane];
       this.round(g, x, y - h / 2, w, h, 2 * u);
       g.fill();
@@ -282,8 +286,8 @@ const IsKeys = {
       g.font = `800 ${2.6 * u}px Fredoka, sans-serif`;
       const word = n.words.map((i) => lyr.lines[n.line].split(' ')[i]).join(' ');
       g.fillText(word.length > 12 ? `${word.slice(0, 11)}…` : word, x + w / 2, y + 0.2 * u, w * 0.92);
-      g.globalAlpha = 1;
     }
+    g.globalAlpha = 1;
   },
   round(g, x, y, w, h, r) {
     g.beginPath();
