@@ -186,6 +186,7 @@ const IsStage = {
     const src = isBackdrop(city);
     if (!$('bg').src.endsWith(src)) { $('bg').src = src; $('bgScreen').src = src; }
     this.screen = city?.backdrop ? IS_BACKDROP_SCREEN : IS_SCREEN_RECT;
+    document.body.style.setProperty('--roomTint', city?.tint || 'hue-rotate(0deg)');   // a shop stage re-lights a city's room (shop.js)
   },
   // A new concert: the director from the top.
   reset() { this.takeNo = 0; this.holdUntil = -1e9; this.punch = 0; this.pulse = false; },

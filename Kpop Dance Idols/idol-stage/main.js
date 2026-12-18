@@ -13,6 +13,7 @@
 //   ?training         Training's lesson picker
 //   ?map              the world map
 //   ?wardrobe         the wardrobe (dressing up at home)
+//   ?shop[=looks|show|coins|cities]  the Shop over the hub (shop.js)
 //   ?comeback[=<city>] the comeback dress-up before a city's concert (default: the next city)
 //   ?prep[=<city>]    the comeback prep before a city's concert (default: the next city)
 //   ?keys=<song>          Melody Keys: a whole song (default mirror; IS_SONG_PARTS)
@@ -87,6 +88,8 @@ const IsMain = {
     IsFandom.init();
     IsCloseup.init();
     IsWardrobe.init();
+    IsShop.build();
+    IsShop.init();
     IsPrep.init();
     IsKeys.init();
     IsMyShow.init();
@@ -126,6 +129,9 @@ const IsMain = {
       IsHub.enter();
       const mode = IS_Q.get('myshow');
       if (mode) IsMyShow.dice(mode === 'perform' ? 'dance' : mode); else IsMyShow.open();
+    } else if (IS_Q.has('shop')) {
+      IsHub.enter();
+      IsShop.open(IS_Q.get('shop') || 'looks');
     } else if (IsSave.d.onboard !== 'done') {
       IsOnboard.enter(IsSave.d.onboard);
     } else {
@@ -224,6 +230,7 @@ const IsMain = {
 window.__game = {
   state: () => {
     const ph = document.body.dataset.phase;
+    if (IsShop.on) return { phase: 'shop', shop: IsShop.state() };
     if (ph?.startsWith('ob')) return IsOnboard.state();
     if (ph === 'hub') return IsHub.state();
     if (ph === 'wardrobe') return IsWardrobe.state();

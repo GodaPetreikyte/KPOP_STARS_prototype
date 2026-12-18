@@ -100,7 +100,7 @@ const IsMyShow = {
     this.sel = this.fix(preset || this.sel);
     this.setup();
   },
-  stageCity() { return IS_CITIES.find((c) => c.id === this.sel?.stage) || null; },
+  stageCity() { return isPlace(this.sel?.stage) || null; },
   // The concert's city for the show as it is set up.
   showCity() {
     const S = this.sel;
@@ -268,7 +268,7 @@ const IsMyShow = {
     } else if (this.tab === 'live') {
       const cue = (id, pic, name) => `<button class="msTile msCue" data-cue="${id}"><span class="asChip"><i class="asPic">${pic}</i><small>${name}</small></span><i class="msRing"></i></button>`;
       body = cue('confetti', '🎉', 'Confetti')
-        + S.effects.map((c) => { const e = IS_CITIES.find((x) => x.id === c)?.effect; return e ? cue(`fx:${c}`, e.icon, e.name) : ''; }).join('')
+        + S.effects.map((c) => { const e = isPlace(c)?.effect; return e ? cue(`fx:${c}`, e.icon, e.name) : ''; }).join('')
         + `<button class="msTile msLyrics ${S.lyrics ? 'on' : ''}" data-cue="lyrics"><span class="asChip"><i class="asPic">🎤</i><small>Lyrics ${S.lyrics ? 'on' : 'off'}</small></span></button>`;
     } else if (this.tab === 'outfit') {
       const def = TL_IDOLS[this.idol];
@@ -326,7 +326,7 @@ const IsMyShow = {
 
   // One effect (a comeback id): its stage effects, and confetti in its colours from both sides.
   fireOne(id) {
-    const effect = IS_CITIES.find((c) => c.id === id)?.effect;
+    const effect = isPlace(id)?.effect;
     if (!effect) return;
     for (const f of effect.fx) TlShowFx.fire(f);
     TlFx.confetti(TlUI.W * 0.2, TlUI.H * 0.9, 40, 1, 0.35, effect.colors);
@@ -355,7 +355,7 @@ const IsMyShow = {
     this.cueAt[id] = this.t;
     if (id === 'confetti') {
       TlShowFx.fire('confetti');
-      const first = IS_CITIES.find((c) => c.id === this.sel.effects[0])?.effect;
+      const first = isPlace(this.sel.effects[0])?.effect;
       TlFx.confetti(TlUI.W / 2, TlUI.H * 0.12, 60, 1.4, 0, first?.colors);
       TlAudio.sfxConfetti();
     } else if (id.startsWith('fx:')) this.fireOne(id.slice(3));
@@ -405,9 +405,9 @@ const IsMyShow = {
   },
   // A show's cover: its stage's room (or the house stage) with its songs' notes and its effects.
   coverHtml(show, big) {
-    const stage = IS_CITIES.find((c) => c.id === show.stage);
-    const fx = this.effectsOf(show).map((id) => IS_CITIES.find((c) => c.id === id)).filter(Boolean);
-    return `<span class="msCover ${big ? 'big' : ''}"><img src="${isBackdrop(stage)}" alt="">
+    const stage = isPlace(show.stage);
+    const fx = this.effectsOf(show).map((id) => isPlace(id)).filter(Boolean);
+    return `<span class="msCover ${big ? 'big' : ''}"><img src="${isBackdrop(stage)}" style="filter:${stage?.tint || 'none'}" alt="">
       <span class="msCoverSongs">${show.songs.map((s) => `<i style="--c:${TL_SONGS[s]?.color || '#ff5fa8'}">&#9835;</i>`).join('')}${fx.map((c) => `<i class="fx">${c.effect.icon}</i>`).join('')}</span>
       ${big ? `<span class="msCoverNames">${show.songs.map((s) => TL_SONGS[s]?.name).join(' · ')}</span>` : ''}</span>`;
   },

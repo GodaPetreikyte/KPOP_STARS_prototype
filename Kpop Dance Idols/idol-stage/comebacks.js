@@ -158,7 +158,7 @@ function isGiftItem(city) {
   if (!Object.keys(IS_GIFTS).length) {
     const used = new Set();
     for (const c of IS_CITIES) {
-      const it = IsCloset.items.filter((x) => IS_GIFT_CATS.includes(x.cat) && x.price && x.tags.includes(c.vibe) && !used.has(x.id)).sort((a, b) => b.price - a.price)[0];
+      const it = IsCloset.items.filter((x) => IS_GIFT_CATS.includes(x.cat) && x.price && !x.iap && x.tags.includes(c.vibe) && !used.has(x.id)).sort((a, b) => b.price - a.price)[0];
       if (it) { IS_GIFTS[c.id] = it; used.add(it.id); }
     }
   }

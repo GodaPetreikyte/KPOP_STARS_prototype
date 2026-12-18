@@ -635,6 +635,24 @@ The tour gives; My Show creates (`design/gdd/creative-showcase.md`). Nothing her
   "+" for a new show.
 - **Not built yet (the GDD's later parts):** the poster booth, hub decoration slots, my routine.
 
+## The Shop (real-money purchases, `shop.js`)
+
+A **🛍️ Shop** button in the hub and on the tour map (beside Home and Training), and a green **+** on every coin pill (hub, map, wardrobe; opens the Coins tab). Four tabs:
+
+| Tab | What it sells | Price (placeholder) |
+|---|---|---|
+| **Looks** | 6 **theme packs** (the 8 priciest closet pieces of one theme, not in any city set); 2 **star packs** (Diva Superstar, Y2K Icon), whose pieces are sold only here and **suit every theme** (`it.allTheme`: they count as a theme match on any stage) | $1.99 / $4.99 |
+| **Show** | 3 **show packs** (Neon Night, Candy Pop, Galaxy): a My Show stage (a city's room re-lit by a CSS filter, `tint`) and its effect | $1.99 |
+| **Coins** | 500 / 1,200 / 3,000 / 7,000 coins (can be bought again) | $0.99–$9.99 |
+| **Cities** | **London** and **New York** (`IS_SHOP_CITIES`) are locked on the map until bought, alone or both as "World Star Tour". Once bought, a city follows the normal map rules (play the city before it first). | $2.99 / $4.99 |
+
+- **Every purchase passes a parent gate** ("Grown-ups only": tap three numbers given as words; a wrong tap
+  asks a new question), then a store sheet. **Prototype: no real payment is taken**: "Buy" grants the goods.
+- Saved in `IsSave.d.iap` (product ids); goods go into `owned` (closet pieces), `assets` (`stage:show_x`,
+  `effect:show_x`) or `coins`. A star pack's piece is hidden in the wardrobe until bought and is never a gift.
+- The city sets changed to make room for the star packs: New York is now mermaid + neon, Party is newspaper + zebra.
+- Not built: **props** for My Show (they need art and a placement system), real store billing, restore purchases.
+
 ## Adding a comeback (content only, no code)
 
 A comeback is one entry in `IS_COMEBACKS` (`comebacks.js`); the map, prep, concert, dress-up and save
@@ -681,6 +699,7 @@ fail on it too. It checks:
 |---|---|
 | `consts.js` | moves → clips, the director (`IS_DIRECTOR`), the show's lines (`IS_LINES`), every tuning value |
 | `comebacks.js` | the content: every comeback (`IS_COMEBACKS`, read as `IS_CITIES`: city, song, theme, crowd, unlock, stage) and the songs' parts (`IS_SONG_PARTS`); `IsContent`, the content check at boot |
+| `shop.js` | the Shop: products (`IS_SHOP_*`), the parent gate, the store sheet, the grants (`IsShop`); `isPlace(id)` finds a city or a shop show pack |
 | `save.js` | `IsSave`, key `kpopIdolStage.v1` |
 | `audio.js` | Tour Loop's `TlAudio`, forked: same name (the shared `TlUI` calls it), mute settings from `IsSave`, concert sfx |
 | `chart.js` | `IsChart.build`: seeded prompts from the city and the learned moves |
@@ -732,7 +751,7 @@ modified.
 `?speed=2` · `?level=N` · `?coins=N` · `?timer` (headless runs, where animation frames stall) ·
 `?onehand` (one-hand debug mode, this visit only) · `?prep=tokyo` (the comeback prep) ·
 `?keys=hearts` (Melody Keys on a whole song) · `?nosections` (the concert without line distribution) · `?noranks` (the old flow without the ranks prototype) · `?rank=2` (every position at that rank, its inputs taught) · `?rank=vocal:2` (one position) · `?lv=rap:5` (a level, endless ones too: `?lv=vocal:47`; its new inputs still to learn) · `?concert=seoul&position=rap` (a concert as vocal, dance, rap or mix) · `?songs=1` (every song at that many stars; 0 forgets) ·
-`?assets=all` (every city's rewards) · `?myshow` (its setup) · `?myshow=watch` / `?myshow=vocal|dance|rap|mix` (a Quick look, started in that mode). Hooks: `__game.showtime(mode)`, `__game.cue('confetti' | 'fx:<city>' | 'lyrics')`.
+`?shop` / `?shop=looks|show|coins|cities` (the Shop over the hub) · `?assets=all` (every city's rewards) · `?myshow` (its setup) · `?myshow=watch` / `?myshow=vocal|dance|rap|mix` (a Quick look, started in that mode). Hooks: `__game.showtime(mode)`, `__game.cue('confetti' | 'fx:<city>' | 'lyrics')`.
 
 **Debug panel.** The ` key opens it (there is no button on screen):
 - **One hand counts for both:** for testing with a mouse, one swipe on either side completes a

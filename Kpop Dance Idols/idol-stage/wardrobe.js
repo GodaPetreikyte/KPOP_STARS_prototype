@@ -306,6 +306,7 @@ const IsWardrobe = {
       else if (!worn) {
         const res = IsSave.tryBuy(it);
         if (res === 'locked') { this.locked(it, el); return; }
+        if (res === 'shop') return;
         if (res === 'poor') {
           TlAudio.sfxNo();
           const tag = el?.querySelector('.price');

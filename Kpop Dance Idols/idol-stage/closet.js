@@ -93,9 +93,9 @@ const IS_COLLECTIONS = [
   { id: 'sydney', city: 'sydney', families: ['tiger', 'leopard'], hair: 3, makeup: 4 },
   { id: 'paris', city: 'paris', families: ['denim', 'cowgirl'], hair: 3, makeup: 4 },
   { id: 'london', city: 'london', families: ['rock', 'burgundy'], hair: 3, makeup: 4 },
-  { id: 'newyork', city: 'newyork', families: ['diva', 'mermaid', 'y2k'], hair: 2, makeup: 3 },
+  { id: 'newyork', city: 'newyork', families: ['mermaid', 'neon'], hair: 3, makeup: 4 },
   { id: 'street', name: 'STREET', families: ['graffiti', 'school', 'skirt'], icon: 'graffiti_top_1' },
-  { id: 'party', name: 'PARTY', families: ['neon', 'newspaper', 'zebra'], icon: 'neon_top' },
+  { id: 'party', name: 'PARTY', families: ['newspaper', 'zebra'], icon: 'zebra_top_1' },
   { id: 'dreamy', name: 'DREAMY', families: ['doll', 'butterfly', 'fairy'], icon: 'fairy_top_1' },
   { id: 'sweet', name: 'SWEET', palette: true, themes: ['cutie', 'rainbow'] },
   { id: 'glam', name: 'GLAM', palette: true, themes: ['sparkly', 'denim'] },
@@ -164,16 +164,19 @@ const IsCloset = {
       add({ id: `lips:${c}`, cat: 'lips', kind: 'lips', name: name(c), price: price(`lips:${c}`, 'makeup'), tags: mkTags(c), regions, region: regions.soft_smile });
     }
   },
-  inCat(cat) { return this.items.filter((it) => it.cat === cat); },
+  inCat(cat) { return this.items.filter((it) => it.cat === cat && (!it.iap || IsSave.owns(it))); },
   // A wardrobe tab's pieces (IS_CLOSET_GROUPS).
   inTab(tab) {
     if (tab.set) return this.items.filter((it) => it.set === tab.set);
-    return this.items.filter((it) => it.cat === tab.cat && (!tab.kind || it.kind === tab.kind) && (!tab.spot || it.spot === tab.spot));
+    // a shop piece shows once bought (no buy prompt in the wardrobe)
+    return this.items.filter((it) => it.cat === tab.cat && (!tab.kind || it.kind === tab.kind) && (!tab.spot || it.spot === tab.spot) && (!it.iap || IsSave.owns(it)));
   },
 
   // ---- collections (IS_COLLECTIONS): each piece's `set`, worked out once the catalogue is built
   shareSets() {
-    const free = (it) => !it.set;
+    // the shop's star packs (IS_SHOP_STARS) first: their families are not for coins, in no set, every theme
+    for (const s of IS_SHOP_STARS) for (const it of this.items) if (s.families.includes(it.fam)) Object.assign(it, { iap: s.id, allTheme: true });
+    const free = (it) => !it.set && !it.iap;
     const city = (c) => c.city && IS_CITIES.find((x) => x.id === c.city);
     for (const c of IS_COLLECTIONS) for (const it of this.items) if (c.families && c.families.includes(it.fam)) it.set = c.id;
     for (const c of IS_COLLECTIONS) {
@@ -221,7 +224,7 @@ const IsCloset = {
     }
     return null;
   },
-  suits(it, theme) { return !!it && it.tags.includes(theme); },
+  suits(it, theme) { return !!it && (it.allTheme || it.tags.includes(theme)); },   // a star pack's piece suits every theme
   // A category button's or tab's picture: a piece of it, or Tour Loop's for hair and make-up.
   groupIcon(id) {
     const pick = IS_WARD_CAT_ICON[id] && this.byId[IS_WARD_CAT_ICON[id]];

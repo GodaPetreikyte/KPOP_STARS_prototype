@@ -25,12 +25,12 @@
   /* ---- the room: dark until the lights come on; the LED screen keeps glowing in the dark */
   #bg, #bgScreen { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; will-change: transform; }
   #bg { transition: filter .45s; }
-  body.dark #bg { filter: brightness(.14) saturate(.7); }
+  body.dark #bg { filter: var(--roomTint, hue-rotate(0deg)) brightness(.14) saturate(.7); }
   #bgScreen { opacity: 0; transition: opacity .45s; filter: brightness(.95) saturate(1.2); pointer-events: none; }
   body.dark #bgScreen { opacity: 1; }
   /* combo tiers: the stage turns golden and brighter (tier1), warmer and shimmering (tier2), fever (tier3) */
-  body.tier1:not(.dark) #bg { filter: brightness(1.15) saturate(1.35) sepia(.38); transition: filter 1s; }
-  body.tier3:not(.dark) #bg { filter: brightness(1.22) saturate(1.5) sepia(.3) hue-rotate(-6deg); }
+  body.tier1:not(.dark) #bg { filter: var(--roomTint, hue-rotate(0deg)) brightness(1.15) saturate(1.35) sepia(.38); transition: filter 1s; }
+  body.tier3:not(.dark) #bg { filter: var(--roomTint, hue-rotate(0deg)) brightness(1.22) saturate(1.5) sepia(.3) hue-rotate(-6deg); }
 
   #stage {
     position: fixed; container-type: size;
@@ -228,6 +228,66 @@
   .stars { display: flex; gap: .6cqh; justify-content: center; }
   .stars i { width: 5cqh; height: 5cqh; background: url('tour-loop/assets/ui/star.webp') center / contain no-repeat; filter: grayscale(1) brightness(.5); opacity: .7; }
   .stars i.on { filter: none; opacity: 1; }
+  /* the Shop (shop.js) */
+  #shop { position: absolute; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center; background: rgba(15,3,35,.6); }
+  #shop.open { display: flex; }
+  #shopPanel { position: relative; width: 150cqh; max-width: 96%; height: 90cqh; padding: 2cqh 3cqh; display: flex; flex-direction: column; gap: 1.4cqh; }
+  #shopPanel > .title { font-size: 4.4cqh; text-align: center; }
+  #shopClose { position: absolute; right: 1.6cqh; top: 1.6cqh; }
+  #shopTabs { display: flex; justify-content: center; gap: 1.4cqh; }
+  .shopTab { height: 7.4cqh; padding: 0 2.6cqh 0 1.2cqh; border-radius: 4cqh; display: flex; align-items: center; gap: .8cqh; font-weight: 800; font-size: 2.6cqh;
+    background: rgba(80,30,160,.85); box-shadow: inset 0 0 0 .35cqh rgba(255,255,255,.35); }
+  .shopTab b { font-size: 3.6cqh; }
+  .shopTab img { width: 4.4cqh; height: 4.4cqh; }
+  .shopTab.on { background: #fde9ff; color: var(--ink); box-shadow: inset 0 0 0 .5cqh #ff7cc0; }
+  .shopGrid { flex: 1; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2cqh; align-content: start; padding: 1cqh; }
+  .shopGrid.cities, .shopGrid.show { grid-template-columns: repeat(3, 1fr); }
+  .shopCard { position: relative; border-radius: 2.6cqh; background: #fde9ff; color: var(--ink); padding: 1.6cqh; display: flex; flex-direction: column; align-items: center; gap: 1cqh;
+    box-shadow: inset 0 0 0 .5cqh var(--c), 0 .6cqh 0 rgba(40,10,90,.3); }
+  .shopCard.own { opacity: .7; }
+  .shopPics { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4cqh; width: 100%; min-height: 15cqh; align-items: center; justify-items: center; }
+  .shopPics > img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .shopCard.show .shopPics, .shopCard.coins .shopPics, .shopCard.city .shopPics { display: flex; justify-content: center; position: relative; }
+  .shopStage { width: 100% !important; aspect-ratio: 16 / 9 !important; object-fit: cover !important; border-radius: 1.6cqh; }
+  .shopFx { position: absolute; right: .6cqh; bottom: .2cqh; font-size: 5cqh; }
+  .shopCoins { display: flex; justify-content: center; flex-wrap: wrap; width: 16cqh; }
+  .shopCoins img { width: 6cqh; height: 6cqh; margin: -1cqh -.6cqh; }
+  .shopCity { display: flex; flex-direction: column; align-items: center; gap: .4cqh; flex: 1; }
+  .shopCity img { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 1.4cqh; }
+  .shopCity small { font-size: 1.7cqh; font-weight: 800; }
+  .shopName { font-size: 2.6cqh; text-align: center; }
+  .shopWorth, .shopAll { font-size: 2cqh; font-weight: 800; display: flex; align-items: center; gap: .4cqh; }
+  .shopWorth img { width: 2.6cqh; }
+  .shopWorth { text-decoration: line-through; opacity: .6; }
+  .shopAll { color: #b8860b; }
+  .shopBuy { min-width: 16cqh; height: 6cqh; font-size: 2.8cqh; margin-top: auto; }
+  .shopOwned { margin-top: auto; width: 6cqh; height: 6cqh; border-radius: 50%; display: grid; place-items: center; background: #3ddc84; color: #fff; font-size: 3.4cqh; font-weight: 900; }
+  .shopTag { position: absolute; top: -1.4cqh; left: 50%; translate: -50% 0; padding: .3cqh 1.4cqh; border-radius: 2cqh; background: #ffd23f; color: var(--ink); font-size: 1.8cqh; font-weight: 900; white-space: nowrap; }
+  .shopCard.pop { animation: tlPopIn .5s cubic-bezier(.3,1.5,.5,1); }
+  .gateAsk { font-size: 2.8cqh; text-align: center; }
+  .gateDots { display: flex; justify-content: center; gap: 1.4cqh; }
+  .gateDots i { width: 2.6cqh; height: 2.6cqh; border-radius: 50%; box-shadow: inset 0 0 0 .35cqh #fff; }
+  .gateDots i.on { background: #ffd23f; }
+  .gateKeys { display: grid; grid-template-columns: repeat(3, 9cqh); gap: 1.2cqh; justify-content: center; margin: 1cqh 0; }
+  .gateKey { height: 8cqh; border-radius: 2cqh; background: #fde9ff; color: var(--ink); font-size: 4cqh; font-weight: 900; box-shadow: 0 .5cqh 0 rgba(40,10,90,.35); }
+  .gateKey:active { scale: .94; }
+  .sheetPrice { font-size: 5cqh; font-weight: 900; text-align: center; color: #ffd23f; }
+  .sheetNote { font-size: 2.2cqh; text-align: center; opacity: .8; }
+  .shopGot { flex-wrap: wrap; justify-content: center; }
+  .shopGotPics { display: flex; flex-wrap: wrap; justify-content: center; gap: .6cqh; max-width: 70cqh; }
+  .shopGotPics img { width: 9cqh; height: 9cqh; object-fit: contain; background: #fde9ff; border-radius: 1.4cqh; }
+  .shopGotCity { width: 30cqh; border-radius: 1.6cqh; }
+  /* the coin pills' +: the Shop's coins */
+  .coinPlus { width: 3.6cqh; height: 3.6cqh; margin-left: .6cqh; border-radius: 50%; display: grid; place-items: center; background: #3ddc84; color: #fff;
+    font-style: normal; font-weight: 900; font-size: 3cqh; line-height: 1; box-shadow: inset 0 -.3cqh 0 rgba(0,80,40,.35); }
+  .hubBtn.shop { background: linear-gradient(180deg, #ffd23f, #ff9d2e); }
+  #mapShop { cursor: pointer; background: linear-gradient(180deg, #ffd23f, #ff9d2e); }
+  #mapShop:active { scale: .94; }
+  #mapShop b { font-size: 3.4cqh; line-height: 1; }
+  .pinShop { font-size: 2.6cqh; }
+  .mcWhyShop { font-size: 3cqh; }
+  /* a shop stage re-lights a city's room (stagecam.js setRoom) */
+  body[data-phase=concert] #bg, body[data-phase=concert] #bgScreen { filter: var(--roomTint, hue-rotate(0deg)); }
   #popup { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: rgba(15,3,35,.55);
     visibility: hidden; opacity: 0; transition: opacity .25s, visibility 0s .25s; }
   #popup:not(.open) { pointer-events: none; }
@@ -1004,6 +1064,7 @@
       <button class="hubBtn" id="hubTrain"><img src="tour-loop/assets/ui/dance.webp" alt="">Training</button>
       <button class="hubBtn" id="hubWard"><img src="tour-loop/assets/ui/looks.webp" alt="">Wardrobe</button>
       <button class="hubBtn" id="hubSongs"><b>&#9835;</b>Songs</button>
+      <button class="hubBtn shop" id="hubShop"><b>&#128717;&#65039;</b>Shop</button>
       <span class="hubGap"></span>
       <div class="pill"><img src="tour-loop/assets/ui/level.webp" alt=""><span id="hubLevel"></span></div>
       <button class="pill wallet" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
@@ -1049,6 +1110,7 @@
     <div id="mapTop">
       <button class="pill" id="mapHome"><img src="tour-loop/assets/ui/home.webp" alt="">Home</button>
       <button class="pill" id="mapTrain"><img src="tour-loop/assets/ui/dance.webp" alt="">Training</button>
+      <button class="pill" id="mapShop"><b>&#128717;&#65039;</b>Shop</button>
       <div class="title" id="mapTitle">World Tour</div>
       <div class="pill"><img src="tour-loop/assets/ui/level.webp" alt=""><span id="mapLevel"></span></div>
       <button class="pill wallet" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
@@ -1163,6 +1225,13 @@
   <img class="teachHand" id="teachHandL" src="idol-stage/hint_hand.png" alt="">
   <img class="teachHand" id="teachHandR" src="idol-stage/hint_hand.png" alt="">
   <img id="hand" src="idol-stage/hint_hand.png" alt="">
+  <!-- the Shop (shop.js): over any screen, under the popups (its parent gate, the store sheet) -->
+  <div id="shop"><div class="panel" id="shopPanel">
+    <button class="mcX" id="shopClose" aria-label="Close">&#10005;</button>
+    <div class="title">&#128717;&#65039; Shop</div>
+    <div id="shopTabs"></div>
+    <div id="shopGrid"></div>
+  </div></div>
   <div id="popup"><div id="popBox"></div></div>
   <div id="cutFlash"></div>
   <div id="lightsFlash"></div>
@@ -1187,6 +1256,7 @@
 <!-- Idol Stage -->
 <script src="idol-stage/consts.js"></script>
 <script src="idol-stage/comebacks.js"></script>
+<script src="idol-stage/shop.js"></script>
 <script src="idol-stage/save.js"></script>
 <script src="idol-stage/ranks.js"></script>
 <script src="idol-stage/closet.js"></script>

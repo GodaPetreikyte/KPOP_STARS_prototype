@@ -17,6 +17,7 @@ const IsSave = {
       songParts: {},         // song id -> { part id -> best stars } in Melody Keys (one star: learned)
       owned: [],             // closet item ids bought (IsCloset)
       setsDone: [],          // collections completed (IS_COLLECTIONS ids; their rewards given)
+      iap: [],               // shop products bought with real money (shop.js; coin packs too, once per buy)
       looks: Object.fromEntries(TL_IDOLS.map((i) => [i.id, IsCloset.freshLook()])),   // per idol, IsCloset's look
       cities: {},            // id -> { stars, fans } best so far
       assets: [],            // what the tour gave for My Show (isAssetIds: 'song:mirror', 'stage:tokyo', ...)
@@ -54,6 +55,7 @@ const IsSave = {
     for (const def of TL_IDOLS) out.looks[def.id] = IsCloset.upgradeLook((d.looks || {})[def.id]);
     out.owned = IsCloset.upgradeOwned(d.owned);
     out.setsDone = [...(d.setsDone || [])];
+    out.iap = [...(d.iap || [])];
     // moves that no longer exist (the one-sided swipes of the first build) drop
     out.learned = [...new Set((d.learned || []).filter((m) => IS_MOVES[m]))];
     out.lessonStars = { ...d.lessonStars };
@@ -153,6 +155,7 @@ const IsSave = {
   // 'poor' (not enough coins).
   tryBuy(item) {
     if (this.owns(item)) return 'owned';
+    if (item.iap) return 'shop';   // a star pack's piece: only the shop sells it
     if (!IsCloset.isOpen(item)) return 'locked';
     if (this.d.coins < item.price) return 'poor';
     this.d.coins -= item.price;
@@ -171,6 +174,17 @@ const IsSave = {
     else {
       const spot = IsCloset.byId[itemId].spot;
       look.acc = look.acc.filter((x) => IsCloset.byId[x]?.spot !== spot).concat(itemId);
+    }
+    this.write();
+  },
+
+  // A shop product bought (shop.js): coins added; closet pieces owned; My Show assets given; a city's
+  // purchase is the record itself (IsShop.cityOwned).
+  buyIap(p) {
+    this.d.iap.push(p.id);
+    if (p.coins) this.d.coins += p.coins;
+    for (const id of p.ids || []) {
+      if (IsCloset.byId[id]) { if (!this.d.owned.includes(id)) this.d.owned.push(id); } else if (!this.d.assets.includes(id)) this.d.assets.push(id);
     }
     this.write();
   },

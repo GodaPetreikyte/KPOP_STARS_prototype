@@ -17,6 +17,7 @@ const IsHub = {
     $('hubMap').onclick = () => { TlAudio.sfxTap(); IsMap.enter(); };
     $('hubTrain').onclick = () => { TlAudio.sfxTap(); IsTrain.enterPicker(); };
     $('hubWard').onclick = () => { TlAudio.sfxTap(); IsWardrobe.enter(); };
+    $('hubShop').onclick = () => { TlAudio.sfxTap(); IsShop.open(); };
     $('hubSongs').onclick = () => { TlAudio.sfxTap(); this.songs(); };
     $('hubGear').onclick = () => { TlAudio.sfxTap(); this.settings(); };
     $('hubStop').onclick = () => { TlAudio.sfxBack(); this.stopSong(); };

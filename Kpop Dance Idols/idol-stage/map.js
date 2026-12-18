@@ -95,6 +95,7 @@ const IsMap = {
       this.to.span = Math.min(IS_MAP.max, Math.max(IS_MAP.min, this.to.span * Math.exp(e.deltaY * 0.0012)));
     }, { passive: false });
     $('mapTrain').onclick = () => { TlAudio.sfxTap(); IsTrain.enterPicker(); };
+    $('mapShop').onclick = () => { TlAudio.sfxTap(); IsShop.open(); };
     $('mapHome').onclick = () => { TlAudio.sfxBack(); IsHub.enter(); };
   },
 
@@ -147,6 +148,7 @@ const IsMap = {
   // The positions (ranks.js): no level; the city before it played, then its rank in any position (`rank`).
   status(c) {
     if (this.allOpen) return { ok: true };
+    if (!IsShop.cityOwned(c.id)) return { ok: false, why: 'In the Shop', shop: true };   // a shop city (shop.js)
     if (IS_RANKED) {
       const prev = IS_CITIES[IS_CITIES.indexOf(c) - 1];
       if (prev && !this.played(prev)) return { ok: false, why: `Play ${prev.name} first`, prev };
@@ -251,7 +253,7 @@ const IsMap = {
       const lv = IS_RANKED ? ''   // the positions: only the lock (the card says the rank it opens at)
         : IsSave.d.level < (c.level || 1) ? `<em class="pinLv">Lv ${c.level}</em>` : '';   // the level it opens at, while short of it
       const ar = IS_RANKED && IsSave.allRounder(c.id) ? '<i class="arStar" title="All-Rounder"></i>' : '';   // Mix cleared here
-      const badge = !st.ok ? `<i class="pinLock"></i>${lv}` : best ? `${TlUI.stars(best.stars)}${ar}` : c.id === next ? '<em>NEXT</em>' : '';
+      const badge = st.shop ? '<i class="pinLock"></i><b class="pinShop">&#128717;&#65039;</b>' : !st.ok ? `<i class="pinLock"></i>${lv}` : best ? `${TlUI.stars(best.stars)}${ar}` : c.id === next ? '<em>NEXT</em>' : '';
       return `<button class="cityPin ${cls}" data-id="${c.id}"><i class="pinDot"></i>
         <span class="pinTag"><img src="tour-loop/assets/city/${c.banner}.webp" alt=""><b>${c.name}</b><span class="pinBadge">${badge}</span></span></button>`;
     }).join('');
@@ -294,7 +296,8 @@ const IsMap = {
       <p class="mcGainWhy"><i class="briefStar"></i> outfit = more fans!</p>
       ${IsRewards.tiersHtml(c)}
       ${IS_RANKED ? this.partsHtml(c, st) : TlUI.stars(best ? best.stars : 0)}
-      ${st.ok && (!IS_RANKED || pos)
+      ${st.shop ? '<button class="btn" id="mcShop">&#128717;&#65039; Shop</button>'
+    : st.ok && (!IS_RANKED || pos)
     ? '<button class="btn" id="mcGo">Prepare for concert &#10024;</button>'
     : IS_RANKED && st.rank ? '<button class="btn violet" id="mcTrain">Training &#9654;</button>'   // the tiles show the rank it needs
     : IS_RANKED && st.prev ? `<button class="btn violet" id="mcPrev">${st.prev.name} &#9992;</button>`   // the city before, to play first
@@ -304,9 +307,10 @@ const IsMap = {
     if ($('mcGo')) $('mcGo').onclick = () => this.fly(c);
     if ($('mcTrain')) $('mcTrain').onclick = () => { TlAudio.sfxTap(); IsTrain.enterPicker(); };
     if ($('mcPrev')) $('mcPrev').onclick = () => this.select(st.prev);
+    if ($('mcShop')) $('mcShop').onclick = () => { TlAudio.sfxTap(); IsShop.open('cities', `city_${c.id}`); };
     for (const b of card.querySelectorAll('.mcPart')) {
       b.onclick = () => {
-        if (st.prev) { TlAudio.sfxNo(); tlReplay($('mcWhy'), 'shake'); return; }   // the city before first: the line says so
+        if (st.prev || st.shop) { TlAudio.sfxNo(); tlReplay($('mcWhy'), 'shake'); return; }   // the city before first: the line says so
         if (!IsRank.canPlay(c, b.dataset.pos)) { TlAudio.sfxNo(); tlReplay(b, 'shake'); this.lockTip(b, c); return; }
         TlAudio.sfxTap();
         this.pos = b.dataset.pos;
@@ -338,7 +342,9 @@ const IsMap = {
     const pick = this.pickPos(c);
     const need = c.rank || 1;
     const song = `song:${c.song}`;
-    const why = st.prev
+    const why = st.shop
+      ? '<i class="posLock"></i><b class="mcWhyShop">&#128717;&#65039;</b><span>In the <b>Shop</b></span>'
+      : st.prev
       ? `<i class="posLock"></i><img class="mcWhyCity" src="tour-loop/assets/city/${st.prev.banner}.webp" alt=""><span>Play <b>${st.prev.name}</b> first</span>`
       : !st.ok
         ? `<i class="posLock"></i>${IsRank.badge(need, 'dance', 'mini')}<span>Rank up in one part!</span>`
