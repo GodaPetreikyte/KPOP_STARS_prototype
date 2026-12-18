@@ -14,6 +14,8 @@ A 7-year-old finishes her first Seoul show as the Vocalist: "+38 coins" and "+60
 3. **Song and move stars:** as today (15 and 5, once).
 4. **Price tiers:** makeup 10–25 · shoes and small accessories 20–35 · tops and bottoms 35–60 · hair 50–80 · jackets and statement pieces 80–120. Bought once for the band.
 5. **Collections:** each comeback has a collection of ~15–25 items, open once its city is played in any role; plus "basics" and makeup palettes, open from the start. Every item visible with its fixed price. Completing a collection gives a no-coin reward (its finale effect or a My Show pose).
+
+   *Built 2026-12-18 (`IS_COLLECTIONS`, `closet.js`): 7 comeback sets of 19–24 pieces; the basics are three open sets (Street, Party, Dreamy) and the make-up three palettes (Sweet, Glam, Bold). A comeback's set gives its city's finale effect and ending pose (whichever not yet won); the open sets and palettes give only a crown so far.*
 6. **Signature pieces:** 1–2 per role need a title (e.g. Star Singer) as well as coins.
 7. **Never:** a second currency, spending fans, per-girl ownership, timers, random rewards.
 

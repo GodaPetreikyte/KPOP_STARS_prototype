@@ -767,8 +767,9 @@ const IsConcert = {
     }
     // the positions: stars per city and part first (each part's reward reads them); Mix's first clear is an All-Rounder
     const partStars = this.position ? Math.max(0, stars - IsSave.posStarsOf(this.city.id, this.position)) : null;   // pay once per part
+    const setOpened = !IsSave.d.cities[this.city.id] && IS_COLLECTIONS.some((c) => c.city === this.city.id);   // its wardrobe set opens now
     const firstHere = this.position ? IsSave.setPosStars(this.city.id, this.position, stars) : false;
-    this.outcome = { stars, fans, showFans, total, ...IsSave.completeConcert(this.city.id, stars, fans, partStars) };
+    this.outcome = { stars, fans, showFans, total, setOpened, ...IsSave.completeConcert(this.city.id, stars, fans, partStars) };
     if (this.position) {
       this.outcome.position = this.position;
       this.outcome.allRounder = firstHere && this.position === 'mix';
@@ -969,6 +970,7 @@ const IsConcert = {
       ${this.clubHtml(o)}
       ${o.allRounder ? `<div class="rwAllRound"><i class="arStar"></i><b>All-Rounder!</b><small>A rainbow finale in ${this.city.name}</small></div>` : ''}
       ${IsRewards.newHtml(o.newAssets)}
+      ${o.setOpened ? `<div class="rwSetOpen"><img src="${IsCloset.setIcon(IS_COLLECTIONS.find((c) => c.city === this.city.id))}" alt=""><b>&#128087; New set in the wardrobe!</b></div>` : ''}
       ${levelUp ? '<div class="popBtns"><button class="btn" id="rsLevel">Next &#9654;</button></div>' : btnRow}`,
       levelUp ? { rsLevel: () => this.levelUp(o, btnRow, btns) } : btns);
     [0, 1, 2].slice(0, o.stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));

@@ -16,6 +16,7 @@ const IsSave = {
       medals: {},            // 'song:<id>' / 'lesson:<id>' -> best PERFECT medal, 1 bronze .. 3 gold (IS_MEDAL)
       songParts: {},         // song id -> { part id -> best stars } in Melody Keys (one star: learned)
       owned: [],             // closet item ids bought (IsCloset)
+      setsDone: [],          // collections completed (IS_COLLECTIONS ids; their rewards given)
       looks: Object.fromEntries(TL_IDOLS.map((i) => [i.id, IsCloset.freshLook()])),   // per idol, IsCloset's look
       cities: {},            // id -> { stars, fans } best so far
       assets: [],            // what the tour gave for My Show (isAssetIds: 'song:mirror', 'stage:tokyo', ...)
@@ -52,6 +53,7 @@ const IsSave = {
     // looks from before the closet ({ hair, makeup, outfit }): the outfit becomes its top, skirt and shoes
     for (const def of TL_IDOLS) out.looks[def.id] = IsCloset.upgradeLook((d.looks || {})[def.id]);
     out.owned = IsCloset.upgradeOwned(d.owned);
+    out.setsDone = [...(d.setsDone || [])];
     // moves that no longer exist (the one-sided swipes of the first build) drop
     out.learned = [...new Set((d.learned || []).filter((m) => IS_MOVES[m]))];
     out.lessonStars = { ...d.lessonStars };
@@ -147,9 +149,11 @@ const IsSave = {
 
   // ---- the wardrobe (Tour Loop's TlSave.owns / tryBuy / setLook)
   owns(item) { return !item.price || this.d.owned.includes(item.id); },
-  // 'owned' (nothing to pay), 'bought' (paid now) or 'poor' (not enough coins).
+  // 'owned' (nothing to pay), 'bought' (paid now), 'locked' (its collection's city not played yet) or
+  // 'poor' (not enough coins).
   tryBuy(item) {
     if (this.owns(item)) return 'owned';
+    if (!IsCloset.isOpen(item)) return 'locked';
     if (this.d.coins < item.price) return 'poor';
     this.d.coins -= item.price;
     this.d.owned.push(item.id);
@@ -168,6 +172,13 @@ const IsSave = {
       const spot = IsCloset.byId[itemId].spot;
       look.acc = look.acc.filter((x) => IsCloset.byId[x]?.spot !== spot).concat(itemId);
     }
+    this.write();
+  },
+
+  // A collection completed: marked, and its rewards (asset ids) given.
+  setDone(id, ids) {
+    this.d.setsDone.push(id);
+    this.d.assets.push(...ids);
     this.write();
   },
 

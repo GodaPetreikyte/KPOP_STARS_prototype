@@ -22,6 +22,7 @@ const IS_WARD_BODY = { feet: 97, h: 90 };
 const IS_WARD_VIEW = {
   hair: { z: 2.1, at: 0.86, y: 40 }, makeup: { z: 2.6, at: 0.86, y: 42 }, top: { z: 1.45, at: 0.62, y: 46 },
   bottom: { z: 1.35, at: 0.37, y: 52 }, shoes: { z: 1.6, at: 0.07, y: 72 }, acc: { z: 1.2, at: 0.66, y: 46 },
+  sets: { z: 1, at: 0.5, y: 52 },   // the whole girl: a set is head to toe
 };
 const IS_WARD_SLOTS = { front: { dx: 0, up: 0, s: 1, lit: 1 }, side: { dx: 25, up: 7, s: 0.8, lit: 0.45 }, back: { dx: 0, up: 11, s: 0.66, lit: 0.3 }, ease: 9, closeIn: 0.22 };
 // The categories sit beside the items panel: they start this many cqh from the right (the idol is framed left of them).
@@ -29,7 +30,7 @@ const IS_WARD_LEFT_OF = 76;
 const IS_WARD_REACT = ['kpop pose one shots/01 pose 2', 'kpop pose one shots/02 pose 4', 'kpop pose one shots/03 pose 1', 'kpop pose one shots/04 pose 3'];
 const IS_WARD_CHEER = 'kpop pose one shots/04 pose 1';
 // The category buttons' pictures: Tour Loop's for hair and make-up, a piece of the closet for the rest.
-const IS_WARD_CAT_ICON = { top: 'butterfly_top_1', bottom: 'doll_skirt', shoes: 'rainbow_shoes', acc: 'butterfly_earrings' };
+const IS_WARD_CAT_ICON = { top: 'butterfly_top_1', bottom: 'doll_skirt', shoes: 'rainbow_shoes', acc: 'butterfly_earrings', sets: 'plushy_jacket' };
 
 // spotlight-mix's baked faces, by path (Tour Loop's TL_FACES).
 const IS_FACES = { luna: 'spotlight-mix/assets/faces/purple.png', mina: 'spotlight-mix/assets/faces/pink.png', sora: 'spotlight-mix/assets/faces/blue.png' };
@@ -227,22 +228,40 @@ const IsWardrobe = {
     const tabName = (t) => t.title || IS_CLOSET_CATS.find((k) => k.id === t.cat).title;
     $('wardTabs').innerHTML = group.tabs.length < 2 ? '' : group.tabs.map((t) => {
       const star = vibe && IsCloset.inTab(t).some((it) => IsCloset.wears(look, it.id) && IsCloset.suits(it, vibe)) ? `<i class="catStar" style="background-color:${theme.color}"></i>` : '';
+      if (t.set) {
+        const c = IsCloset.set(t.set);
+        const mark = !IsCloset.setOpen(c.id) ? '<i class="tabLock"></i>' : d.setsDone.includes(c.id) ? '<i class="tabDone">&#128081;</i>' : '';
+        return `<button class="wardTab set ${c.city ? 'city' : ''} ${t.id === this.tab ? 'on' : ''}" data-t="${t.id}"><img src="${IsCloset.setIcon(c)}" alt="">${IsCloset.setName(c)}${mark}${star}</button>`;
+      }
       return `<button class="wardTab ${t.id === this.tab ? 'on' : ''}" data-t="${t.id}"><img src="${IsCloset.tabIcon(t)}" alt="">${t.name || IS_CLOSET_CATS.find((k) => k.id === t.cat).name}${star}</button>`;
     }).join('');
     for (const b of $('wardTabs').children) b.onclick = () => { TlAudio.sfxTap(); this.tab = b.dataset.t; this.cat = this.tabNow().cat; this.render(); };
     const list = IsCloset.inTab(tab);
-    $('wardTitle').innerHTML = `${tabName(tab)}<small>${list.length}</small>`;
-    // her own part (none, on an accessory spot she has nothing on), then the closet's pieces
-    const ownWorn = this.cat === 'acc' ? !look.acc.some((id) => IsCloset.byId[id]?.spot === tab.spot) : !look[this.cat];
-    const ownPic = IsCloset.ownIcon(def.id, this.cat === 'acc' ? `acc:${tab.spot}` : this.cat);
-    const cards = [`<button class="item orig ${ownWorn ? 'worn' : ''}" data-id="">${ownPic ? `<img src="${ownPic}" alt="her own">` : '<span class="none">&#10006;</span>'}<span class="ownTag">Her own</span></button>`];
+    const cards = [];
+    if (tab.set) {
+      // a set: its pieces so far, a bar, and what completing it gives (a comeback's finale and pose)
+      const c = IsCloset.set(tab.set);
+      const p = IsCloset.progress(c.id);
+      const done = d.setsDone.includes(c.id);
+      const gifts = c.city ? IS_SET_REWARD.map((k) => IsRewards.chip(`${k}:${c.city}`, { small: true, owned: IsSave.hasAsset(`${k}:${c.city}`) })).join('') : '';
+      $('wardTitle').innerHTML = `${IsCloset.setName(c)}<span class="setBar ${done ? 'done' : ''}"><i style="width:${Math.round((100 * p.have) / p.total)}%"></i><b>${p.have}/${p.total}</b></span>${done ? '<span class="setCrown">&#128081;</span>' : gifts ? `<span class="setGifts">${gifts}</span>` : ''}`;
+    } else {
+      $('wardTitle').innerHTML = `${tabName(tab)}<small>${list.length}</small>`;
+      // her own part (none, on an accessory spot she has nothing on), then the closet's pieces
+      const ownWorn = this.cat === 'acc' ? !look.acc.some((id) => IsCloset.byId[id]?.spot === tab.spot) : !look[this.cat];
+      const ownPic = IsCloset.ownIcon(def.id, this.cat === 'acc' ? `acc:${tab.spot}` : this.cat);
+      cards.push(`<button class="item orig ${ownWorn ? 'worn' : ''}" data-id="">${ownPic ? `<img src="${ownPic}" alt="her own">` : '<span class="none">&#10006;</span>'}<span class="ownTag">Her own</span></button>`);
+    }
     for (const it of list) {
-      const worn = this.cat === 'acc' ? look.acc.includes(it.id) : look[this.cat] === it.id;
+      const worn = it.cat === 'acc' ? look.acc.includes(it.id) : look[it.cat] === it.id;
       const star = vibe && IsCloset.suits(it, vibe) ? `<span class="theme" style="background-color:${theme.color}"></span>` : '';
       const others = vibe ? TL_IDOLS.filter((x, i) => i !== this.idol && IsCloset.wears(d.looks[x.id], it.id)) : [];
       const who = others.length ? `<span class="whoWears">${others.map((x) => `<img src="${IS_FACES[x.id]}" alt="">`).join('')}</span>` : '';
-      const price = IsSave.owns(it) ? '' : `<span class="price"><i></i>${it.price}</span>`;
-      cards.push(`<button class="item ${worn ? 'worn' : ''}" data-id="${it.id}"><img src="${IsCloset.icon(it)}" alt="">${star}${who}${price}</button>`);
+      const locked = !IsSave.owns(it) && !IsCloset.isOpen(it);
+      const c = IsCloset.set(it.set);
+      // a piece of a set not open yet: its city's banner and a lock instead of the price
+      const price = IsSave.owns(it) ? '' : locked ? `<span class="price lockTag"><img src="${IsCloset.setIcon(c)}" alt=""><i></i></span>` : `<span class="price"><i></i>${it.price}</span>`;
+      cards.push(`<button class="item ${worn ? 'worn' : ''} ${locked ? 'locked' : ''}" data-id="${it.id}"><img src="${IsCloset.icon(it)}" alt="">${star}${who}${price}</button>`);
     }
     $('wardGrid').innerHTML = cards.join('');
     for (const b of $('wardGrid').children) b.onclick = () => this.pick(b.dataset.id || null, b);
@@ -278,12 +297,15 @@ const IsWardrobe = {
     const def = TL_IDOLS[this.idol];
     const look = d.looks[def.id];
     let next = id;
-    if (id) {
-      const it = IsCloset.byId[id];
-      const worn = this.cat === 'acc' ? look.acc.includes(id) : look[this.cat] === id;
-      if (worn && this.cat !== 'acc') next = null;
+    const it = id ? IsCloset.byId[id] : null;
+    const cat = it ? it.cat : this.cat;   // a set's cards are of every slot
+    let done = null;
+    if (it) {
+      const worn = cat === 'acc' ? look.acc.includes(id) : look[cat] === id;
+      if (worn && cat !== 'acc') next = null;
       else if (!worn) {
         const res = IsSave.tryBuy(it);
+        if (res === 'locked') { this.locked(it, el); return; }
         if (res === 'poor') {
           TlAudio.sfxNo();
           const tag = el?.querySelector('.price');
@@ -297,10 +319,10 @@ const IsWardrobe = {
           IsWallet.poor($('wardCoinPill'), it.price);   // where coins come from
           return;
         }
-        if (res === 'bought') { TlAudio.sfxCoin(); TlUI.flash('wardCoinPill', 'bump'); }
+        if (res === 'bought') { TlAudio.sfxCoin(); TlUI.flash('wardCoinPill', 'bump'); done = IsCloset.completeSets(); }
       }
     }
-    IsSave.setLook(def.id, this.cat, next, this.tabNow().spot || null);
+    IsSave.setLook(def.id, cat, next, it?.spot || this.tabNow().spot || null);
     IsCloset.apply(this.idol);
     TlAudio.sfxWear();
     const idol = TlIdols.list[this.idol];
@@ -310,6 +332,34 @@ const IsWardrobe = {
       TlFx.burst(head[0], head[1] + TlUI.H * 0.12, '#ffe066', 14);
     }
     this.render();
+    if (done) this.setDone(done);
+  },
+  // A piece of a set that is not open yet: the card shakes, and a bubble under the coin pill shows the
+  // city to play (its banner) to open it.
+  locked(it, el) {
+    TlAudio.sfxNo();
+    if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    const c = IsCloset.set(it.set);
+    const city = IS_CITIES.find((x) => x.id === c.city);
+    const pill = $('wardCoinPill');
+    pill.querySelector('.walletHint')?.remove();
+    const hint = document.createElement('div');
+    hint.className = 'walletHint setHint';
+    hint.innerHTML = `<img class="setHintCity" src="${IsCloset.setIcon(c)}" alt="">&#127908; ${city.name}!<small>Play a show there to open its set</small>`;
+    pill.append(hint);
+    setTimeout(() => hint.remove(), IS_WALLET.hintSec * 1000);
+  },
+  // A set just completed: the girls cheer, and a popup shows the set and what it gave.
+  setDone({ set, ids }) {
+    TlIdols.list.forEach((x) => TlIdols.playOnce(x.i, IS_WARD_CHEER));
+    TlFx.confetti(TlUI.W * 0.05, 0, 50, 0.5);
+    TlFx.confetti(TlUI.W * 0.95, 0, 50, 0.5);
+    TlAudio.sfxPerfect();
+    TlAudio.sfxCheer();
+    TlUI.popup(`<div class="setDonePop"><img class="setDonePic" src="${IsCloset.setIcon(set)}" alt=""><span class="setCrown">&#128081;</span></div>
+      <div class="title">${IsCloset.setName(set)} SET!</div>
+      ${IsRewards.newHtml(ids)}
+      <div class="popBtns"><button class="btn" id="setOk">Yay!</button></div>`, { setOk: () => { TlAudio.sfxTap(); TlUI.closePopup(); } });
   },
   // In a comeback: a girl who now has all her theme pieces, or the whole group fitting, is cheered.
   // Returns whether it cheered.

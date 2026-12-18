@@ -80,6 +80,32 @@ const IS_CLOSET_RENAMED = {
   tutu_skirt: 'fairy_skirt_1', fairy_boots: 'fairy_shoes', cat_ears: 'leopard_accessories', choker: 'tiger_necklace',
   chain_belt: 'denim_skirt_1_belt', gold_jacket: 'zebra_jacket', rainbow_bottom: 'rainbow_skirt', doll_bottom: 'doll_skirt',
 };
+// Collections (design/ideas/coin-economy.md): every piece is in one set. A comeback's (`city`) opens once
+// the city is played in any part; the others are open from the start. Clothes by family; then `hair`
+// hairstyles and `makeup` make-up pieces in the set's theme (the city's vibe; lips, shadow, cheeks and
+// brows first), shared out in this order. Hair no set takes goes to the open sets in turn; make-up to the
+// palettes, by its first theme (`themes`). A comeback's complete set gives its city's finale effect and
+// ending pose for My Show (`IS_SET_REWARD`, the ones not yet won).
+const IS_COLLECTIONS = [
+  { id: 'seoul', city: 'seoul', families: ['bow', 'plushy'], hair: 3, makeup: 4 },
+  { id: 'tokyo', city: 'tokyo', families: ['rainbow', 'unicorn'], hair: 3, makeup: 4 },
+  { id: 'shanghai', city: 'shanghai', families: ['sparkle', 'holo'], hair: 3, makeup: 4 },
+  { id: 'sydney', city: 'sydney', families: ['tiger', 'leopard'], hair: 3, makeup: 4 },
+  { id: 'paris', city: 'paris', families: ['denim', 'cowgirl'], hair: 3, makeup: 4 },
+  { id: 'london', city: 'london', families: ['rock', 'burgundy'], hair: 3, makeup: 4 },
+  { id: 'newyork', city: 'newyork', families: ['diva', 'mermaid', 'y2k'], hair: 2, makeup: 3 },
+  { id: 'street', name: 'STREET', families: ['graffiti', 'school', 'skirt'], icon: 'graffiti_top_1' },
+  { id: 'party', name: 'PARTY', families: ['neon', 'newspaper', 'zebra'], icon: 'neon_top' },
+  { id: 'dreamy', name: 'DREAMY', families: ['doll', 'butterfly', 'fairy'], icon: 'fairy_top_1' },
+  { id: 'sweet', name: 'SWEET', palette: true, themes: ['cutie', 'rainbow'] },
+  { id: 'glam', name: 'GLAM', palette: true, themes: ['sparkly', 'denim'] },
+  { id: 'bold', name: 'BOLD', palette: true, themes: ['rock', 'wild'] },
+];
+const IS_SET_REWARD = ['effect', 'pose'];
+// The wardrobe's last button: the sets, a tab each.
+IS_CLOSET_GROUPS.push({ id: 'sets', name: 'SETS', tabs: IS_COLLECTIONS.map((c) => ({ id: `set:${c.id}`, set: c.id })) });
+const IS_SET_MAKEUP_ORDER = ['lips', 'eyeshadow', 'blush', 'brow', 'iris', 'lashes'];
+
 // Her own piece's art for the "her own" card: the first of these slots her clothes have.
 const IS_OWN_ICON_SLOTS = {
   top: ['dressup/top', 'dressup/jacket'], jacket: ['dressup/jacket'], bottom: ['dressup/skirt', 'pants', 'shorts'], shoes: ['leg R/shoe R'],
@@ -140,7 +166,61 @@ const IsCloset = {
   },
   inCat(cat) { return this.items.filter((it) => it.cat === cat); },
   // A wardrobe tab's pieces (IS_CLOSET_GROUPS).
-  inTab(tab) { return this.items.filter((it) => it.cat === tab.cat && (!tab.kind || it.kind === tab.kind) && (!tab.spot || it.spot === tab.spot)); },
+  inTab(tab) {
+    if (tab.set) return this.items.filter((it) => it.set === tab.set);
+    return this.items.filter((it) => it.cat === tab.cat && (!tab.kind || it.kind === tab.kind) && (!tab.spot || it.spot === tab.spot));
+  },
+
+  // ---- collections (IS_COLLECTIONS): each piece's `set`, worked out once the catalogue is built
+  shareSets() {
+    const free = (it) => !it.set;
+    const city = (c) => c.city && IS_CITIES.find((x) => x.id === c.city);
+    for (const c of IS_COLLECTIONS) for (const it of this.items) if (c.families && c.families.includes(it.fam)) it.set = c.id;
+    for (const c of IS_COLLECTIONS) {
+      const vibe = city(c)?.vibe;
+      const hair = this.items.filter((it) => it.cat === 'hair' && free(it));
+      for (const it of [...hair.filter((h) => h.tags.includes(vibe)), ...hair].slice(0, c.hair || 0)) it.set = c.id;
+      for (let k = 0; k < (c.makeup || 0); k++) {
+        const cat = IS_SET_MAKEUP_ORDER[k];
+        const mk = this.items.filter((it) => it.cat === cat && free(it));
+        const it = mk.find((m) => m.tags.includes(vibe)) || mk[0];
+        if (it) it.set = c.id;
+      }
+    }
+    const open = IS_COLLECTIONS.filter((c) => !c.city && !c.palette);
+    this.items.filter((it) => it.cat === 'hair' && free(it)).forEach((it, k) => { it.set = open[k % open.length].id; });
+    const palettes = IS_COLLECTIONS.filter((c) => c.palette);
+    for (const it of this.items.filter(free)) it.set = (palettes.find((p) => p.themes.includes(it.tags[0])) || palettes[0]).id;
+  },
+  set(id) { return IS_COLLECTIONS.find((c) => c.id === id); },
+  // A set is open once its city is played (in any part); sets with no city always.
+  setOpen(id) { const c = this.set(id); return !c?.city || !!IsSave.d.cities[c.city]; },
+  isOpen(it) { return this.setOpen(it.set); },
+  // { have, total } of a set: pieces the band owns (free ones count).
+  progress(id) {
+    const list = this.items.filter((it) => it.set === id);
+    return { have: list.filter((it) => IsSave.owns(it)).length, total: list.length };
+  },
+  // A set's tab picture: its city's banner, else one of its pieces.
+  setIcon(c) {
+    if (c.city) return `tour-loop/assets/city/${IS_CITIES.find((x) => x.id === c.city).banner}.webp`;
+    const it = (c.icon && this.byId[c.icon]) || this.items.find((x) => x.set === c.id);
+    return it ? this.icon(it) : '';
+  },
+  setName(c) { return c.name || IS_CITIES.find((x) => x.id === c.city).name.toUpperCase(); },
+  // After a buy: a set just completed is marked (once) and, for a comeback's, its rewards are given.
+  // Returns { set, ids } or null.
+  completeSets() {
+    for (const c of IS_COLLECTIONS) {
+      if (IsSave.d.setsDone.includes(c.id)) continue;
+      const p = this.progress(c.id);
+      if (p.have < p.total) continue;
+      const ids = c.city ? IS_SET_REWARD.map((k) => `${k}:${c.city}`).filter((a) => !IsSave.d.assets.includes(a)) : [];
+      IsSave.setDone(c.id, ids);
+      return { set: c, ids };
+    }
+    return null;
+  },
   suits(it, theme) { return !!it && it.tags.includes(theme); },
   // A category button's or tab's picture: a piece of it, or Tour Loop's for hair and make-up.
   groupIcon(id) {
@@ -397,3 +477,4 @@ async function isTrim(c) {
 }
 
 IsCloset.build();
+IsCloset.shareSets();

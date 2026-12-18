@@ -372,6 +372,19 @@ idea's comeback brief).
     shoes and accessories 20–35, tops and bottoms 35–60, hair 50–80, jackets 80–120. The whole closet is
     10,445 coins. Free from the start: hair_19, hair_11, hair_05 and the graffiti top, skirt and shoes; the
     onboarding's picks are hers to keep too.
+  - **Collections** (`IS_COLLECTIONS`, `IsCloset.shareSets`): every piece is in one set, shown under the
+    wardrobe's seventh button, SETS (a tab each: a city's banner, a lock until it opens, a crown when done;
+    the title shows the set's bar, "7/22", and what completing it gives).
+    - A comeback's set (Seoul … New York, 19–24 pieces: one to three clothing families, 2–3 hairstyles and
+      3–4 make-up pieces in the city's theme) opens once the city is played in any part. The results say
+      so ("New set in the wardrobe!"). Until then its pieces show the city's banner and a lock instead of a
+      price; a tap shakes the card and the coin pill's bubble shows the city (`IsWardrobe.locked`). So a
+      city's first comeback dress-up is done from the other sets.
+    - Open from the start: STREET, PARTY and DREAMY (the other clothing families and the hairstyles left),
+      and the make-up palettes SWEET, GLAM and BOLD (the make-up left, by its first theme).
+    - Completing a comeback's set (bought or free, `IsCloset.completeSets` after each buy; once,
+      `IsSave.d.setsDone`) gives its city's finale effect and ending pose for My Show, the ones not won
+      yet (`IS_SET_REWARD`), with a popup. The open sets and palettes give only their crown.
   - **Older saves:** their pieces are renamed to today's (`IsCloset.renamed`, `IS_CLOSET_RENAMED`): an
     outfit's top, bottom and shoes go to its family's; the old make-up sets are gone.
 

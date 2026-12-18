@@ -916,6 +916,33 @@
   .wardTab img { width: 5.6cqh; height: 5.6cqh; object-fit: contain; }
   .wardTab.on { background: #fde9ff; box-shadow: inset 0 0 0 .45cqh #ff7cc0; }
   .item.orig .none { font-size: 6cqh; opacity: .35; }
+  /* seven buttons fit the rail (the onboarding's stay full size) */
+  #wardCats .wardCat { height: 10.8cqh; }
+  #wardCats .wardCat img { width: 6.8cqh; height: 6.8cqh; }
+  /* the sets (IS_COLLECTIONS): a city's banner or a piece per tab, a lock until it opens, a crown when done */
+  .wardTab.set { width: 6.6cqh; font-size: 1.3cqh; }
+  .wardTab.set.city img { width: 5.8cqh; height: 4.4cqh; object-fit: cover; border-radius: 1cqh; }
+  .wardTab .tabLock { position: absolute; right: -.6cqh; top: -.6cqh; width: 3cqh; height: 3cqh; background: url('tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
+  .wardTab .tabDone { position: absolute; right: -.8cqh; top: -1cqh; font-size: 2.6cqh; font-style: normal; }
+  #wardTitle { display: flex; align-items: center; justify-content: center; gap: 1.2cqh; }
+  .setBar { position: relative; width: 16cqh; height: 3.4cqh; border-radius: 2cqh; background: rgba(80,30,160,.18); overflow: hidden; }
+  .setBar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #ff7cc0, #ffb3dd); border-radius: 2cqh; }
+  .setBar.done i { background: linear-gradient(90deg, #ffd23f, #ffe9a0); }
+  .setBar b { position: relative; display: block; text-align: center; font-size: 2.2cqh; line-height: 3.4cqh; }
+  .setGifts { display: flex; gap: .4cqh; }
+  .setCrown { font-size: 3.6cqh; }
+  .item.locked > img { filter: grayscale(.6) brightness(.85); opacity: .75; }
+  .item .lockTag { padding: .2cqh .5cqh; gap: .4cqh; }
+  .item .lockTag img { width: 5cqh; height: 3.2cqh; object-fit: cover; border-radius: .8cqh; }
+  .item .price.lockTag i { background-image: url('tour-loop/assets/ui/lock.webp'); }
+  .item.shake { animation: prShake .45s; }
+  .setHint { white-space: normal; width: 34cqh; }
+  .setHintCity { display: block; width: 18cqh !important; height: 8cqh !important; object-fit: cover; border-radius: 1.4cqh; margin: 0 auto .6cqh !important; }
+  .setDonePop { position: relative; display: flex; justify-content: center; }
+  .setDonePic { width: 30cqh; height: 17cqh; object-fit: contain; border-radius: 2cqh; }
+  .setDonePop .setCrown { position: absolute; top: -3cqh; font-size: 6cqh; }
+  .rwSetOpen { display: flex; align-items: center; justify-content: center; gap: 1.2cqh; margin: .6cqh 0; font-size: 2.6cqh; color: #ffe066; }
+  .rwSetOpen img { width: 9cqh; height: 5cqh; object-fit: cover; border-radius: 1cqh; }
   .item { position: relative; aspect-ratio: 1; border-radius: 2.4cqh; background: #fde9ff;
     box-shadow: inset 0 -.6cqh 0 rgba(150,90,200,.25); display: flex; align-items: center; justify-content: center; transition: scale .12s; }
   .item:active { scale: .93; }
