@@ -233,7 +233,7 @@ learning, level locks, Seoul's vocal section) to compare.
 - **Training** is three room cards (Vocal, Dance, Rap), each with its badge, title, **level** and level
   bar, the inputs it plays, and the next unlock locked with its level ("🔒 ×2 Lv 5"). A card with an
   input to learn pulses with NEW and "Learn Doubles!". A tap opens its **level track** (below), whose
-  button starts a run toward the next level ("Train for Lv 5 ▶") on the song of an open city (the next
+  button ("Train ▶") starts a run on the song of an open city (the next
   one each run). No tracing and no fail; every hit fills the level bar live (+1, PERFECT +2, a finished
   hold +1).
   - **Dance:** the concert's swipes without the crowd (about 12 prompts, 35–40 s), every taught move,
@@ -280,7 +280,9 @@ learning, level locks, Seoul's vocal section) to compare.
   (`IsRank.centerTrack` / `bindTrack`; a new level at a run's end glides there), and its edges fade.
 - **The run's end** (`IsRank.runEnd`, shared): "Level 5!" (or the new title's badge, or the stars when no
   level was won), the points, the level track filling, the next unlock or the new input marked NEW, and
-  "Train for Lv n ▶", not "Again". A new input is marked "NEW · next run".
+  "Train again ▶". A new input is marked "NEW · next run".
+- **The level track's road** fills to her dot, then the stretch to the next dot (ringed) by her points
+  toward it: a level takes a few runs, and each run's share shows there (no separate bar).
 - **City locks:** the city before played, and **any** position at the city's rank (`rank` in
   `IS_COMEBACKS`: Seoul 1, Tokyo 2, Shanghai, Sydney and Paris 3, London and New York 4). The pin shows
   the badge it needs; the card shows the closest position's bar and the hint "Become Groove Maker to fly
@@ -522,6 +524,10 @@ No hints during the onboarding (it leads the way itself), a close-up, the hub's 
 
 The page opens here, in the lounge where the three spend their downtime. Concerts, Training, the map
 and the wardrobe all have a way home to it.
+
+Under the level pill, **each part's level** (Vocal, Dance, Rap: its icon, Lv N and a thin bar to the
+next level), a small row for show only (no tap).
+On 4:3 screens the Shop button shows as its icon only, so the bar fits.
 
 - **Life** (`life.js`). Each girl has her own small state machine (`IsLife.st[i].mode`: act, walk,
   held, show). She settles at a spot in the room (`IS_HUB.spots`) for half a minute or more. Only one

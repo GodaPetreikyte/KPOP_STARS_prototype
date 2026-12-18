@@ -297,19 +297,16 @@ const IsRank = {
       const title = P.ladder.findIndex((e) => e.level === l);
       const adds = l === 1 ? [] : this.newAt(pos, l);
       const w = l === 1 ? null : this.levelReward(pos, l);
-      const cls = l < now ? 'done' : l === now ? 'now' : 'soon';
+      const cls = l < now ? 'done' : l === now ? 'now' : l === now + 1 ? 'soon next' : 'soon';
       const endless = l > this.titledLevels();
       nodes.push(`<span class="trkNode ${cls}${adds.length ? ' unlock' : ''}${title >= 0 ? ' titled' : ''}${endless ? ' endless' : ''}${w ? ' paid' : ''}">
         <span class="trkAdds">${adds.map((m) => this.glyph(m, pos, l <= now ? null : '#9a86c0')).join('')}${w ? this.coinHtml(w.coins, l <= now ? 'got' : '') : ''}</span>
-        <i class="trkDot">${title >= 0 ? this.badge(title + 1, pos, 'trkBadge') : l}</i>
+        <i class="trkDot">${title >= 0 ? this.badge(title + 1, pos, 'trkBadge') : l}</i>${l === now ? '<i class="trkGo"><i></i></i>' : ''}
         <span class="trkTitle">${title >= 0 ? P.ladder[title].title : l === this.titledLevels() + 1 ? 'Endless levels' : ''}</span></span>`);
     }
     nodes.push('<span class="trkNode soon trkMore"><span class="trkAdds"></span><i class="trkDot">&infin;</i><span class="trkTitle">and on</span></span>');
-    const fill = this.trackFill(pts, pos, last);
-    return `<div class="trkWrap"><button class="trkArrow l" aria-label="Back">&#10094;</button><div class="trkScroll"><div class="trk" data-last="${last}" style="--c:${P.color};--f:${fill.toFixed(3)}">${nodes.join('')}</div></div><button class="trkArrow r" aria-label="On">&#10095;</button></div>`;
+    return `<div class="trkWrap"><button class="trkArrow l" aria-label="Back">&#10094;</button><div class="trkScroll"><div class="trk" style="--c:${P.color};--l:${now - 1};--p:${this.levelProgress(pts, pos).toFixed(3)};grid-template-columns:${now > 1 ? `repeat(${now - 1}, 12cqh) ` : ''}var(--goW)">${nodes.join('')}</div></div><button class="trkArrow r" aria-label="On">&#10095;</button></div>`;
   },
-  // Its road's fill for `pts` (the share of the way from Lv 1 to the ∞ dot).
-  trackFill(pts, pos, last) { return Math.min(1, (this.levelOf(pts, pos) - 1 + this.levelProgress(pts, pos)) / last); },
   // The shown track (wider than the popup): centred on her level; it scrolls with a finger, the mouse
   // wheel, a mouse drag and the arrow buttons at its ends (shown while there is more that way).
   centerTrack(smooth = false) {
@@ -317,7 +314,9 @@ const IsRank = {
       const box = document.querySelector('#popBox .trkScroll');
       const now = box?.querySelector('.trkNode.now');
       if (!now) return;
-      box.scrollTo({ left: now.offsetLeft + now.offsetWidth / 2 - box.clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' });
+      const go = now.querySelector('.trkGo');   // centred on the stretch to the next level
+      const mid = now.offsetLeft + (go ? go.offsetLeft + go.offsetWidth / 2 : now.offsetWidth / 2);
+      box.scrollTo({ left: mid - box.clientWidth / 2, behavior: smooth ? 'smooth' : 'instant' });
       this.bindTrack(box);
     });
   },
@@ -369,10 +368,9 @@ const IsRank = {
     const teach = this.pending(pos).length > 0;
     TlUI.popup(`<div class="title trkHead">${this.badge(this.rank(pos), pos)}${IS_POS_NAMES[pos]} &middot; ${this.title(pos)} <small class="trkLv">Lv ${l}</small></div>
       ${this.trackHtml(pos)}
-      <span class="rkLine lvLine">${this.levelBar(this.pts(pos), pos)}</span>
       ${teach ? this.newHtml(pos) : this.soonHtml(pos)}
       <div class="popBtns"><button class="btn violet" id="trkBack">Back</button>
-        <button class="btn" id="trkPlay">Train for Lv ${l + 1} &#9654;</button></div>`, {
+        <button class="btn" id="trkPlay">Train &#9654;</button></div>`, {
       trkBack: () => { TlUI.closePopup(); btns.back?.(); },
       trkPlay: () => { TlUI.closePopup(); btns.play(); },
     });
@@ -396,7 +394,7 @@ const IsRank = {
 
   // ---- a room run's end (every position's): stars, the points, the level track with its road filling;
   // a new level says so, a new rank pops its badge and title, a new input is marked NEW (it comes in the
-  // next run). The next run is "Train for Lv n", not "again".
+  // next run). The road between her dot and the next fills by the run's points: a level takes a few runs.
   // r: { pos, hits, total, pts, coins, stars }; btns: { again, back }. Returns the change (add's).
   runEnd(r, btns) {
     const got = this.add(r.pts, r.pos);
@@ -414,12 +412,11 @@ const IsRank = {
     const news = fresh.length
       ? `<div class="popGlyphs lvNew">${fresh.map((m) => `<span>${this.glyph(m, r.pos)}${this.inputName(m)}<small>NEW &middot; next run</small></span>`).join('')}</div>`
       : this.soonHtml(r.pos, got.levelAfter);
-    const next = `Train for Lv ${got.levelAfter + 1} &#9654;`;
+    const next = 'Train again &#9654;';
     const paid = got.rewards.map((w) => `<span class="lvPaid">${this.coinHtml(w.coins)}<b>${w.why}!</b></span>`).join('');
     TlUI.popup(`${head}
       <p>${r.hits} of ${r.total} on the beat &middot; <b class="lvPts">+${r.pts}</b></p>
       <div id="rkTrack">${this.trackHtml(r.pos, got.before)}</div>
-      <span class="rkLine lvLine" id="rkGainBar">${this.levelBar(got.before, r.pos)}</span>
       ${paid}${news}
       ${IsRewards.practiceHtml({ coins: (r.coins || 0) + runCoins })}
       <div class="popBtns"><button class="btn violet" id="rmBack">Training</button><button class="btn violet" id="rmMap">World map &#9992;</button><button class="btn" id="rmAgain">${next}</button></div>`, {
@@ -428,13 +425,18 @@ const IsRank = {
       rmAgain: () => { TlUI.closePopup(); btns.again(); },
     });
     this.centerTrack();
-    // the road and the bar fill from the run's start to its end (a new level redraws them at the end)
+    // the road fills from the run's start to its end; a new level fills it to the next dot, then moves
+    // her there (the road redrawn, the dot popping)
     setTimeout(() => {
       const t = document.querySelector('#rkTrack .trk');
-      if (lvUp) { $('rkTrack').innerHTML = this.trackHtml(r.pos, got.after); $('rkGainBar').innerHTML = this.levelBar(got.after, r.pos); tlReplay($('rkTrack').querySelector('.trkNode.now'), 'pop'); this.centerTrack(true); return; }
-      if (t) t.style.setProperty('--f', this.trackFill(got.after, r.pos, +t.dataset.last).toFixed(3));
-      const b = document.querySelector('#rkGainBar .rkBar > i');
-      if (b) b.style.width = `${Math.round(this.levelProgress(got.after, r.pos) * 100)}%`;
+      if (!t) return;
+      t.style.setProperty('--p', lvUp ? '1' : this.levelProgress(got.after, r.pos).toFixed(3));
+      if (lvUp) setTimeout(() => {
+        if (!$('rkTrack')) return;
+        $('rkTrack').innerHTML = this.trackHtml(r.pos, got.after);
+        tlReplay($('rkTrack').querySelector('.trkNode.now'), 'pop');
+        this.centerTrack(true);
+      }, 1000);
     }, 450);
     if (got.coins) IsWallet.gain(0, got.coins);   // the coin pills count them up (shown above with why)
     if (up || lvUp) TlAudio.sfxLevel();

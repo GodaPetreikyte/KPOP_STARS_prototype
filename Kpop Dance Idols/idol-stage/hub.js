@@ -81,6 +81,9 @@ const IsHub = {
     IsFandom.renderCard();          // the fan club: fans, the bar to the next unlock
     IsWallet.render($('scrHub'));   // a concert's fans and coins count up here
     $('hubLogo').innerHTML = isLogoHtml();   // the group's logo (the onboarding's)
+    // each part's level: its icon, Lv N, the bar to the next level (not a button)
+    $('hubParts').innerHTML = !IS_RANKED ? '' : IS_POSITIONS.map((p) => `<span class="hpRole" style="--c:${IS_RANKS[p].color}" title="${IsRank.title(p)}">
+      <img src="${IS_RANKS[p].icon}" alt="${IS_POS_NAMES[p]}"><span>Lv ${IsRank.level(p)}<i><i style="--p:${Math.round(IsRank.levelProgress(IsRank.pts(p), p) * 100)}%"></i></i></span></span>`).join('');
     $('hubShow').hidden = !IsMyShow.isOpen();   // My Show and the albums: once the tour has given something
   },
 

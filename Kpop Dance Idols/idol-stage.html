@@ -555,7 +555,16 @@
   #mapTrain:active { scale: .94; }
   /* your three parts' ranks, always in view on the map (IsMap.renderParts); a tap opens that room */
   #mapParts { position: absolute; left: 3cqh; top: 10.6cqh; display: flex; gap: 1.2cqh; transition: opacity .3s; }
-  #mapParts:empty { display: none; }
+  #mapParts:empty, #hubParts:empty { display: none; }
+  /* the hub's part levels: a small row under the level pill */
+  #hubParts { position: absolute; right: 3cqh; top: 11.4cqh; display: flex; gap: 1.6cqh; padding: .6cqh 1.6cqh; border-radius: 3cqh; pointer-events: none;
+    background: rgba(40,12,90,.6); transition: opacity .3s, translate .3s; }
+  #scrHub.close #hubParts, #scrHub.song #hubParts { opacity: 0; translate: 0 -14cqh; }
+  .hpRole { display: flex; align-items: center; gap: .6cqh; }
+  .hpRole img { width: 3.8cqh; height: 3.8cqh; object-fit: contain; }
+  .hpRole span { display: flex; flex-direction: column; gap: .3cqh; font-size: 2.2cqh; font-weight: 900; line-height: 1; color: #fff; }
+  .hpRole i { display: block; width: 5.4cqh; height: .8cqh; border-radius: .4cqh; background: rgba(255,255,255,.2); overflow: hidden; }
+  .hpRole i i { height: 100%; width: var(--p); background: var(--c); }
   .mpPart { all: unset; cursor: pointer; display: flex; align-items: center; gap: .9cqh; padding: .7cqh 1.4cqh .7cqh .7cqh; border-radius: 3.4cqh;
     background: rgba(40,10,90,.82); box-shadow: inset 0 0 0 .35cqh var(--c), 0 .5cqh 1.4cqh rgba(20,0,60,.4); }
   .mpPart:active { scale: .94; }
@@ -732,6 +741,9 @@
     .hubBtn img { width: 5.4cqh; height: 5.4cqh; }
     .hubBtn.main { height: 8.8cqh; font-size: 2.9cqh; }
     .hubBtn.main img { width: 6.4cqh; height: 6.4cqh; }
+    .hubBtn b { width: 5.4cqh; font-size: 3.8cqh; }
+    .hubBtn.shop { padding: 0 .9cqh; }   /* the Shop as its icon only */
+    .hubBtn.shop span { display: none; }
   }
   #scrHub .pill:not(.wallet) { pointer-events: none; }
   /* the wallet (wallet.js): fans and coins, a tap explains them */
@@ -1073,12 +1085,14 @@
       <button class="hubBtn" id="hubTrain"><img src="tour-loop/assets/ui/dance.webp" alt="">Training</button>
       <button class="hubBtn" id="hubWard"><img src="tour-loop/assets/ui/looks.webp" alt="">Wardrobe</button>
       <button class="hubBtn" id="hubSongs"><b>&#9835;</b>Songs</button>
-      <button class="hubBtn shop" id="hubShop"><b>&#128717;&#65039;</b>Shop</button>
+      <button class="hubBtn shop" id="hubShop" aria-label="Shop"><b>&#128717;&#65039;</b><span>Shop</span></button>
       <span class="hubGap"></span>
       <div class="pill"><img src="tour-loop/assets/ui/level.webp" alt=""><span id="hubLevel"></span></div>
       <button class="pill wallet" aria-label="Coins"><img src="tour-loop/assets/ui/coin.webp" alt=""><span data-w="coins"></span></button>
       <button class="hubGear" id="hubGear" aria-label="Settings">&#9881;</button>
     </div>
+    <!-- each part's level, under the level pill (hub.js renderHud; not a button) -->
+    <div id="hubParts"></div>
     <div id="hubSong"><span>&#9835; <b id="hubSongName"></b></span><button class="btn violet" id="hubStop">&#9632; Stop</button></div>
     <div id="karaoke"><div id="kNow" class="kNow"></div><div id="kNext" class="kNext"></div></div>
     <div id="cuName"></div>

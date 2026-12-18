@@ -33,11 +33,22 @@
 .trkScroll::-webkit-scrollbar { height: .8cqh; }
 .trkScroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.45); border-radius: 1cqh; }
 .trk { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 12cqh; width: max-content;
-  padding: 0 4cqh; --dot: 4.6cqh; }
+  padding: 0 4cqh; --dot: 4.6cqh; --goW: 26cqh; }   /* goW: her level's column, longer, for the stretch to the next */
+.trkNode.now { justify-self: start; width: 12cqh; }
 .trk::before, .trk::after { content: ''; position: absolute; left: 10cqh; top: calc(6.4cqh + var(--dot) / 2);
   height: 1.2cqh; translate: 0 -50%; border-radius: 1cqh; }
 .trk::before { right: 10cqh; background: rgba(30,6,80,.55); }
-.trk::after { width: calc((100% - 20cqh) * var(--f)); background: linear-gradient(90deg, #ffd23f, var(--c)); transition: width .9s ease-out; }
+/* the fill: the road up to her dot (--l: levels done) */
+.trk::after { width: calc(12cqh * var(--l)); background: linear-gradient(90deg, #ffd23f, var(--c)); }
+/* the stretch to the next dot: its own bar, filled by --p (her points toward the next level), so each
+   run's share shows (IsRank.runEnd animates it) */
+.trkGo { position: absolute; z-index: -1; left: calc(50% + 2.6cqh); width: calc(var(--goW) - 2.6cqh - var(--dot) / 2); top: calc(6.4cqh + var(--dot) / 2);
+  translate: 0 -50%; height: 2cqh; border-radius: 1cqh; background: rgba(30,6,80,.85); box-shadow: 0 0 0 .3cqh #fff; overflow: hidden; }
+.trkGo > i { display: block; height: 100%; width: calc(var(--p) * 100%); border-radius: 1cqh; background: linear-gradient(90deg, #ffd23f, #ffb02e);
+  box-shadow: 0 0 1cqh #ffe066; transition: width .9s ease-out; }
+.trk::before, .trk::after { height: 1.6cqh; }
+/* the level she is training for: a ring that glows */
+.trkNode.next .trkDot { box-shadow: 0 0 0 .45cqh #ffe066, 0 0 1.6cqh rgba(255,224,102,.7); color: #fff; }
 .trkNode { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
 .trkAdds { display: flex; gap: .3cqh; height: 5.6cqh; align-items: flex-end; margin-bottom: .8cqh; }
 .trkAdds .mvGlyph { width: 4.6cqh; height: 4.6cqh; border-radius: 1.1cqh; box-shadow: 0 0 0 .3cqh #fff; }
