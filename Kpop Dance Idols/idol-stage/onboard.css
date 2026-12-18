@@ -283,3 +283,7 @@ body.onboarding[data-phase=concert] #obJudges.on { display: flex; }
 .obRoleIco img { width: 70%; height: 70%; object-fit: contain; }
 .obRole b { font-size: 3.4vmin; }
 .obRole small { font-size: 2.2vmin; opacity: .75; }
+
+/* a taste's end: the Rookie title of that position */
+.obRookie { display: flex; align-items: center; justify-content: center; gap: 1cqh; }
+.obRookie .rkBadge { width: 6cqh; height: 6cqh; }

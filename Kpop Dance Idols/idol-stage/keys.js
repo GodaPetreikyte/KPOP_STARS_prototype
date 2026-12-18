@@ -25,6 +25,7 @@ const IsKeys = {
   hits: 0, perfect: 0, flash: [0, 0, 0],   // flash: per key, IsMain-frame seconds since it was pressed
   lineShown: null, result: null,
   game: null,         // pads.js's game: { notes, flash, held }
+  girl: TL_LEAD,      // the idol at the side, who reacts to each note (react.js)
   held: 0, runPts: 0, ptsBefore: 0,   // a room run: holds kept to their end, rank points won, the total before
   fresh: [],          // a room run's new inputs still to show (IS_NEW_INPUT)
   intro: null,        // the run frozen on one: { id, notes (its group), beat (frozen), t (seconds) }
@@ -133,11 +134,14 @@ const IsKeys = {
     const W = TlUI.W;
     const H = TlUI.H;
     const girl = this.opts?.room && !this.opts.solo ? IS_RANKS[this.opts.room].girl : TL_LEAD;   // the rapper raps her room (the onboarding: the player's girl)
+    this.girl = girl;
     IsCloset.apply(girl);
     TlIdols.tint(girl, 1);
     TlIdols.place(girl, Math.min(W * 0.13, this.lanesX(0) - H * 0.12), H * 0.98, H * 0.72);
-    TlIdols.play(girl, MS_CLIPS.wave.clip, true, 0.8);
+    TlIdols.play(girl, IS_REACT.base[this.role()], true, 0.8);
   },
+  // Whose reactions her girl plays (react.js): the Rap room's, or singing (a Vocal room, Melody Keys).
+  role() { return this.opts?.room === 'rap' ? 'rap' : 'vocal'; },
   // A room run's title: the rank's badge and title, the level bar filling with each hit.
   hud() {
     const pos = this.opts.room;
@@ -218,6 +222,7 @@ const IsKeys = {
     this.token++;
     TlHand.hide();
     TlAudio.stop(0.3);
+    IsReact.clear([0, 1, 2]);
     TlIdols.idle(TL_LEAD);
     TlIdols.idle(0);
     document.body.classList.remove('padRap');
@@ -269,6 +274,7 @@ const IsKeys = {
     else TlAudio.sfxSwipe(this.hits, perfect ? 'perfect' : 'great');
     TlFx.burst(cx, cy, IsPad.color(n), perfect ? 16 : 9);
     TlUI.pop(perfect ? 'PERFECT!' : 'GOOD!', cx, cy - TlUI.H * 0.1, perfect ? '#ffe066' : '#8ff7ff');
+    IsReact.hit(this.girl, this.role(), IsPad.kindOf(n), quality, this.spb);   // she sings (or raps) it
     if (this.opts?.room) this.addPts(perfect ? IS_RANK.perfect : IS_RANK.hit, cx, cy);
     this.markWords(n);
     const tip = this.tipKey();
@@ -277,6 +283,7 @@ const IsKeys = {
   // A hold's end: kept to the end (a star burst, a rank point in a room), or let go early.
   holdEnd({ note: n, done }) {
     const [x, y] = [IsPad.laneX(n.to ?? n.lane), IS_KEYS.hitY * TlUI.H];
+    IsReact.release(this.girl, this.role(), done, this.spb);
     if (!done) { TlUI.pop('Hold it!', x, y - TlUI.H * 0.18, '#ffd0f0'); return; }
     this.held++;
     TlFx.burst(x, y, '#ffe066', 18);
@@ -285,6 +292,7 @@ const IsKeys = {
     if (this.opts?.room) this.addPts(IS_RANK.held, x, y);
   },
   addPts(n, x, y) {
+    if (this.opts?.onDone) return;   // the onboarding's taste: no rank points (it gives the Rookie title only)
     this.runPts += n;
     TlUI.pop(`+${n}`, x + TlUI.H * 0.07, y, '#ffe066');
     this.hud();
@@ -504,7 +512,7 @@ const IsKeys = {
   },
 
   // A room run's end: its stars (the share of notes hit, as Melody Keys'), the rank's popup. The
-  // onboarding's taste (opts.onDone): its points count, and the onboarding says what is next.
+  // onboarding's taste (opts.onDone): no points (the Rookie title only), and the onboarding says what is next.
   finishRoom() {
     const K = IS_KEYS;
     const pos = this.opts.room;
@@ -514,8 +522,7 @@ const IsKeys = {
     TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 60);
     TlAudio.sfxCheer();
     if (this.opts.onDone) {
-      IsRank.add(this.runPts, pos);
-      this.result = { stars, share, hits: this.hits, total, held: this.held, pts: this.runPts };
+      this.result = { stars, share, hits: this.hits, total, held: this.held, pts: 0 };
       this.opts.onDone(this.result);
       return;
     }

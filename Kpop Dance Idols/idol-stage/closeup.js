@@ -39,7 +39,7 @@ const IsCloseup = {
     IsLife.hold(i, true);
     IsLife.st[i].face = 1;
     TlIdols.play(i, IS_LIFE_CLIPS.giggle, false);
-    TlIdols.state(i)?.addAnimation(0, 'idles/idle happy', true, 0);
+    TlIdols.state(i)?.addAnimation(0, IS_IDLE.happy, true, 0);
     $('scrHub').classList.add('close');
     $('cuBar').style.setProperty('--c', TL_IDOLS[i].color);
     this.renderName(`Hi! I’m ${TL_IDOLS[i].name}!`);
@@ -73,7 +73,7 @@ const IsCloseup = {
   settle(sec) {
     const i = this.i;
     this.busyUntil = IsLife.t + sec;
-    setTimeout(() => { if (this.i === i && !this.five) TlIdols.play(i, 'idles/idle happy', true); }, (sec * 1000) / IS_RATE);
+    setTimeout(() => { if (this.i === i && !this.five) TlIdols.play(i, IS_IDLE.happy, true); }, (sec * 1000) / IS_RATE);
   },
 
   // ---- High five: her hand up, the ring closing on it; the tap is judged against the close

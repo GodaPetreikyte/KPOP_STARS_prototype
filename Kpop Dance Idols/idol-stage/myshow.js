@@ -275,7 +275,7 @@ const IsMyShow = {
       const look = IsSave.d.looks[def.id];
       const girls = TL_IDOLS.map((x, i) => `<button class="msGirl ${i === this.idol ? 'on' : ''}" data-girl="${i}" style="--c:${x.color}"><img src="${IS_FACES[x.id]}" alt="${x.name}"></button>`).join('');
       const cats = IS_CLOSET_CATS.map((k) => {
-        const pic = IS_WARD_CAT_ICON[k.id] ? IsCloset.icon(IsCloset.byId[IS_WARD_CAT_ICON[k.id]]) : `tour-loop/assets/ui/${k.id}.webp`;
+        const pic = IsCloset.catIcon(k.id);
         return `<button class="msCat ${k.id === this.cat ? 'on' : ''}" data-cat="${k.id}"><img src="${pic}" alt="${k.name}"></button>`;
       }).join('');
       const ownWorn = this.cat === 'acc' ? !look.acc.length : !look[this.cat];

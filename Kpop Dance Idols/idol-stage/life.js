@@ -137,7 +137,7 @@ const IsLife = {
     s.mode = 'walk';
     s.walk = { from: [s.x, s.y], to: [x, y], t: 0, dur: Math.max(0.5, dist / IS_LIFE.walkSpeed), spot };
     if (Math.abs(x - s.x) > 4) s.face = x > s.x ? 1 : -1;
-    this.loop(i, this.mood(i) === 'excited' ? 'idles/idle happy' : IS_LIFE_CLIPS.walk);
+    this.loop(i, this.mood(i) === 'excited' ? IS_IDLE.happy : IS_LIFE_CLIPS.walk);
   },
   freeSpots(i) {
     const taken = this.st.filter((s, k) => k !== i).map((s) => (s.mode === 'walk' ? s.walk.spot : s.spot));
@@ -182,7 +182,7 @@ const IsLife = {
         if (f >= 1) {
           s.hop = 0;
           if (w.spot) this.doAct(i, w.spot);
-          else { s.mode = 'show'; s.face = 1; TlIdols.play(i, 'idles/idle happy', true); }
+          else { s.mode = 'show'; s.face = 1; TlIdols.play(i, IS_IDLE.happy, true); }
         }
         return;
       }

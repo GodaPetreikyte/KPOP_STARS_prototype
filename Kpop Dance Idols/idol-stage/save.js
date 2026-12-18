@@ -158,10 +158,11 @@ const IsSave = {
   },
   // A category's piece (null: her own). Accessories: the piece goes on its spot, or comes off if worn;
   // null takes every accessory off.
-  setLook(idolId, cat, itemId) {
+  // An accessory: itemId null takes off the one on `spot` (every one, without a spot).
+  setLook(idolId, cat, itemId, spot = null) {
     const look = this.d.looks[idolId];
     if (cat !== 'acc') look[cat] = itemId;
-    else if (!itemId) look.acc = [];
+    else if (!itemId) look.acc = spot ? look.acc.filter((x) => IsCloset.byId[x]?.spot !== spot) : [];
     else if (look.acc.includes(itemId)) look.acc = look.acc.filter((x) => x !== itemId);
     else {
       const spot = IsCloset.byId[itemId].spot;
@@ -277,13 +278,16 @@ const IsSave = {
   },
 
   // After a concert: rewards, the fan club, the city's best, where the plane is. Returns what was given:
-  // XP from the fans plus `starXp` for stars above the city's best (paid once), coins from the fans.
-  completeConcert(cityId, stars, fans) {
+  // XP from the fans plus `starXp` for stars above the city's best (paid once); coins: the show's fee and
+  // its fans (IS_ECON), plus `starCoins` for `partStars`, the stars above the best in this city in the
+  // part played (the city's best without a part).
+  completeConcert(cityId, stars, fans, partStars = null) {
     const best = this.d.cities[cityId] || { stars: 0, fans: 0 };
     const newStars = Math.max(0, stars - best.stars);
     const starXp = newStars * IS_REWARD.xpPerNewStar;
     const xp = Math.round(fans / IS_REWARD.xpPerFans) + starXp;
-    const coins = Math.floor(fans / 100) * IS_REWARD.coinsPerHundredFans;
+    const starCoins = (partStars ?? newStars) * IS_ECON.newStar;
+    const coins = IS_ECON.showFee + Math.floor(fans / 100) * IS_ECON.per100 + starCoins;
     const levelBefore = this.d.level;
     this.addXp(xp);
     this.d.coins += coins;
@@ -298,7 +302,7 @@ const IsSave = {
     this.d.assets.push(...newAssets);
     this.giveOutfits(newAssets);
     this.write();
-    return { xp, starXp, newStars, coins, fanClub: this.d.fans, levelBefore, levelAfter: this.d.level, newAssets };
+    return { xp, starXp, newStars, coins, starCoins, fanClub: this.d.fans, levelBefore, levelAfter: this.d.level, newAssets };
   },
 
   // ---- My Show (myshow.js)

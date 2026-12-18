@@ -1,64 +1,90 @@
 // closet.js — the band's clothes: every piece the girls can wear, its themes, how a look is put on the rig,
 // and how well the group fits a concert's theme.
-// A look per idol (IsSave.d.looks[id]): { hair, makeup, top, bottom, shoes, acc: [] }, item ids or null for
-// her own part; acc holds at most one accessory per body spot (IS_CLOSET_SPOTS).
-// Where the pieces come from:
-//   hair, makeup   Tour Loop's looks (TL_LOOKS), images put on the rig's template attachments;
-//   top / bottom / shoes  each Tour Loop outfit split into its three images, so they mix freely;
-//   'rig' pieces   art that is already in the rig's atlas, on its dressup/* skins (pants, shorts, the long
-//                  and the tutu skirt, fairy boots and every accessory), worn as they are.
-// An unchanged category keeps her own clothes ({id}/clothes); a changed one drops her own parts on its
-// slots (IS_CLOSET_DROP) first.
-// Themes: each piece lists the themes it suits (IS_CLOSET_TAGS; TL_THEMES ids). Every theme has two or
-// more pieces in nearly every category, so the three girls can match without wearing the same thing.
+// A look per idol (IsSave.d.looks[id]): one item id per slot (IS_CLOSET_CATS: hair, the six make-up slots,
+// top, jacket, bottom, shoes) or null for her own part, and acc: [] with at most one accessory per body
+// spot (IS_CLOSET_SPOTS).
+// Where the pieces come from (the artists' rig, tools/make_idol_stage_rig.py):
+//   hair and clothes  assets/closet-art.js (IS_CLOSET_ART): each piece's images, put on the rig's template
+//                     attachments (TlIdols.retextured);
+//   make-up           regions of the rig's own atlas, swapped onto the makeup/* template attachments.
+// An unchanged slot keeps her own part ({id}/hair, {id}/clothes, the base face); a changed one drops her own
+// parts on its slots (IS_CLOSET_DROP) first.
+// Themes: each piece lists the themes it suits (TL_THEMES ids): clothes by their family (a theme's
+// families, else IS_CLOSET_FAMILY_TAGS), hair by IS_CLOSET_HAIR_TAGS, make-up by the words in its name.
+// Prices: by slot, a tier (IS_CLOSET_PRICE, the economy plan's), spread over the tier by the piece's id.
 
+// The slots. `group`: the wardrobe's category button it sits under (IS_CLOSET_GROUPS).
 const IS_CLOSET_CATS = [
-  { id: 'hair', name: 'HAIR', title: 'Hairstyles' },
-  { id: 'makeup', name: 'MAKEUP', title: 'Make-up' },
-  { id: 'top', name: 'TOP', title: 'Tops' },
-  { id: 'bottom', name: 'BOTTOM', title: 'Skirts & pants' },
-  { id: 'shoes', name: 'SHOES', title: 'Shoes' },
-  { id: 'acc', name: 'BLING', title: 'Accessories' },
+  { id: 'hair', group: 'hair', name: 'HAIR', title: 'Hairstyles' },
+  { id: 'brow', group: 'makeup', name: 'BROWS', title: 'Brows' },
+  { id: 'eyeshadow', group: 'makeup', name: 'SHADOW', title: 'Eyeshadow' },
+  { id: 'lips', group: 'makeup', name: 'LIPS', title: 'Lips' },
+  { id: 'blush', group: 'makeup', name: 'CHEEKS', title: 'Cheeks' },
+  { id: 'iris', group: 'makeup', name: 'EYES', title: 'Eye colour' },
+  { id: 'lashes', group: 'makeup', name: 'LASHES', title: 'Lashes' },
+  { id: 'top', group: 'top', name: 'TOP', title: 'Tops' },
+  { id: 'jacket', group: 'top', name: 'JACKET', title: 'Jackets' },
+  { id: 'bottom', group: 'bottom', name: 'BOTTOM', title: 'Skirts & pants' },
+  { id: 'shoes', group: 'shoes', name: 'SHOES', title: 'Shoes' },
+  { id: 'acc', group: 'acc', name: 'BLING', title: 'Accessories' },
 ];
-// Accessory spots: one piece each, and the slots of her own clothes it covers.
-const IS_CLOSET_SPOTS = { head: /^accessories$/, ears: /earring/, eyes: /glasses/, neck: /necklace/, waist: /dressup\/belt/, jacket: /dressup\/jacket|sleeve/ };
-// Her own parts a changed category takes off (by slot name).
-const IS_CLOSET_DROP = { top: /dressup\/top|dressup\/jacket|sleeve/, bottom: /dressup\/skirt|pants|shorts|dressup\/belt/, shoes: /shoe/ };
-// An outfit's price split over its pieces (shares, rounded to 5 coins).
-const IS_CLOSET_SPLIT = { top: 0.4, bottom: 0.35, shoes: 0.25 };
+// The wardrobe's category buttons and, inside each, its tabs: a slot, or a part of one (`kind`: a bottom's
+// cut; `spot`: an accessory's body spot).
+const IS_CLOSET_GROUPS = [
+  { id: 'hair', name: 'HAIR', tabs: [{ id: 'hair', cat: 'hair' }] },
+  { id: 'makeup', name: 'MAKEUP', tabs: ['brow', 'eyeshadow', 'lips', 'blush', 'iris', 'lashes'].map((c) => ({ id: c, cat: c })) },
+  { id: 'top', name: 'TOP', tabs: [{ id: 'top', cat: 'top' }, { id: 'jacket', cat: 'jacket' }] },
+  { id: 'bottom', name: 'BOTTOM', tabs: [{ id: 'skirt', cat: 'bottom', kind: 'skirt', name: 'SKIRTS', title: 'Skirts' }, { id: 'pants', cat: 'bottom', kind: 'pants', name: 'PANTS', title: 'Pants' }, { id: 'shorts', cat: 'bottom', kind: 'shorts', name: 'SHORTS', title: 'Shorts' }] },
+  { id: 'shoes', name: 'SHOES', tabs: [{ id: 'shoes', cat: 'shoes' }] },
+  { id: 'acc', name: 'BLING', tabs: [
+    { id: 'head', cat: 'acc', spot: 'head', name: 'HEAD', title: 'Hair bling' }, { id: 'ears', cat: 'acc', spot: 'ears', name: 'EARS', title: 'Earrings' },
+    { id: 'eyes', cat: 'acc', spot: 'eyes', name: 'SHADES', title: 'Glasses' }, { id: 'neck', cat: 'acc', spot: 'neck', name: 'NECK', title: 'Necklaces' },
+    { id: 'waist', cat: 'acc', spot: 'waist', name: 'BELT', title: 'Belts' }] },
+];
+// Accessory spots: the rig's template skin it is drawn on, and the slots of her own clothes it covers.
+const IS_CLOSET_SPOTS = {
+  head: { skin: 'dressup/accessories', drop: /^accessories$/ }, ears: { skin: 'dressup/earrings', drop: /earring/ },
+  eyes: { skin: 'dressup/glasses', drop: /glasses/ }, neck: { skin: 'dressup/necklace', drop: /necklace/ },
+  waist: { skin: 'dressup/belt', drop: /dressup\/belt/ },
+};
+// Her own parts a changed slot takes off (by slot name).
+const IS_CLOSET_DROP = { top: /dressup\/top|dressup\/jacket|sleeve/, jacket: /dressup\/jacket|sleeve/, bottom: /dressup\/skirt|pants|shorts|dressup\/belt/, shoes: /shoe/ };
+// Make-up: the template skin and the atlas folder of its pieces.
+const IS_CLOSET_MAKEUP = { brow: 'makeup/brow', eyeshadow: 'makeup/eyeshadow', blush: 'makeup/blush', iris: 'makeup/iris', lashes: 'makeup/lashes', lips: 'makeup/mouth' };
 
-// The themes each piece suits. Outfit pieces by the outfit's family.
-const IS_CLOSET_TAGS = {
+// Price tiers (coins, lowest..highest; rounded to 5) by slot or accessory spot: the economy plan's
+// (design/ideas/coin-economy.md). Free: the starter pieces.
+const IS_CLOSET_PRICE = {
+  makeup: [10, 25], shoes: [20, 35], acc: [20, 35], top: [35, 60], bottom: [35, 60], hair: [50, 80], jacket: [80, 120],
+};
+const IS_CLOSET_FREE = ['hair_19', 'hair_11', 'hair_05', 'graffiti_top_1', 'graffiti_skirt', 'graffiti_shoes'];
+
+// Themes of the clothing families no theme lists (TL_THEMES[].families covers the rest).
+const IS_CLOSET_FAMILY_TAGS = {
+  y2k: ['sparkly', 'rainbow'], burgundy: ['rock'], butterfly: ['cutie', 'rainbow'], cowgirl: ['denim', 'wild'],
+  fairy: ['cutie', 'sparkly'], graffiti: ['rock', 'denim'], mermaid: ['sparkly', 'rainbow'], neon: ['rock', 'rainbow'],
+  newspaper: ['denim', 'rock'], school: ['cutie', 'denim'], skirt: ['cutie'],
+};
+const IS_CLOSET_HAIR_TAGS = {
   hair_19: ['cutie'], hair_11: ['rock', 'wild'], hair_05: ['denim', 'cutie'], hair_13: ['rainbow', 'cutie'],
   hair_22: ['denim', 'sparkly'], hair_21: ['wild', 'rock'], hair_09: ['cutie', 'sparkly'], hair_27: ['rainbow', 'sparkly'],
-  makeup_natural: ['denim', 'cutie'], makeup_rosy: ['cutie', 'rainbow'], makeup_gems: ['sparkly', 'rock', 'wild'],
-  makeup_starry: ['rainbow', 'sparkly'], makeup_sunset: ['wild', 'rock', 'denim'],
-  graffiti: { top: ['rock', 'denim'], bottom: ['rock', 'cutie'], shoes: ['rock', 'denim'] },
-  butterfly: { top: ['cutie', 'rainbow'], bottom: ['rainbow', 'cutie'], shoes: ['cutie', 'rainbow'] },
-  holo: { top: ['sparkly', 'rainbow'], bottom: ['sparkly', 'rainbow'], shoes: ['sparkly', 'rainbow'] },
-  rainbow: { top: ['rainbow', 'cutie'], bottom: ['rainbow', 'cutie'], shoes: ['rainbow', 'cutie'] },
-  rock: { top: ['rock', 'wild'], bottom: ['rock', 'wild'], shoes: ['rock', 'wild'] },
-  zebra: { top: ['wild', 'sparkly', 'rock'], bottom: ['wild'], shoes: ['wild', 'denim'] },
-  doll: { top: ['cutie'], bottom: ['cutie'], shoes: ['cutie', 'sparkly'] },
-  denim: { top: ['denim'], bottom: ['denim'], shoes: ['denim'] },
 };
-const IS_OUTFIT_NAMES = { graffiti: 'Street', butterfly: 'Butterfly', holo: 'Holo', rainbow: 'Pastel', rock: 'Rock', zebra: 'Zebra', doll: 'Doll', denim: 'Denim' };
-// Pieces already in the rig (its dressup/* skins), worn as drawn.
-const IS_RIG_PIECES = [
-  { id: 'leopard_pants', cat: 'bottom', name: 'Plaid cargo pants', skins: ['dressup/pants'], price: 45, tags: ['denim', 'rock'], legs: true },
-  { id: 'mermaid_shorts', cat: 'bottom', name: 'Mermaid shorts', skins: ['dressup/shorts'], price: 40, tags: ['sparkly', 'rainbow'] },
-  { id: 'neon_skirt', cat: 'bottom', name: 'Neon skirt', skins: ['dressup/skirt long'], price: 50, tags: ['rock', 'wild'] },
-  { id: 'tutu_skirt', cat: 'bottom', name: 'Tutu', skins: ['dressup/skirt short'], price: 35, tags: ['cutie', 'sparkly'] },
-  { id: 'fairy_boots', cat: 'shoes', name: 'Fairy boots', skins: ['dressup/shoes'], price: 30, tags: ['sparkly', 'cutie'] },
-  { id: 'cat_ears', cat: 'acc', spot: 'head', name: 'Cat ears', skins: ['dressup/accessories'], price: 25, tags: ['wild', 'cutie'] },
-  { id: 'butterfly_earrings', cat: 'acc', spot: 'ears', name: 'Butterfly earrings', skins: ['dressup/earrings'], price: 20, tags: ['cutie', 'rainbow', 'sparkly'] },
-  { id: 'neon_glasses', cat: 'acc', spot: 'eyes', name: 'Neon shades', skins: ['dressup/glasses'], price: 30, tags: ['rock', 'rainbow', 'denim'] },
-  { id: 'choker', cat: 'acc', spot: 'neck', name: 'Choker', skins: ['dressup/necklace'], price: 25, tags: ['rock', 'wild'] },
-  { id: 'chain_belt', cat: 'acc', spot: 'waist', name: 'Chain belt', skins: ['dressup/belt'], price: 20, tags: ['denim', 'rock'] },
-  { id: 'gold_jacket', cat: 'acc', spot: 'jacket', name: 'Gold jacket', skins: ['dressup/jacket', 'dressup/sleeves upper', 'dressup/sleeves lower'], price: 55, tags: ['sparkly', 'rock', 'wild'] },
+// Make-up themes by a word in its name (the first matches win; none: two themes in turn).
+const IS_CLOSET_MAKEUP_TAGS = [
+  [/pink|bow|heart|strawberry|lilac|magenta|butterfly/, 'cutie'], [/rainbow|pastel|unicorn|ombre|iridescent|gradient/, 'rainbow'],
+  [/gem|diamond|sparkl|silver|gold|star|pearl|crystal|flowers/, 'sparkly'], [/smokey|black|red|burgundy|plum|eggplant|spiky|grey/, 'rock'],
+  [/green|leopard|tiger|sunset|freckles|bushy|flared|yellow|neon/, 'wild'], [/blue|cobalt|indigo|natural|nude|muted|brown|ocean|default/, 'denim'],
 ];
+// Pieces an older save may hold, by their new id (null: gone).
+const IS_CLOSET_RENAMED = {
+  tutu_skirt: 'fairy_skirt_1', fairy_boots: 'fairy_shoes', cat_ears: 'leopard_accessories', choker: 'tiger_necklace',
+  chain_belt: 'denim_skirt_1_belt', gold_jacket: 'zebra_jacket', rainbow_bottom: 'rainbow_skirt', doll_bottom: 'doll_skirt',
+};
 // Her own piece's art for the "her own" card: the first of these slots her clothes have.
-const IS_OWN_ICON_SLOTS = { top: ['dressup/top', 'dressup/jacket'], bottom: ['dressup/skirt', 'pants', 'shorts'], shoes: ['leg R/shoe R'], acc: ['dressup/necklace', 'accessories', 'earring R'] };
+const IS_OWN_ICON_SLOTS = {
+  top: ['dressup/top', 'dressup/jacket'], jacket: ['dressup/jacket'], bottom: ['dressup/skirt', 'pants', 'shorts'], shoes: ['leg R/shoe R'],
+  'acc:head': ['accessories'], 'acc:ears': ['earring R'], 'acc:eyes': ['glasses'], 'acc:neck': ['dressup/necklace'], 'acc:waist': ['dressup/belt'],
+};
 
 // Theme fit (comeback dress-up): each girl wants the comeback's `outfitNeed` pieces in its theme; a piece worn by
 // more than one girl counts `dupe` for each. The group's fit (0..1) is the mean of the girls' shares; the
@@ -67,52 +93,107 @@ const IS_OWN_ICON_SLOTS = { top: ['dressup/top', 'dressup/jacket'], bottom: ['dr
 const IS_STYLE = { dupe: 0.5, fanBonus: 0.5, words: [[1, 'PERFECT VIBE!'], [0.67, 'Almost there!'], [0.34, 'Getting there'], [0, 'Dress for the theme']] };
 
 const IsCloset = {
-  items: [],      // { id, cat, name, price, tags, src: 'tl' | 'rig', ... }
+  items: [],      // { id, cat, kind, spot?, fam, name, price, tags, art | regions, pic (icon) }
   byId: {},
   icons: {},      // id (or `own:<idol>:<cat>`) -> data URL, made once the rig is loaded
   keys: [],       // per idol: the look last put on
+  slots: IS_CLOSET_CATS.filter((c) => c.id !== 'acc').map((c) => c.id),
 
   // The catalogue (at load: it reads only data).
   build() {
+    const A = IS_CLOSET_ART;
+    const famTags = {};
+    for (const [theme, t] of Object.entries(TL_THEMES)) for (const f of t.families) (famTags[f] = famTags[f] || []).push(theme);
+    const themes = Object.keys(TL_THEMES);
+    const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const price = (id, tier) => {
+      if (IS_CLOSET_FREE.includes(id)) return 0;
+      const [lo, hi] = IS_CLOSET_PRICE[tier];
+      return lo + Math.round((((hash(id) % 1000) / 999) * (hi - lo)) / 5) * 5;
+    };
     const add = (it) => { this.items.push(it); this.byId[it.id] = it; };
-    for (const h of TL_LOOKS.hair) add({ id: h.id, cat: 'hair', name: 'Hairstyle', price: h.price, tags: IS_CLOSET_TAGS[h.id] || [], src: 'tl', tl: h, icon: h.icon });
-    for (const m of TL_LOOKS.makeup) add({ id: m.id, cat: 'makeup', name: m.name, price: m.price, tags: IS_CLOSET_TAGS[m.id] || [], src: 'tl', tl: m, icon: m.icon });
-    for (const cat of ['top', 'bottom', 'shoes']) {
-      for (const o of TL_LOOKS.outfit) {
-        const id = `${o.family}_${cat}`;
-        const price = Math.round((o.price * IS_CLOSET_SPLIT[cat]) / 5) * 5;
-        const art = cat === 'top' ? o.top : cat === 'bottom' ? o.skirt : o.shoeStraight;
-        add({ id, cat, name: `${IS_OUTFIT_NAMES[o.family] || o.family} ${cat === 'bottom' ? 'skirt' : cat}`, price, tags: (IS_CLOSET_TAGS[o.family] || {})[cat] || [], src: 'tl', tl: o, icon: art });
-      }
+    const name = (id) => id.replace(/_/g, ' ');
+    for (const p of A.items) {
+      const n = +(p.id.match(/^hair_(\d+)/) || [])[1];
+      const tags = p.cat === 'hair' ? IS_CLOSET_HAIR_TAGS[p.id] || [themes[n % themes.length], themes[(n * 5 + 2) % themes.length]]
+        : (famTags[p.fam] || IS_CLOSET_FAMILY_TAGS[p.fam] || [themes[hash(p.id) % themes.length]]);
+      add({ id: p.id, cat: p.cat, kind: p.kind, spot: p.spot, fam: p.fam, long: !!p.long, name: name(p.id), price: price(p.id, p.cat === 'acc' ? 'acc' : p.cat),
+        tags: [...new Set(tags)], art: Object.fromEntries(Object.entries(p.art).map(([k, v]) => [k, A.pics[v]])), pic: A.pics[p.icon] });
     }
-    for (const p of IS_RIG_PIECES) add({ ...p, src: 'rig', icon: null });
+    const M = A.makeup;
+    const mkTags = (id) => {
+      const hit = IS_CLOSET_MAKEUP_TAGS.filter(([re]) => re.test(id)).map(([, t]) => t).slice(0, 2);
+      return hit.length ? hit : [themes[hash(id) % themes.length], themes[(hash(id) >> 3) % themes.length]];
+    };
+    for (const cat of ['brow', 'eyeshadow', 'blush', 'iris', 'lashes']) {
+      for (const r of M[cat]) add({ id: `${cat}:${r}`, cat, kind: cat, name: name(r), price: price(`${cat}:${r}`, 'makeup'), tags: mkTags(r), region: `${cat === 'brow' ? 'makeup/brow' : `makeup/${cat}`}/${r}` });
+    }
+    // lips: one colour on all four mouth shapes (the export spells one 'omble')
+    for (const c of M.lips) {
+      const regions = {};
+      for (const [shape, list] of Object.entries(M.mouth)) {
+        const r = list.find((x) => x === `${shape}_${c}`) || list.find((x) => x === `${shape}_${c.replace('ombre', 'omble')}`);
+        if (r) regions[shape] = `makeup/mouth_${shape}/${r}`;
+      }
+      add({ id: `lips:${c}`, cat: 'lips', kind: 'lips', name: name(c), price: price(`lips:${c}`, 'makeup'), tags: mkTags(c), regions, region: regions.soft_smile });
+    }
   },
   inCat(cat) { return this.items.filter((it) => it.cat === cat); },
+  // A wardrobe tab's pieces (IS_CLOSET_GROUPS).
+  inTab(tab) { return this.items.filter((it) => it.cat === tab.cat && (!tab.kind || it.kind === tab.kind) && (!tab.spot || it.spot === tab.spot)); },
   suits(it, theme) { return !!it && it.tags.includes(theme); },
+  // A category button's or tab's picture: a piece of it, or Tour Loop's for hair and make-up.
+  groupIcon(id) {
+    const pick = IS_WARD_CAT_ICON[id] && this.byId[IS_WARD_CAT_ICON[id]];
+    return pick ? this.icon(pick) : `tour-loop/assets/ui/${id}.webp`;
+  },
+  tabIcon(tab) { const it = this.inTab(tab)[0]; return it ? this.icon(it) : ''; },
+  catIcon(cat) {
+    const g = IS_CLOSET_CATS.find((c) => c.id === cat)?.group || cat;
+    if (g === cat) return this.groupIcon(g);
+    return this.tabIcon({ cat });
+  },
 
-  // A fresh look, and an old save's { hair, makeup, outfit } turned into pieces.
-  freshLook() { return { hair: null, makeup: null, top: null, bottom: null, shoes: null, acc: [] }; },
+  // A fresh look, and an older save's turned into today's pieces.
+  freshLook() { return { ...Object.fromEntries(this.slots.map((c) => [c, null])), acc: [] }; },
+  // An id from an older catalogue: today's id, or null when it is gone.
+  renamed(id) {
+    if (!id || this.byId[id]) return id || null;
+    if (id in IS_CLOSET_RENAMED) return IS_CLOSET_RENAMED[id];
+    const m = id.match(/^(.+)_(top|bottom|shoes)$/);
+    if (m) {
+      const cat = m[2];
+      const it = this.items.find((x) => x.cat === cat && x.fam === m[1] && (cat !== 'bottom' || x.kind === 'skirt')) || this.items.find((x) => x.cat === cat && x.fam === m[1]);
+      return it ? it.id : null;
+    }
+    return null;
+  },
   upgradeLook(l = {}) {
-    const out = { ...this.freshLook(), ...l, acc: Array.isArray(l.acc) ? l.acc.slice() : [] };
+    const out = this.freshLook();
+    if (l.eyes) out.eyes = l.eyes;
+    for (const c of this.slots) out[c] = this.renamed(l[c]);
     if (l.outfit) {
       const fam = l.outfit.replace(/_outfit$/, '');
-      out.top = out.top || `${fam}_top`;
-      out.bottom = out.bottom || `${fam}_bottom`;
-      out.shoes = out.shoes || `${fam}_shoes`;
+      for (const c of ['top', 'bottom', 'shoes']) out[c] = out[c] || this.renamed(`${fam}_${c}`);
     }
-    delete out.outfit;
+    for (const id of Array.isArray(l.acc) ? l.acc : []) {
+      const it = this.byId[this.renamed(id)];
+      if (!it) continue;
+      if (it.cat === 'jacket') out.jacket = out.jacket || it.id;
+      else if (it.cat === 'acc' && !out.acc.some((x) => this.byId[x].spot === it.spot)) out.acc.push(it.id);
+    }
     return out;
   },
   upgradeOwned(list) {
     const out = [];
     for (const id of list || []) {
-      if (/_outfit$/.test(id)) { const fam = id.replace(/_outfit$/, ''); out.push(`${fam}_top`, `${fam}_bottom`, `${fam}_shoes`); } else out.push(id);
+      if (/_outfit$/.test(id)) { const fam = id.replace(/_outfit$/, ''); out.push(...['top', 'bottom', 'shoes'].map((c) => this.renamed(`${fam}_${c}`))); } else out.push(this.renamed(id));
     }
-    return [...new Set(out)];
+    return [...new Set(out.filter(Boolean))];
   },
 
   // Everything she wears from the closet (ids), accessories included.
-  worn(look) { return ['hair', 'makeup', 'top', 'bottom', 'shoes'].map((c) => look[c]).filter(Boolean).concat(look.acc || []); },
+  worn(look) { return this.slots.map((c) => look[c]).filter(Boolean).concat(look.acc || []); },
   wears(look, id) { return this.worn(look).includes(id); },
 
   // ---- theme fit for a city: { fit 0..1, need, girls: [{ have (counted pieces), share 0..1 }] }
@@ -143,42 +224,50 @@ const IsCloset = {
     this.keys[i] = key;
     const data = sk.data;
     const it = (id) => (id ? this.byId[id] || null : null);
-    const hair = it(look.hair);
-    const mk = it(look.makeup);
-    const top = it(look.top);
-    const bottom = it(look.bottom);
-    const shoes = it(look.shoes);
+    const on = Object.fromEntries(this.slots.map((c) => [c, it(look[c])]));
     const accs = (look.acc || []).map(it).filter(Boolean);
-    // retextured template attachments: [template skin, (slot, region) -> image]
+    // retextured template attachments: [template skin, (slot, region) -> image]; later ones win a slot
     const jobs = [];
-    // rig skins worn as they are
-    const asIs = [];
-    if (hair) jobs.push(['hair template', (slot) => ({ 'hair back': hair.tl.back, 'hair base': hair.tl.base, 'hair bangs': hair.tl.bangs })[slot]]);
-    if (mk) { jobs.push(['makeup/eyeshadow', () => mk.tl.eyeshadow]); jobs.push(['makeup/blush', () => mk.tl.blush]); }
-    if (top) {
-      jobs.push(['dressup/top', () => top.tl.top]);
-      if (top.tl.sleeveUpper) jobs.push(['dressup/sleeves upper', () => top.tl.sleeveUpper]);
-      if (top.tl.sleeveLower) jobs.push(['dressup/sleeves lower', () => top.tl.sleeveLower]);
+    const left = (slot) => / L( top)?$/.test(slot);
+    const sleeves = (a) => {
+      if (a.upperL) jobs.push(['dressup/sleeves upper', (slot) => (left(slot) ? a.upperL : a.upperR)]);
+      if (a.lowerL) jobs.push(['dressup/sleeves lower', (slot) => (left(slot) ? a.lowerL : a.lowerR)]);
+    };
+    const { hair, top, jacket, bottom, shoes } = on;
+    if (hair) jobs.push(['hair template', (slot) => ({ 'hair back': hair.art.back, 'hair base': hair.art.base, 'hair bangs': hair.art.bangs })[slot]]);
+    if (top) { jobs.push(['dressup/top', () => top.art.top]); sleeves(top.art); }
+    if (jacket) { jobs.push(['dressup/jacket', () => jacket.art.jacket]); sleeves(jacket.art); }
+    if (bottom?.kind === 'skirt') jobs.push([bottom.long ? 'dressup/skirt long' : 'dressup/skirt short', () => bottom.art.skirt]);
+    else if (bottom) jobs.push([`dressup/${bottom.kind}`, (slot) => (/ L$/.test(slot) ? bottom.art.legL : / R$/.test(slot) ? bottom.art.legR : bottom.art.base)]);
+    if (shoes) jobs.push(['dressup/shoes', (slot, region) => (region.includes('side') ? shoes.art.side : shoes.art.straight)]);
+    for (const a of accs) jobs.push([IS_CLOSET_SPOTS[a.spot].skin, () => a.art.img]);
+    // make-up: atlas regions on the makeup/* templates (lips by the mouth shape the template is)
+    const swaps = [];
+    for (const [cat, skinName] of Object.entries(IS_CLOSET_MAKEUP)) {
+      const m = on[cat];
+      if (m) swaps.push([skinName, (region) => (m.regions ? m.regions[(region.match(/template_mouth_(\w+?)(00)?$/) || [])[1]] : m.region)]);
     }
-    if (bottom?.src === 'tl') jobs.push([bottom.tl.long ? 'dressup/skirt long' : 'dressup/skirt short', () => bottom.tl.skirt]);
-    else if (bottom) asIs.push(...bottom.skins);
-    if (shoes?.src === 'tl') jobs.push(['dressup/shoes', (slot, region) => (region.includes('side') ? shoes.tl.shoeSide : shoes.tl.shoeStraight)]);
-    else if (shoes) asIs.push(...shoes.skins);
-    for (const a of accs) asIs.push(...a.skins);
     // her own parts the pieces replace
     const drop = [];
-    if (top) drop.push(IS_CLOSET_DROP.top);
-    if (bottom) drop.push(IS_CLOSET_DROP.bottom);
-    if (shoes) drop.push(IS_CLOSET_DROP.shoes);
-    for (const a of accs) drop.push(IS_CLOSET_SPOTS[a.spot]);
+    for (const c of ['top', 'jacket', 'bottom', 'shoes']) if (on[c]) drop.push(IS_CLOSET_DROP[c]);
+    for (const a of accs) drop.push(IS_CLOSET_SPOTS[a.spot].drop);
+    const regionOf = (e) => e.attachment.sequence?.regions[0]?.name || e.attachment.region?.name || '';
     const uris = new Set();
     const plan = [];
     for (const [skinName, pick] of jobs) {
       for (const e of data.findSkin(skinName).getAttachments()) {
-        const u = pick(data.slots[e.slotIndex].name, e.attachment.sequence?.regions[0]?.name || '');
+        const u = pick(data.slots[e.slotIndex].name, regionOf(e));
         if (!u) continue;
         uris.add(u);
         plan.push({ e, u });
+      }
+    }
+    const atlas = d.wc.textureAtlas;
+    const swapPlan = [];
+    for (const [skinName, pick] of swaps) {
+      for (const e of data.findSkin(skinName).getAttachments()) {
+        const r = atlas.findRegion(pick(regionOf(e)) || '');
+        if (r) swapPlan.push({ e, r });
       }
     }
     const tex = {};
@@ -194,26 +283,24 @@ const IsCloset = {
       skin.setAttachment(e.slotIndex, e.placeholder, e.attachment);
     }
     for (const { e, u } of plan) skin.setAttachment(e.slotIndex, e.placeholder, TlIdols.retextured(e.attachment, tex[u]));
-    for (const name of asIs) for (const e of data.findSkin(name).getAttachments()) skin.setAttachment(e.slotIndex, e.placeholder, e.attachment);
+    for (const { e, r } of swapPlan) skin.setAttachment(e.slotIndex, e.placeholder, isRegionSwapped(e.attachment, r));
     sk.setSkin(skin);
     sk.setupPoseSlots();
   },
   applyAll() { return Promise.all(TL_IDOLS.map((_, i) => this.apply(i))); },
 
-  // ---- icons: the rig's own pieces cut from its atlas, the outfits' shoes trimmed (their art is a whole
-  // leg), and each girl's own pieces for the "her own" cards. Data URLs (the atlas page is a data URI,
-  // so the canvas stays readable from file://).
+  // ---- icons: make-up cut from the rig's atlas, and each girl's own pieces for the "her own" cards.
+  // Data URLs (the atlas page is a data URI, so the canvas stays readable from file://). Hair and clothes
+  // come with theirs (IS_CLOSET_ART).
   async makeIcons() {
-    const data = TlIdols.list[0]?.wc?.skeleton?.data;
+    const wc = TlIdols.list[0]?.wc;
+    const data = wc?.skeleton?.data;
     if (!data) return;
     const jobs = [];
     for (const it of this.items) {
-      if (it.src === 'rig') {
-        const all = data.findSkin(it.skins[0]).getAttachments();
-        const e = all.find((x) => !/side/.test(x.attachment.sequence?.regions[0]?.name || '')) || all[0];
-        const c = it.legs ? isLegsCanvas(all) : isRegionCanvas(e.attachment);
-        jobs.push(isTrim(c).then((u) => { this.icons[it.id] = u; }));
-      } else if (it.cat === 'shoes') jobs.push(isTrimUri(it.icon).then((u) => { this.icons[it.id] = u; }));
+      if (!it.region) continue;
+      const r = wc.textureAtlas.findRegion(it.region);
+      if (r) jobs.push(isTrim(isRegionCanvas({ region: r })).then((u) => { this.icons[it.id] = u; }));
     }
     for (const def of TL_IDOLS) {
       const own = data.findSkin(`${def.id}/clothes`).getAttachments();
@@ -231,13 +318,24 @@ const IsCloset = {
     }
     await Promise.all(jobs);
   },
-  icon(it) { return this.icons[it.id] || it.icon || ''; },
+  icon(it) { return this.icons[it.id] || it.pic || ''; },
+  // Her own part's picture for a slot (an accessory spot: `acc:<spot>`); '' when she has none there.
   ownIcon(idolId, cat) {
-    if (cat === 'hair' || cat === 'makeup') return TL_LOOKS.own[idolId][cat];
+    const g = IS_CLOSET_CATS.find((c) => c.id === cat)?.group;
+    if (cat === 'hair' || g === 'makeup') return TL_LOOKS.own[idolId][g];
+    if (cat.startsWith('acc:') || cat === 'jacket') return this.icons[`own:${idolId}:${cat}`] || '';
     return this.icons[`own:${idolId}:${cat}`] || TL_LOOKS.own[idolId].outfit;
   },
 };
 
+// A copy of a template attachment drawn with another region of the rig's atlas (make-up).
+function isRegionSwapped(att, region) {
+  const copy = att.copy();
+  if (copy.sequence) copy.sequence.regions[0] = region;
+  else copy.region = region;
+  copy.updateSequence ? copy.updateSequence() : copy.updateRegion();
+  return copy;
+}
 // An atlas region on a canvas, upright.
 function isRegionCanvas(att) {
   const r = att.sequence ? att.sequence.regions[0] : att.region;
@@ -296,21 +394,6 @@ async function isTrim(c) {
   o.height = Math.round(h * k);
   o.getContext('2d').drawImage(c, x0 - m, y0 - m, w, h, 0, 0, o.width, o.height);
   return o.toDataURL();
-}
-function isTrimUri(uri) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 512 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      resolve(isTrim(c));
-    };
-    img.onerror = () => resolve(uri);
-    img.src = uri;
-  });
 }
 
 IsCloset.build();

@@ -248,7 +248,7 @@ const IsMap = {
       const st = this.status(c);
       const best = IsSave.d.cities[c.id];
       const cls = [c.tag, st.ok ? '' : 'locked', best ? 'played' : '', st.ok && c.id === next ? 'next' : '', c.id === here ? 'here' : '', this.sel === c ? 'sel' : ''].join(' ');
-      const lv = IS_RANKED ? (st.rank ? IsRank.badge(st.rank, st.pos, 'pin') : '')   // the positions: the badge it opens at
+      const lv = IS_RANKED ? ''   // the positions: only the lock (the card says the rank it opens at)
         : IsSave.d.level < (c.level || 1) ? `<em class="pinLv">Lv ${c.level}</em>` : '';   // the level it opens at, while short of it
       const ar = IS_RANKED && IsSave.allRounder(c.id) ? '<i class="arStar" title="All-Rounder"></i>' : '';   // Mix cleared here
       const badge = !st.ok ? `<i class="pinLock"></i>${lv}` : best ? `${TlUI.stars(best.stars)}${ar}` : c.id === next ? '<em>NEXT</em>' : '';
@@ -277,7 +277,8 @@ const IsMap = {
     card.classList.toggle('ranked', IS_RANKED);
     // the most a show here can win: every move hit, dressed fully for the theme
     const maxFans = Math.round(c.listeners * (1 + IS_STYLE.fanBonus));
-    const maxCoins = Math.floor(maxFans / 100) * IS_REWARD.coinsPerHundredFans;
+    const starsLeft = 3 - (pos ? IsSave.posStarsOf(c.id, pos) : best?.stars || 0);   // new stars in this part pay too
+    const maxCoins = IS_ECON.showFee + Math.floor(maxFans / 100) * IS_ECON.per100 + starsLeft * IS_ECON.newStar;
     // the comeback's card: the city's concept and theme (the wardrobe's markers are this star)
     card.style.setProperty('--c', theme.color);
     card.innerHTML = `<button class="mcX" id="mcClose" aria-label="Close">&#10005;</button>

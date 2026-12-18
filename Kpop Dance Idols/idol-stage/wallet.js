@@ -74,7 +74,6 @@ const IsWallet = {
   explain() {
     const d = IsSave.d;
     const W = IS_WALLET;
-    const per = IS_REWARD.coinsPerHundredFans;
     TlUI.popup(`<div class="title">Coins</div>
       <div class="wlHave">
         <div class="wlBig"><img src="${W.coin}" alt=""><b>${isFmt(d.coins)}</b><small>coins</small></div>
@@ -85,7 +84,7 @@ const IsWallet = {
         <div class="wlStep"><img src="${W.coin}" alt=""><small>Get coins</small></div><i>&#10140;</i>
         <div class="wlStep"><img src="${W.clothes}" alt=""><small>Buy clothes</small></div>
       </div>
-      <div class="wlRate">Every <img src="${W.heart}" alt="">100 new fans = <img src="${W.coin}" alt="">${per}</div>
+      <div class="wlRate"><img src="${W.show}" alt="">= <img src="${W.coin}" alt="">${IS_ECON.showFee}+ &middot; <img src="${W.heart}" alt="">100 = <img src="${W.coin}" alt="">${IS_ECON.per100} &middot; &#9733; = <img src="${W.coin}" alt="">${IS_ECON.newStar}</div>
       <p class="wlKeep">Fans are never spent: they stay in your fan club!</p>
       <div class="popBtns"><button class="btn" id="wlOk">OK!</button></div>`, { wlOk: () => TlUI.closePopup() });
   },

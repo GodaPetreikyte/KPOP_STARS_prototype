@@ -766,8 +766,9 @@ const IsConcert = {
       return;
     }
     // the positions: stars per city and part first (each part's reward reads them); Mix's first clear is an All-Rounder
+    const partStars = this.position ? Math.max(0, stars - IsSave.posStarsOf(this.city.id, this.position)) : null;   // pay once per part
     const firstHere = this.position ? IsSave.setPosStars(this.city.id, this.position, stars) : false;
-    this.outcome = { stars, fans, showFans, total, ...IsSave.completeConcert(this.city.id, stars, fans) };
+    this.outcome = { stars, fans, showFans, total, ...IsSave.completeConcert(this.city.id, stars, fans, partStars) };
     if (this.position) {
       this.outcome.position = this.position;
       this.outcome.allRounder = firstHere && this.position === 'mix';
@@ -962,7 +963,7 @@ const IsConcert = {
       <p>${this.hits} of ${o.total} moves · best combo ${this.best}</p>
       <div class="rewards">
         <div class="reward"><span class="rwCol"><span class="rwNum"><img class="rwIco" src="${IS_WALLET.heart}" alt="fans"><b id="rwFans">+0</b></span><small>${fansWhy}</small></span></div>
-        <div class="reward"><span class="rwCol"><span class="rwNum"><i class="rwCoin"></i><b id="rwCoins">+0</b></span><small>coins</small></span></div>
+        <div class="reward"><span class="rwCol"><span class="rwNum"><i class="rwCoin"></i><b id="rwCoins">+0</b></span><small>${o.starCoins ? `${o.starCoins / IS_ECON.newStar} new &#9733;` : 'coins'}</small></span></div>
         <div class="reward"><img class="rwIco" src="tour-loop/assets/ui/level.webp" alt="XP">+${o.xp}${xpWhy ? `<small>${xpWhy}</small>` : ''}</div>
       </div>
       ${this.clubHtml(o)}

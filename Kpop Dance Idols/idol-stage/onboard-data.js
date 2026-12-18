@@ -19,16 +19,16 @@ const IS_OB_STEPS = [
 // the wardrobe's own picture for that category. Eyes: the rig's three eye skins.
 const IS_OB_PIECES = {
   hair: ['hair_19', 'hair_11', 'hair_05', 'hair_13'],
-  top: ['graffiti_top', 'butterfly_top', 'holo_top', 'rainbow_top'],
-  bottom: ['graffiti_bottom', 'butterfly_bottom', 'holo_bottom', 'denim_bottom'],
-  shoes: ['graffiti_shoes', 'butterfly_shoes', 'holo_shoes', 'rock_shoes'],
+  top: ['graffiti_top_1', 'butterfly_top_1', 'holo_top', 'rainbow_top'],
+  bottom: ['graffiti_skirt', 'butterfly_skirt', 'holo_skirt', 'denim_skirt_1'],
+  shoes: ['graffiti_shoes', 'butterfly_shoes', 'holo_shoes', 'rock_boots'],
 };
 const IS_OB_EYES = [
   { id: 'mina', sw: '#8a5a3c' },
   { id: 'luna', sw: '#9a6ad8' },
   { id: 'sora', sw: '#4f8fe0' },
 ];
-const IS_OB_START_LOOK = { hair: 'hair_19', top: 'graffiti_top', bottom: 'graffiti_bottom', shoes: 'graffiti_shoes', eyes: 'mina' };
+const IS_OB_START_LOOK = { hair: 'hair_19', top: 'graffiti_top_1', bottom: 'graffiti_skirt', shoes: 'graffiti_shoes', eyes: 'mina' };
 const IS_OB_TABS = [
   { id: 'hair', name: 'HAIR', title: 'Hairstyles', icon: null },
   { id: 'eyes', name: 'EYES', title: 'Eyes', icon: 'onboard/assets/ui/style_tab_eye_color.webp' },
@@ -106,11 +106,11 @@ const IS_OB_ID_TEXT = {
 // runs (keys.js) on the audition's song: `lines` its lyric lines (3 lines, about 20 s; rank 1's notes:
 // taps, rings). `say`/`btn`: the popup before it (the last taste's leads to the pick).
 const IS_OB_TASTES = [
-  { pos: 'dance', say: 'Dancers swipe the moves!' },
+  { pos: 'dance', say: 'Dancers swipe the moves!', title: 'Nice moves!', btn: 'Next: Dance' },
   { pos: 'vocal', say: 'Singers tap the words!', title: 'Lovely voice!', btn: 'Next: Vocal' },
   { pos: 'rap', say: 'Rappers tap the beat!', title: 'Great flow!', btn: 'Next: Rap' },
 ];
-const IS_OB_TASTE = { song: 'mirror', lines: [0, 3] };
+const IS_OB_TASTE = { song: 'mirror', lines: [0, 3], beats: 40 };   // Vocal/Rap: lyric lines; Dance: song beats (3 phrases)
 // The pick, a tile per position (IS_RANKS: icon, colour) with a line under its name.
 const IS_OB_ROLE_SAY = { vocal: 'Sing the words', dance: 'Swipe the moves', rap: 'Tap the beat' };
 // The audition's "so close" tip, per position.

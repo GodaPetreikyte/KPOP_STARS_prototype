@@ -59,7 +59,7 @@ def src(file, desc, old, new):
 src("idol-stage.html", "build: the title",
     "<title>Idol Stage Prototype</title>", "<title>Idol Stage</title>")
 src("idol-stage.html", "assets: the rig with its skeleton trimmed (prep_assets.py)",
-    '<script src="tour-loop/assets/idol-bundle.js"></script>', '<script src="idol-stage/release/build/idol-bundle.js"></script>')
+    '<script src="idol-stage/assets/rig.js"></script>', '<script src="idol-stage/release/build/idol-bundle.js"></script>')
 src("idol-stage.html", "assets: the fonts cut to the characters the page draws (prep_assets.py)",
     '<link rel="stylesheet" href="idol-stage/fonts.css">', '<link rel="stylesheet" href="idol-stage/release/build/fonts.css">')
 src("idol-stage.html", "assets: the songs with quoted keys, for the audio rule (prep_assets.py)",

@@ -62,7 +62,7 @@ def write_table(path, prefix, obj, suffix):
 def page_code():
     html = (ROOT / 'idol-stage.html').read_text(encoding='utf-8')
     srcs = re.findall(r'<script src="([^"]+)"', html)
-    return ''.join((ROOT / s).read_text(encoding='utf-8') for s in srcs if not re.search(r'bundle|looks|vendor', s))
+    return ''.join((ROOT / s).read_text(encoding='utf-8') for s in srcs if not re.search(r'bundle|looks|vendor|assets/', s))
 
 
 def node(*args):
@@ -73,7 +73,7 @@ def node(*args):
 
 
 def rig():
-    prefix, raw, suffix = read_table(ROOT / 'tour-loop/assets/idol-bundle.js')
+    prefix, raw, suffix = read_table(ROOT / 'idol-stage/assets/rig.js')   # the artists' rig (tools/make_idol_stage_rig.py)
     tmp = OUT / 'tmp'
     tmp.mkdir(parents=True, exist_ok=True)
     for key in ('idol.skel', 'idol.atlas'):

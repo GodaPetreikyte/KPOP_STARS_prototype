@@ -545,10 +545,13 @@ const IsTrain = {
       const d = TlIdols.list[i];
       if (d?.shown) TlFx.burst(d.x, d.y - d.h * 0.05, TL_IDOLS[d.i].color, 8);
     }
+    // she does what I do (react.js): the dancers strike the move's key pose
+    const loop = this.opts?.room ? this.phrases[p.phrase]?.clip : IS_MOVES[p.move || this.moveId]?.clips[0];
+    IsReact.pose(this.opts?.solo ? [1] : [0, 1, 2], loop, quality, this.spb);
     this.hits++;
     if (quality === 'perfect') this.perfects++;
     this.roundHits++;
-    if (this.opts?.room) {
+    if (this.opts?.room && !this.opts.onDone) {   // the onboarding's taste (opts.onDone): no rank points
       const n = quality === 'perfect' ? IS_RANK.perfect : IS_RANK.hit;
       this.runPts += n;
       const gd = IsSwipe.parts(p)[0];
@@ -768,6 +771,23 @@ const IsTrain = {
     TlHand.hide();
     const pos = this.opts.room;
     const S = IS_TRAIN.stars;
+    const onDone = this.opts.onDone;
+    if (onDone) {   // the onboarding's taste: its moves learned (a star each, no coins, no XP, no rank points), on to what is next
+      const share = this.total ? this.hits / this.total : 1;
+      for (const m of new Set(this.prompts.map((p) => p.move))) {
+        IsSave.learnMove(m);
+        IsSave.d.moveStars[m] = Math.max(1, IsSave.moveStarsOf(m));
+      }
+      IsSave.write();
+      this.prompts = [];
+      this.callOut('', '', false);
+      $('lessonReps').innerHTML = '';
+      TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 70);
+      TlAudio.sfxCheer();
+      this.result = { stars: share >= S.three ? 3 : share >= S.two ? 2 : 1, share, coins: 0, perfects: this.perfects, pts: 0 };
+      onDone(this.result);
+      return;
+    }
     const starsOf = (share) => (share >= S.three ? 3 : share >= S.two ? 2 : 1);
     const byMove = {};
     for (const p of this.prompts) {
@@ -822,6 +842,7 @@ const IsTrain = {
     this.handKey = null;
     this.intro = null;
     IsRank.introBubble(null, null, null);
+    IsReact.clear([0, 1, 2]);
     IsTrace.clear();
     IsSwipe.clear();
     TlHand.hide();

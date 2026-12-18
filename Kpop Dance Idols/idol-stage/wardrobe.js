@@ -29,7 +29,7 @@ const IS_WARD_LEFT_OF = 76;
 const IS_WARD_REACT = ['kpop pose one shots/01 pose 2', 'kpop pose one shots/02 pose 4', 'kpop pose one shots/03 pose 1', 'kpop pose one shots/04 pose 3'];
 const IS_WARD_CHEER = 'kpop pose one shots/04 pose 1';
 // The category buttons' pictures: Tour Loop's for hair and make-up, a piece of the closet for the rest.
-const IS_WARD_CAT_ICON = { top: 'butterfly_top', bottom: 'doll_bottom', shoes: 'rainbow_shoes', acc: 'butterfly_earrings' };
+const IS_WARD_CAT_ICON = { top: 'butterfly_top_1', bottom: 'doll_skirt', shoes: 'rainbow_shoes', acc: 'butterfly_earrings' };
 
 // spotlight-mix's baked faces, by path (Tour Loop's TL_FACES).
 const IS_FACES = { luna: 'spotlight-mix/assets/faces/purple.png', mina: 'spotlight-mix/assets/faces/pink.png', sora: 'spotlight-mix/assets/faces/blue.png' };
@@ -37,6 +37,7 @@ const IS_FACES = { luna: 'spotlight-mix/assets/faces/purple.png', mina: 'spotlig
 const IsWardrobe = {
   on: false,
   idol: 1, cat: 'top', cam: null, react: 0,
+  group: 'top', tab: 'top',   // the category button and its tab shown (IS_CLOSET_GROUPS); cat: that tab's slot
   comeback: null,   // the city being dressed for, or null (dressing up at home)
   done: [],         // per idol: she already has all the theme pieces she wants (to cheer once)
   full: false,      // the group fits the theme fully (to cheer once)
@@ -66,7 +67,7 @@ const IsWardrobe = {
     IsPrep.leave();
     TlUI.closePopup();
     this.idol = i;
-    if (cat) this.cat = cat;
+    if (cat) this.openCat(cat);
     this.comeback = comeback;
     this.on = true;
     document.body.dataset.phase = 'wardrobe';
@@ -152,7 +153,7 @@ const IsWardrobe = {
   },
   target() {
     const u = TlUI.H / 100;
-    const v = IS_WARD_VIEW[this.cat];
+    const v = IS_WARD_VIEW[this.group];
     const x = (2 * u + (TlUI.W - IS_WARD_LEFT_OF * u)) / 2;   // left of the categories beside the panel
     const fy = (IS_WARD_BODY.feet - IS_WARD_BODY.h * v.at) * u;
     return { z: v.z, x, fy, ty: v.y * u };
@@ -214,18 +215,28 @@ const IsWardrobe = {
     }).join('');
     for (const b of $('wardIdols').children) b.onclick = () => { TlAudio.sfxTap(); this.switchTo(+b.dataset.i); };
     // the categories; in a comeback a star on those where she wears something in the theme
-    $('wardCats').innerHTML = IS_CLOSET_CATS.map((k) => {
-      const pic = IS_WARD_CAT_ICON[k.id] ? IsCloset.icon(IsCloset.byId[IS_WARD_CAT_ICON[k.id]]) : `tour-loop/assets/ui/${k.id}.webp`;
-      const ids = k.id === 'acc' ? look.acc : [look[k.id]];
-      const star = vibe && ids.some((id) => IsCloset.suits(IsCloset.byId[id], vibe)) ? `<i class="catStar" style="background-color:${theme.color}"></i>` : '';
-      return `<button class="wardCat ${k.id === this.cat ? 'on' : ''}" data-c="${k.id}"><img src="${pic}" alt="">${k.name}${star}</button>`;
+    const inGroup = (g) => IsCloset.worn(look).filter((id) => g.tabs.some((t) => t.cat === IsCloset.byId[id]?.cat));
+    $('wardCats').innerHTML = IS_CLOSET_GROUPS.map((g) => {
+      const star = vibe && inGroup(g).some((id) => IsCloset.suits(IsCloset.byId[id], vibe)) ? `<i class="catStar" style="background-color:${theme.color}"></i>` : '';
+      return `<button class="wardCat ${g.id === this.group ? 'on' : ''}" data-c="${g.id}"><img src="${IsCloset.groupIcon(g.id)}" alt="">${g.name}${star}</button>`;
     }).join('');
-    for (const b of $('wardCats').children) b.onclick = () => { TlAudio.sfxTap(); this.cat = b.dataset.c; this.render(); };
-    $('wardTitle').textContent = IS_CLOSET_CATS.find((k) => k.id === this.cat).title;
-    // her own part, then the closet's pieces
-    const ownWorn = this.cat === 'acc' ? !look.acc.length : !look[this.cat];
-    const cards = [`<button class="item orig ${ownWorn ? 'worn' : ''}" data-id=""><img src="${IsCloset.ownIcon(def.id, this.cat)}" alt="her own"><span class="ownTag">Her own</span></button>`];
-    for (const it of IsCloset.inCat(this.cat)) {
+    for (const b of $('wardCats').children) b.onclick = () => { TlAudio.sfxTap(); this.openCat(b.dataset.c); this.render(); };
+    // its tabs, when it has more than one
+    const group = IS_CLOSET_GROUPS.find((g) => g.id === this.group);
+    const tab = this.tabNow();
+    const tabName = (t) => t.title || IS_CLOSET_CATS.find((k) => k.id === t.cat).title;
+    $('wardTabs').innerHTML = group.tabs.length < 2 ? '' : group.tabs.map((t) => {
+      const star = vibe && IsCloset.inTab(t).some((it) => IsCloset.wears(look, it.id) && IsCloset.suits(it, vibe)) ? `<i class="catStar" style="background-color:${theme.color}"></i>` : '';
+      return `<button class="wardTab ${t.id === this.tab ? 'on' : ''}" data-t="${t.id}"><img src="${IsCloset.tabIcon(t)}" alt="">${t.name || IS_CLOSET_CATS.find((k) => k.id === t.cat).name}${star}</button>`;
+    }).join('');
+    for (const b of $('wardTabs').children) b.onclick = () => { TlAudio.sfxTap(); this.tab = b.dataset.t; this.cat = this.tabNow().cat; this.render(); };
+    const list = IsCloset.inTab(tab);
+    $('wardTitle').innerHTML = `${tabName(tab)}<small>${list.length}</small>`;
+    // her own part (none, on an accessory spot she has nothing on), then the closet's pieces
+    const ownWorn = this.cat === 'acc' ? !look.acc.some((id) => IsCloset.byId[id]?.spot === tab.spot) : !look[this.cat];
+    const ownPic = IsCloset.ownIcon(def.id, this.cat === 'acc' ? `acc:${tab.spot}` : this.cat);
+    const cards = [`<button class="item orig ${ownWorn ? 'worn' : ''}" data-id="">${ownPic ? `<img src="${ownPic}" alt="her own">` : '<span class="none">&#10006;</span>'}<span class="ownTag">Her own</span></button>`];
+    for (const it of list) {
       const worn = this.cat === 'acc' ? look.acc.includes(it.id) : look[this.cat] === it.id;
       const star = vibe && IsCloset.suits(it, vibe) ? `<span class="theme" style="background-color:${theme.color}"></span>` : '';
       const others = vibe ? TL_IDOLS.filter((x, i) => i !== this.idol && IsCloset.wears(d.looks[x.id], it.id)) : [];
@@ -249,6 +260,17 @@ const IsWardrobe = {
       $('wardTheme').classList.toggle('full', fit.fit >= 1 - 1e-6);
     }
   },
+
+  // A category button (a group id) or a slot / tab id: its group and tab, the first tab of a group.
+  openCat(id) {
+    const g = IS_CLOSET_GROUPS.find((x) => x.id === id) || IS_CLOSET_GROUPS.find((x) => x.tabs.some((t) => t.id === id || t.cat === id));
+    if (!g) return;
+    const t = g.tabs.find((x) => x.id === id) || g.tabs.find((x) => x.cat === id) || g.tabs[0];
+    this.group = g.id;
+    this.tab = t.id;
+    this.cat = t.cat;
+  },
+  tabNow() { return IS_CLOSET_GROUPS.find((g) => g.id === this.group).tabs.find((t) => t.id === this.tab); },
 
   // Buy first if needed; tapping what she wears takes it off (her own part comes back).
   pick(id, el) {
@@ -278,7 +300,7 @@ const IsWardrobe = {
         if (res === 'bought') { TlAudio.sfxCoin(); TlUI.flash('wardCoinPill', 'bump'); }
       }
     }
-    IsSave.setLook(def.id, this.cat, next);
+    IsSave.setLook(def.id, this.cat, next, this.tabNow().spot || null);
     IsCloset.apply(this.idol);
     TlAudio.sfxWear();
     const idol = TlIdols.list[this.idol];

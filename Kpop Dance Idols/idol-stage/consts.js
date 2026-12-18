@@ -13,6 +13,11 @@
 // One clip per move, none shared: the dance the idols show in Training is the one they dance on stage
 // (in Seoul: other cities dance their own variation, the comeback's stage.choreo, comebacks.js).
 // (MS_CLIPS: move-sketch's names for the loop dances, tour-loop/ms/consts.js.)
+// The rig's idles: the artists' rig (assets/rig.js) has them as `idle/<mood>/idle NN`, not Tour Loop's
+// `idles/*` (tour-loop.html still loads the older rig), so each idol's loop is set here.
+const IS_IDLE = { happy: 'idle/cheerful/idle 01', calm: 'idle/calm/idle 01', look: 'idle/playful/idle 01' };
+for (const d of TL_IDOLS) d.idle = { luna: IS_IDLE.calm, mina: IS_IDLE.happy, sora: IS_IDLE.look }[d.id];
+
 const IS_MOVES = {
   up: { name: 'Hands Up', kind: 'basic', dirs: { L: [0, -1], R: [0, -1] }, clips: [MS_CLIPS.high.clip] },     // ↑↑
   down: { name: 'Drop', kind: 'basic', dirs: { L: [0, 1], R: [0, 1] }, clips: [MS_CLIPS.knee.clip] },        // ↓↓
@@ -191,9 +196,17 @@ const IS_COMBO_TIERS = [
 // ---- the show
 // Stars come only from missed prompts: at most `three` of them missed -> 3, at most `two` -> 2, else 1.
 const IS_STARS = { three: 0.1, two: 0.3 };
-// A show's rewards, from its fans (the outfit's bonus included): 1 XP per `xpPerFans` fans and
-// `coinsPerHundredFans` coins per full hundred; plus `xpPerNewStar` for each star above the city's best (once).
-const IS_REWARD = { xpPerFans: 10, xpPerNewStar: 25, coinsPerHundredFans: 5 };
+// A show's XP, from its fans (the outfit's bonus included): 1 XP per `xpPerFans` fans; plus `xpPerNewStar`
+// for each star above the city's best (once).
+const IS_REWARD = { xpPerFans: 10, xpPerNewStar: 25 };
+// Coins (design/ideas/coin-economy.md; tools/coin_sim.py checks them against the closet's 10,445):
+//   a show       `showFee` every time, plus `per100` per full hundred fans, plus `newStar` per star above
+//                the best in that city in that part (Vocal, Dance, Rap and Mix each earn their own, once);
+//   a Training run  `run` times its share of hits (the same in every room, whatever its points);
+//   levels       a new title's and every 10th endless level's (IS_LEVEL_COINS, ranks.js).
+// An average player makes about 18 a minute in either mode and can afford the whole closet in about 10
+// hours (4-6 weeks of short days).
+const IS_ECON = { showFee: 12, per100: 1, newStar: 12, run: 14 };
 // The level curve: XP from level L to L+1 = base + step * (L - 1) (100, 150, 200, ...).
 const IS_LEVEL = { base: 100, step: 50 };
 function isXpForLevel(level) { return IS_LEVEL.base + IS_LEVEL.step * (level - 1); }
@@ -201,7 +214,7 @@ const IS_INTRO = { walkSec: 3.2, walkDelay: 0.6, bob: 0.012, dark: 0.16 };
 const IS_POSES = {
   start: ['kpop pose idles/01 pose 2 loop', 'kpop pose idles/02 pose 1 loop', 'kpop pose idles/01 pose 3 loop'],
   end: ['kpop pose one shots/03 pose 4', 'kpop pose one shots/04 pose 1', 'kpop pose one shots/02 pose 3'],
-  walk: 'idles/idle happy',
+  walk: IS_IDLE.happy,
 };
 // The final cheer, on the player's swipe up: each girl reaches both arms up (the rig has no cheer or hug
 // clip; these are the dance one-shots' moments with both wrists highest above the head, measured from
@@ -309,11 +322,11 @@ const IS_LIFE = {
 };
 // handUp, heart and poses are still poses that key only some bones (the rest stays in her setup pose).
 const IS_LIFE_CLIPS = {
-  walk: 'idles/idle calm',
-  rest: ['01 old/moonlet idles/calm breathing (solo 00)', 'idles/idle calm', 'idles/idle look around'],
+  walk: IS_IDLE.calm,
+  rest: ['01 old/moonlet idles/calm breathing (solo 00)', IS_IDLE.calm, IS_IDLE.look],
   accents: ['01 old/moonlet idles/hand behind head (social 03)', '01 old/moonlet idles/shy (social 09)',
     '01 old/moonlet idles/yawn stretch (solo 01)', '01 old/moonlet idles/giggle (social 02)'],
-  talk: ['01 old/moonlet idles/giggle (social 02)', '01 old/moonlet idles/hand behind head (social 03)', 'idles/idle happy'],
+  talk: ['01 old/moonlet idles/giggle (social 02)', '01 old/moonlet idles/hand behind head (social 03)', IS_IDLE.happy],
   hum: ['01 old/moonlet singing/singing 01', '01 old/moonlet singing/singing 02', '01 old/moonlet singing/singing 03',
     '01 old/moonlet singing/singing 04', '01 old/moonlet singing/singing 05', '01 old/moonlet singing/singing 06'],
   giggle: '01 old/moonlet idles/giggle (social 02)',
@@ -329,14 +342,14 @@ const IS_CHAT = ['💬', '♪', '💕', '😄', '⭐', '✨', '👗', '🎤', 'H
 const IS_MOOD = {
   sec: 150, emoteGap: [7, 12], excitedShare: [0.2, 0.3, 0.55, 0.8],
   excited: {
-    rest: ['idles/idle happy'],
+    rest: [IS_IDLE.happy],
     accents: ['01 old/dance/02 point and cheer', '01 old/moonlet idles/giggle (social 02)', '01 old/kpop moves/01 shoulder bounce point'],
     says: ['Yay!', 'We did it!', 'Next city?', '🎉', 'Again, again!', 'So fun!', '✨'],
     greet: ['We did it!!', 'Best show ever!', 'Yay!'],
     speed: 1.1,
   },
   tired: {
-    rest: ['01 old/moonlet idles/calm breathing (solo 00)', 'idles/idle calm'],
+    rest: ['01 old/moonlet idles/calm breathing (solo 00)', IS_IDLE.calm],
     accents: ['01 old/moonlet idles/yawn stretch (solo 01)'],
     says: ['So tired…', 'Zzz…', '😴', 'My feet…', '*yawn*', 'Nap time?'],
     greet: ['Phew…', 'So tired…', '*yawn*'],

@@ -206,6 +206,23 @@ over the stage). Now the **Mix** mode of the ranks prototype (below), which adds
 - Measured (headless, autoplay, Seoul): 21 tiles in beats 56–88 and 13 swipes, 34 of 34 hit, 3 stars;
   real taps through the stage's touch layer hit all 21 tiles.
 
+## She does what I do: the character reactions prototype (`react.js`)
+
+*Design: `design/ideas/character-response.md`, from `loop-revamp-2026-12-18-character-response.md`.*
+Every judged input moves the player's character, over the loop she is already on, so the beat under
+it never breaks (track 0 the loop, track 1 the body's reaction, track 2 the mouth; mixed in over 0.08 s,
+out over 0.3 s; `IS_REACT`):
+- **Dance** (Training rooms and lessons): the dancers strike the move's key pose (`isPoseOf` the phrase's
+  loop clip), held ¾ of a beat, a PERFECT 1¼. The concert's own hit pose (`strikePose`) does the same.
+- **Vocal** (the Vocal room, Melody Keys): a tap is a stretch of a singing loop (4 variants in turn) and
+  her mouth opening; a PERFECT, she reaches to the crowd. A hold or a slide: her arm rises slowly while
+  the finger stays down and her mouth stays open; kept to its end she reaches to the crowd, let go early
+  the arm comes down.
+- **Rap** (the Rap room): a tap is a fist pump or a point up (in turn); a PERFECT, a point and cheer.
+- A miss plays nothing: her loop goes on. A reaction within 0.16 s of the last one on her is skipped
+  (rap rings every half beat).
+Not yet: a concert's vocal and rap stretches (`sections.js`), the combo face, signature sets.
+
 ## Pick your position: the ranks prototype (`ranks.js`, `pads.js`)
 
 `design/ideas/pick-your-position.md`, all four build stages: you pick one position for a concert
@@ -233,8 +250,9 @@ learning, level locks, Seoul's vocal section) to compare.
   end:** past Lv 13 (the last title) each level is `IS_LEVEL_ENDLESS` (1.6) more runs, so a player can be
   Legend Vocalist Lv 50. Most levels only raise the number; the grind is the point.
 - **Coins for the big steps** (`IS_LEVEL_COINS`, `IsRank.levelReward`, paid in `IsRank.add`): a new title
-  pays 100 / 200 / 300 / 500 (silver, gold, crystal, rainbow), and every 10th endless level (Lv 20, 30,
-  40…) pays 150. The run's end shows "+200 Star Singer!" and the coin pills count it up.
+  pays 30 / 60 / 90 / 150 (silver, gold, crystal, rainbow), and every 10th endless level (Lv 20, 30,
+  40…) pays 50. The run's end shows "+60 Star Singer!" and the coin pills count it up. Every run also
+  pays `IS_ECON.run` (14) times its share of hits, the same in every room (see "Progression and balance").
 - **Titles** (`ladder[].level`), bronze → silver → gold → crystal → rainbow at levels 1, 4, 7, 10, 13:
   Rookie Vocalist → Rising Voice → Star Singer → Crystal Voice → Legend Vocalist; Rookie Dancer → Groove
   Maker → Main Dancer → Dance Machine → Legend Dancer; Rookie Rapper → Beat Starter → Flow Rider → Mic
@@ -333,17 +351,29 @@ idea's comeback brief).
     "Progression and balance"). The theme bar shows the bonus as fans, never as a percentage:
     "+150 bonus fans", and under it "full match: +300".
   - A full fit unlocks the theme's finale (flames for ROCK, sparklers for the rest).
-- **The closet** (`closet.js`). Six categories: hair, makeup, top, bottom, shoes and accessories ("bling").
-  Pieces mix freely, and a category she hasn't changed keeps her own clothes.
-  - Tour Loop's 8 outfits are split into their top, skirt and shoes.
-  - The rig's own art adds plaid cargo pants, mermaid shorts, a long neon skirt, a tutu, fairy boots,
-    and the accessories: cat ears, butterfly earrings, neon shades, a choker, a chain belt and a gold
-    jacket. Accessories stack, one per body spot.
-  - Each piece suits one or more themes (`IS_CLOSET_TAGS`, `IS_RIG_PIECES`). Every theme has at least
-    two pieces in every category.
-  - An outfit's price is split over its pieces (top 40%, bottom 35%, shoes 25%). Free from the start:
-    hair_19, hair_11, hair_05, natural make-up and the Street outfit's pieces; the onboarding's picks are
-    hers to keep too.
+- **The closet** (`closet.js`): the artists' character rig and its whole dress-up catalogue, 319 pieces.
+  Pieces mix freely, and a slot she hasn't changed keeps her own part.
+  - **The rig** (`assets/rig.js`) is the artists' Spine 4.3 export (`new rig/Export 4_3`), put in by
+    `tools/make_idol_stage_rig.py`. Only Idol Stage loads it: Tour Loop and Idol Debut keep the older
+    `tour-loop/assets/idol-bundle.js`. Its idles are now `idle/<mood>/idle NN`, so Idol Stage sets each
+    idol's own (`IS_IDLE`, `consts.js`).
+  - **Hair and clothes** (`assets/closet-art.js`, from the same script): each piece's images at the atlas's
+    scale, put on the rig's template attachments, with its icon. Hair 35; tops 33, jackets 11 (their
+    sleeves come with them); skirts 26, pants 4, shorts 4; shoes 24; and the accessories, one per body
+    spot: hair bling 17, earrings 20, glasses 8, necklaces 11, belts 18.
+  - **Make-up** needs no images: brows 40, eyeshadow 20, lips 22 (one colour on all four mouth shapes),
+    cheeks 13, eye colour 8 and lashes 5 are regions of the rig's own atlas, swapped onto its `makeup/*`
+    templates.
+  - **The wardrobe** keeps its six buttons (hair, make-up, top, bottom, shoes, bling); a button with more
+    than one slot or cut shows tabs above the cards (`IS_CLOSET_GROUPS`).
+  - **Themes:** clothes by family (a theme's families in `TL_THEMES`, else `IS_CLOSET_FAMILY_TAGS`), hair by
+    `IS_CLOSET_HAIR_TAGS`, make-up by the words in its name. Every theme has pieces in every main slot.
+  - **Prices:** the economy plan's tiers (`IS_CLOSET_PRICE`, design/ideas/coin-economy.md): make-up 10–25,
+    shoes and accessories 20–35, tops and bottoms 35–60, hair 50–80, jackets 80–120. The whole closet is
+    10,445 coins. Free from the start: hair_19, hair_11, hair_05 and the graffiti top, skirt and shoes; the
+    onboarding's picks are hers to keep too.
+  - **Older saves:** their pieces are renamed to today's (`IsCloset.renamed`, `IS_CLOSET_RENAMED`): an
+    outfit's top, bottom and shoes go to its family's; the old make-up sets are gone.
 
 ## Progression and balance
 
@@ -362,7 +392,14 @@ clothes → a better outfit match → more fans.** The numbers are in `consts.js
 - **The fan club** (`IsSave.d.fans`): every fan won at every show, added up (replays too). A save from
   before it starts from the sum of each city's best show. Fans are never spent: they measure how popular the
   group is, and reaching a size unlocks something to make (see "The fan club and its unlocks").
-- **Coins:** 5 per full 100 fans, plus practice coins (below). The wardrobe is the only place to spend them.
+- **Coins** (`IS_ECON`, `consts.js`), sized to the closet (10,445) with `tools/coin_sim.py`:
+  - a show: 12, plus 1 per full 100 fans, plus 12 for each star above the best in that city **in the part
+    played** (Vocal, Dance, Rap and Mix each pay their own stars, once: 7 cities × 4 parts × 3 stars = 1,008);
+  - a Training run: 14 times its share of hits (about 12), whatever room, plus the level coins above;
+  - practice coins (below).
+  An average player (85% hits, half a theme match, a show then two runs) makes about 18 coins a minute
+  either way: about 13% of the closet after an hour, a quarter after two, all of it after about 10 hours
+  (4–6 weeks of 15–20 minute days). The wardrobe is the only place to spend them.
 - **XP:** 1 per 10 fans, plus 25 for each new star in a city (stars above its best, so only once).
   Lessons give 10 XP per new lesson star. Replays pay in full, apart from the star bonus.
 - **Practice coins:** 15 per new song star (Melody Keys), 5 per new move star (lessons, Studio), once
@@ -377,27 +414,26 @@ clothes → a better outfit match → more fans.** The numbers are in `consts.js
 - **What is locked by what.** Only cities need a level. Clothes need only coins, and lessons open with
   the cities.
 
-  | City | Needs level | Also needs | Listeners | Max fans with a full match | Coins, perfect show (no / full match) | XP, perfect show (no / full match) + new stars |
+  | City | Needs level | Also needs | Listeners | Max fans with a full match | Coins, perfect show (no / full match) + 12 per new star in the part | XP, perfect show (no / full match) + new stars |
   |---|---|---|---|---|---|---|
-  | Seoul | 1 | First Steps lesson | 600 | 900 | 30 / 45 | 60 / 90 + 75 |
-  | Tokyo | 2 | Seoul played, Swirls lesson | 900 | 1350 | 45 / 65 | 90 / 135 + 75 |
-  | Shanghai | 3 | Tokyo played, Twirls lesson | 1200 | 1800 | 60 / 90 | 120 / 180 + 75 |
-  | Sydney | 4 | Shanghai played | 1500 | 2250 | 75 / 110 | 150 / 225 + 75 |
-  | Paris | 5 | Sydney played | 1900 | 2850 | 95 / 140 | 190 / 285 + 75 |
-  | London | 7 | Paris played | 2400 | 3600 | 120 / 180 | 240 / 360 + 75 |
-  | New York | 8 | London played | 3000 | 4500 | 150 / 225 | 300 / 450 + 75 |
+  | Seoul | 1 | First Steps lesson | 600 | 900 | 18 / 21 | 60 / 90 + 75 |
+  | Tokyo | 2 | Seoul played, Swirls lesson | 900 | 1350 | 21 / 25 | 90 / 135 + 75 |
+  | Shanghai | 3 | Tokyo played, Twirls lesson | 1200 | 1800 | 24 / 30 | 120 / 180 + 75 |
+  | Sydney | 4 | Shanghai played | 1500 | 2250 | 27 / 34 | 150 / 225 + 75 |
+  | Paris | 5 | Sydney played | 1900 | 2850 | 31 / 40 | 190 / 285 + 75 |
+  | London | 7 | Paris played | 2400 | 3600 | 36 / 48 | 240 / 360 + 75 |
+  | New York | 8 | London played | 3000 | 4500 | 42 / 57 | 300 / 450 + 75 |
 
   Swirls opens after Seoul and Twirls after Tokyo.
 - **The expected path** for an average player (about 85% of moves hit, half an outfit match, about 2.5
   stars, so about the listeners in fans): the onboarding leaves 30 XP. Then Seoul gives level 2, Tokyo
   level 3, Shanghai level 4, Sydney level 5 and Paris level 6. London (level 7) and New York (level 8)
-  each take about one or two replays, or a better outfit. A full match pays 50% more XP and coins.
-- **Coins over the tour:** 100 at the start, about 575 from a first pass and about 300 to 450 from the
-  replays, against 1475 for the whole closet.
+  each take about one or two replays, or a better outfit. A full match pays 50% more XP and more coins.
+- **Coins over the tour:** 100 at the start; see Coins above for the pace against the 10,445 closet.
 - **On screen:**
   - The level pills (hub and map) show an XP bar.
   - A locked pin shows its level ("Lv 7"), and its card says "Reach Lv 7" with the bar.
-  - The card shows the most a show there can win: "up to 900 fans", "up to 45 coins", and "★ outfit =
+  - The card shows the most a show there can win: "up to 900 fans", "up to 57 coins" (the stars still to win in the part included), and "★ outfit =
     more fans!".
   - After a show that levels up, a level-up popup names the cities it opened.
 - **Coins on screen** (`wallet.js`):
@@ -501,7 +537,7 @@ and the wardrobe all have a way home to it.
   A karaoke bar at the bottom (`lyrics.js`) shows original sing-along lyrics: a line a phrase, each word
   filling gold as it is sung (its share of the line by syllables), the next line under it, looping with
   the song. Lyrics and timing are in `IS_LYRICS`.
-- **Wardrobe** (`wardrobe.js`, Tour Loop's style screen, forked). The closet's six categories, just for
+- **Wardrobe** (`wardrobe.js`, Tour Loop's style screen, forked). The closet's six categories and their tabs, just for
   dressing the girls up at home; no theme shows here. A piece is bought once with coins, then is free
   for all three; with too few coins, the price shakes. Looks are kept, so a look put together at home
   still counts at the next comeback.
@@ -522,9 +558,13 @@ in `onboard-data.js`, art copied to `onboard/assets/`) and Idol Stage's own trai
    `IsSave.d.looks.mina` (with a new `eyes` field), and her name replaces Mina's everywhere. The pieces
    she debuts in are hers to keep in the wardrobe.
 2. **Training: a taste of each position**, her alone (`IS_OB_TASTES`), so she has tried all three before
-   she chooses. **Dance**: the first lesson, ←→, ↓↓, ↑↑ (it counts as the First Steps lesson). **Vocal**
-   and **Rap**: short Training room runs (`IsKeys.start` with `solo` and `onDone`; 3 lines of Mirror
-   Mirror, about 20 s each, rank 1 notes). Their points count towards those ranks. Each popup says what
+   she chooses. **Dance**: a Training Dance room run of ←→, ↓↓, ↑↑ mixed (no tracing,
+   no lesson HUD); the hint hand swipes along each move's arrows until 2 of it are hit
+   (`IS_RANK.handHits`); 3 phrases, 6 swipes (`IS_OB_TASTE.beats`); at its end all three are
+   learned (a star each). **Vocal** and **Rap** (the hint hand taps the first 3 notes,
+   `IS_KEYS.teachHits`): short Training room runs (`IsKeys.start` with `solo` and `onDone`; 3 lines of
+   Mirror Mirror, about 20 s each, rank 1 notes). The tastes give no rank points, XP or coins: each
+   popup shows the Rookie title of that position (its badge) and that's all. Each popup says what
    the next one is ("Singers tap the words! Try it!"). The step is saved as `training.<taste>`, so a
    reload resumes at that taste. Then **"Which one felt like you?"**, a tile per position. The pick is
    `IsSave.d.me.role`, and the map card's part starts on it.
@@ -633,6 +673,7 @@ fail on it too. It checks:
 | `swipe.js` | `IsSwipe`: pointer input, guides, trails, the shared swipe rules (`judge`) |
 | `trace.js` | `IsTrace`: Training's tracing pad, the swipe's tracks with numbered dots, the fill and the pacing heart |
 | `crowd.js` | `IsCrowd`: listener silhouettes that light up as fans |
+| `react.js` | `IsReact`: she does what I do. Each judged input plays a short reaction on the player's character over her loop (track 1 the body, track 2 the mouth): Dance the move's key pose, Vocal a singing gesture and the mouth (a hold raises her arm until let go), Rap a fist pump or a point. Wired into the Training rooms and lessons and the Vocal and Rap rooms; the concert keeps its own hit pose for now (`design/ideas/character-response.md`) |
 | `concert.js` | `IsConcert`: the phase machine intro → ready → lights → play → finale → outro → results |
 | `training.js` | `IsTrain`: Training, the picker and a lesson's trace → on the beat → learned steps |
 | `world.js` | `IS_LAND`, `IS_SEAS`: the map's coastlines, data only |
@@ -650,7 +691,8 @@ fail on it too. It checks:
 | `sections.js` | `IsSections`: the concert's position (Vocal or Rap over the whole song, or Mix's switching sections), the switch's cue |
 | `prep.js` | `IsPrep`: the comeback prep board, song → dance → dress up → on stage |
 | `hub.js` | `IsHub`: the lounge, its camera, top bar, settings and the jukebox |
-| `closet.js` | `IsCloset`: every piece and its themes, putting a look on the rig, icons, the theme fit |
+| `closet.js` | `IsCloset`: every piece and its themes and price, putting a look on the rig, icons, the theme fit |
+| `assets/rig.js`, `assets/closet-art.js` | generated by `tools/make_idol_stage_rig.py`: the artists' rig (`TL_IDOL_RAW`) and the hair and clothes art (`IS_CLOSET_ART`) |
 | `wardrobe.js` | `IsWardrobe`: Tour Loop's style screen, forked: dressing up at home, and the comeback |
 | `onboard-data.js` | the onboarding's tables (`IS_OB_*`) and the logo, like and bio-card HTML |
 | `onboard.js` | `IsOnboard`: the first-time onboarding, create → training (Dance, Vocal, Rap tastes, then the pick) → audition → members → name → logo |

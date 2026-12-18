@@ -81,7 +81,7 @@ const IS_LEVEL_RUNS = [0, 1, 2, 3, 4.2, 5.4, 6.6, 8, 9.4, 10.8, 12.4, 14, 15.6];
 const IS_LEVEL_ENDLESS = 1.6;
 // Coins for the big steps: a new title (by its rank: silver, gold, crystal, rainbow), and every `every`-th
 // level past the last title (Lv 20, 30, 40...). `ahead`: endless levels the track shows past hers.
-const IS_LEVEL_COINS = { title: [0, 100, 200, 300, 500], every: 10, endless: 150, ahead: 6 };
+const IS_LEVEL_COINS = { title: [0, 30, 60, 90, 150], every: 10, endless: 50, ahead: 6 };   // tools/coin_sim.py
 // A new input's first one in a room run (keys.js for Vocal and Rap, training.js for Dance): the run
 // freezes `early` beats before it lands (on its beat), a bubble names it and says what to do (`say`;
 // Dance: IsTrain.howTo), the hint hand does it, and the player's own tap, press or swipe goes on with the
@@ -387,6 +387,9 @@ const IsRank = {
   // r: { pos, hits, total, pts, coins, stars }; btns: { again, back }. Returns the change (add's).
   runEnd(r, btns) {
     const got = this.add(r.pts, r.pos);
+    const runCoins = Math.round((IS_ECON.run * r.hits) / Math.max(1, r.total));   // the run's own pay (IS_ECON)
+    if (runCoins) IsSave.addCoins(runCoins);
+    got.runCoins = runCoins;
     const up = got.rankAfter > got.rankBefore;
     const lvUp = got.levelAfter > got.levelBefore;
     const e = this.entry(got.rankAfter, r.pos);
@@ -405,7 +408,7 @@ const IsRank = {
       <div id="rkTrack">${this.trackHtml(r.pos, got.before)}</div>
       <span class="rkLine lvLine" id="rkGainBar">${this.levelBar(got.before, r.pos)}</span>
       ${paid}${news}
-      ${IsRewards.practiceHtml({ coins: r.coins || 0 })}
+      ${IsRewards.practiceHtml({ coins: (r.coins || 0) + runCoins })}
       <div class="popBtns"><button class="btn violet" id="rmBack">Training</button><button class="btn violet" id="rmMap">World map &#9992;</button><button class="btn" id="rmAgain">${next}</button></div>`, {
       rmBack: () => { TlUI.closePopup(); btns.back(); },
       rmMap: () => { TlUI.closePopup(); btns.map ? btns.map() : IsMap.enter(); },

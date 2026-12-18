@@ -3,8 +3,8 @@
 //   create    Create your idol, drawn as the wardrobe: hair, eyes, top, bottom, shoes (a short list each,
 //             the rest is wardrobe content; in order, Next leads on), her name (a random one from the list to start; the pill changes it, with a dice for a surprise) and her likes and
 //             dislikes. She is the rig's Mina slot (TL_IDOLS[1]): her look is IsSave.d.looks.mina.
-//   training  a taste of each position, her alone (IS_OB_TASTES): Dance, Training's first lesson (IsTrain:
-//             ←→, ↓↓, ↑↑); Vocal and Rap, short Training room runs (IsKeys). Then "Which one felt like
+//   training  a taste of each position, her alone (IS_OB_TASTES): Dance, a Training room run (IsTrain) of
+//             ←→, ↓↓, ↑↑ mixed, the hint hand on each one's first swipes (it counts as the First Steps lesson); Vocal and Rap, short Training room runs (IsKeys). Then "Which one felt like
 //             you?": she picks one (IsSave.d.me.role; the map card's part starts on it).
 //   audition  a short solo concert (IsConcert, IS_OB_AUDITION) in the picked position, in front of three
 //             judges; too few hit and she tries again.
@@ -189,7 +189,7 @@ const IsOnboard = {
   // The category buttons, with the wardrobe's pictures where it has the category.
   renderCats() {
     $('crCats').innerHTML = IS_OB_TABS.map((t) => {
-      const pic = t.icon || (IS_WARD_CAT_ICON[t.id] ? IsCloset.icon(IsCloset.byId[IS_WARD_CAT_ICON[t.id]]) : `tour-loop/assets/ui/${t.id}.webp`);
+      const pic = t.icon || IsCloset.groupIcon(t.id);
       return `<button class="wardCat" data-tab="${t.id}"><img src="${pic}" alt="">${t.name}</button>`;
     }).join('');
   },
@@ -364,18 +364,26 @@ const IsOnboard = {
     IsSave.setOnboard(k ? `training.${T.pos}` : 'training');
     const after = IS_OB_TASTES[k + 1];
     const goOn = () => this.taste(after ? after.pos : 'pick');
-    if (T.pos === 'dance') {
-      const basics = IS_LESSONS.find((l) => l.id === 'basics');
-      IsTrain.start({ ...basics, moves: ['out', 'down', 'up'] }, {
-        solo: true, onDone: goOn, next: { say: `${after.say} Try it!`, btn: `${after.btn} &#9654;` },
-      });
+    const done = (r) => this.tasteDone(T, after, r, goOn);
+    if (T.pos === 'dance') {   // a Dance room run of the three basics, mixed (a seed that has all three)
+      const moves = ['out', 'down', 'up'];
+      const song = IS_OB_TASTE.song;
+      const city = { ...(IS_CITIES.find((c) => c.song === song) || IS_CITIES[0]), song, swirl: 0, stage: {} };
+      let chart = null;
+      for (let k = 0; k < 12; k++) {
+        chart = IsChart.build({ ...city, id: `onboard.${k}` }, moves, IS_OB_TASTE.beats);
+        if (moves.every((m) => chart.prompts.some((p) => p.move === m))) break;
+      }
+      IsTrain.start({ id: 'room:dance', name: IsRank.title('dance'), song, moves: [] }, { room: 'dance', chart, fresh: [], solo: true, onDone: done });
       return;
     }
-    IsKeys.start(IS_OB_TASTE.song, { room: T.pos, lines: IS_OB_TASTE.lines, solo: true, onDone: (r) => this.tasteDone(T, after, r, goOn) });
+    IsKeys.start(IS_OB_TASTE.song, { room: T.pos, lines: IS_OB_TASTE.lines, solo: true, onDone: done });
   },
-  // A Vocal or Rap taste's end: its stars, and on to the next (or the pick).
+  // A taste's end: its stars, and on to the next (or the pick).
   tasteDone(T, after, r, goOn) {
+    const rk = IsRank.rank(T.pos);
     TlUI.popup(`<div class="title">${T.title}</div>${TlUI.stars(r.stars)}
+      <p class="obRookie">${IsRank.badge(rk, T.pos)}<span>You're a <b>${IsRank.entry(rk, T.pos).title}</b>!</span></p>
       <p>${after ? `${after.say} Try it!` : 'You tried all three!'}</p>
       <div class="popBtns"><button class="btn" id="obTasteNext">${after ? after.btn : 'Next'} &#9654;</button></div>`, {
       obTasteNext: () => { TlUI.closePopup(); IsKeys.stop(); goOn(); },
