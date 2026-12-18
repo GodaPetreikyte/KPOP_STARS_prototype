@@ -8,16 +8,17 @@ const IS_CROWD = { back: 14, front: 11 };
 const IS_FAN_COLORS = ['#ff6fb5', '#9b6bff', '#3fc6f0', '#ffd23f', '#7ff3dd', '#ff8fa8'];
 
 const IsCrowd = {
-  el: null, fans: [], order: [], won: 0, banners: [],
+  el: null, fans: [], order: [], won: 0, posters: [],
 
-  // look: the fan club's (IsFandom.concertLook): its light stick for every fan, its banners; none in the
-  // audition.
+  // look: the fan club's (IsFandom.concertLook): its light stick for every fan, its T-shirt on every won
+  // fan, its posters held up; none in the audition.
   build(look = null) {
     this.el = $('crowd');
     this.el.replaceChildren();
     this.fans = [];
-    this.banners = [];
+    this.posters = [];
     const stick = look?.stick;
+    const tee = look?.tee ? isTeeSvg(look.tee, 'teeBack') : '';
     const rows = [['back', IS_CROWD.back], ['front', IS_CROWD.front]];
     for (const [row, n] of rows) {
       for (let i = 0; i < n; i++) {
@@ -30,7 +31,7 @@ const IsCrowd = {
         // the official light stick: one glow for the whole crowd (an ocean of one colour)
         f.style.setProperty('--c', stick ? isFanColor(stick.color).c : IS_FAN_COLORS[(i * 5 + (row === 'back' ? 2 : 0)) % IS_FAN_COLORS.length]);
         f.style.setProperty('--d', `${(((i * 29) % 10) / 10).toFixed(1)}`);
-        f.innerHTML = `${stick ? isStickSvg(stick.shape, stick.color, 'stick') : '<i class="stick"></i>'}<i class="head"></i><i class="body"></i>`;
+        f.innerHTML = `${stick ? isStickSvg(stick.shape, stick.color, 'stick') : '<i class="stick"></i>'}<i class="head"></i><i class="body"></i>${tee}`;
         this.el.appendChild(f);
         this.fans.push({ el: f, row, x });
       }
@@ -39,16 +40,17 @@ const IsCrowd = {
     const mid = (row) => this.fans.filter((f) => f.row === row).sort((a, b) => Math.abs(a.x - 0.5) - Math.abs(b.x - 0.5));
     this.order = [...mid('front'), ...mid('back')];
     this.won = 0;
-    // the fans' banners: held up behind the back row once enough of the crowd is won
-    if (look?.banner) {
-      for (const [k, x] of IS_FANDOM.bannerSpots.entries()) {
+    // the fan club's posters: held up behind the back row once enough of the crowd is won (in turn when
+    // there are fewer posters than spots)
+    if (look?.posters) {
+      for (const [k, x] of IS_FANDOM.posterSpots.entries()) {
         const b = document.createElement('div');
-        b.className = 'crowdBanner';
+        b.className = 'crowdPoster';
         b.style.left = `${x * 100}%`;
         b.style.setProperty('--d', `${k * 0.37}`);
-        b.innerHTML = isBannerHtml(look.banner.slogan, look.banner.color);
+        b.innerHTML = `<i class="pole l"></i><i class="pole r"></i>${isPosterHtml(look.posters[k % look.posters.length], 'held')}`;
         this.el.append(b);
-        this.banners.push(b);
+        this.posters.push(b);
       }
     }
   },
@@ -60,7 +62,7 @@ const IsCrowd = {
   update(share) {
     const want = Math.min(this.order.length, Math.floor(share * this.order.length + 1e-6));
     while (this.won < want) this.winNext();
-    if (share >= IS_FANDOM.bannerAt) for (const b of this.banners) b.classList.add('up');
+    if (share >= IS_FANDOM.posterAt) for (const b of this.posters) b.classList.add('up');
   },
   winNext() {
     const f = this.order[this.won++];
@@ -74,7 +76,7 @@ const IsCrowd = {
   // The finale: everyone goes wild.
   all() {
     while (this.won < this.order.length) this.winNext();
-    for (const b of this.banners) b.classList.add('up');
+    for (const b of this.posters) b.classList.add('up');
   },
   // Lit by the stage (0 dark .. 1 lit).
   light(k) { this.el.style.setProperty('--lit', k.toFixed(2)); },

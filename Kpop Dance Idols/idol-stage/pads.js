@@ -1,14 +1,15 @@
 // pads.js — IsPad: the vocal and rap positions' minigames (design/ideas/pick-your-position.md), shared by
 // their Training rooms (keys.js) and the concert (sections.js), so what is trained is what is played:
 //   vocal  Melody Keys tiles (keys.js's tiles, keys and look): one a word, falling onto three keys; tap the
-//          key as the tile lands. Rank 2 (hold notes): each line's last word is held to the line's end
-//          (IS_HOLD.endBeat). Rank 3 (slides): every other hold ends on the next key, and the finger
-//          slides there.
+//          key as the tile lands. Hold notes: each line's last word is held to the line's end
+//          (IS_HOLD.endBeat). Slides: every other hold ends on the next key, and the finger slides there.
 //   rap    Beat Rings, the team's initial-idea mechanic (Initial idea/stage/engine.js): a ring sits on the
 //          stage, a comet flies in to it and a ring closes on it; tap the ring as the comet lands. Rings on
-//          the line's beats (one left out), on a flowing seeded path. Rank 2 (doubles): some rings come
-//          twice, half a beat apart. Rank 3 (chains): once a line, three rings half a beat apart in a row.
-// The rank is the position's (ranks.js) and decides which of these a song's notes have.
+//          the line's beats (one left out), on a flowing seeded path. Doubles: some rings come twice, half
+//          a beat apart. Chains: once a line, three rings half a beat apart in a row.
+// The kit (ranks.js IsRank.kit: the position's taught inputs) decides which of these a song's notes have.
+// A run with a new input (intro: its ids, ranks.js IS_NEW_INPUT) has one in its first line: a double on its
+// first ring, a chain, the first hold a slide.
 //
 // A note: { kind 'tile'|'ring', beat, line (IS_LYRICS index), state 'wait'|'held'|'hit'|'miss', q
 //   ('perfect'|'good'), tiles: lane, words, len (a hold's beats), to (a slide's end lane), at (the lane the
@@ -24,8 +25,8 @@ const IS_RINGS = {
   box: { left: 0.16, right: 0.84, top: 0.26, bottom: 0.66 },   // where rings sit, share of the stage
   flow: 0.22,            // how far the next ring sits, share of the box per beat of gap
   beats: 7,              // a line's rings are on its beats 0..6 (7 is a breath), one of 1..5 left out
-  doubleShare: 0.25,     // rank 2: the share of rings that come twice
-  chainShare: 0.6,       // rank 3: the chance a line has a chain
+  doubleShare: 0.25,     // doubles: the share of rings that come twice
+  chainShare: 0.6,       // chains: the chance a line has a chain
   colors: ['#b68cff', '#ff8fd0', '#7ff3dd'],   // a line's rings (Luna's violet first)
 };
 const IS_HOLD = { endBeat: 7.5, minLen: 1.2, slideEvery: 2, early: 0.5 };   // early: a release this many beats before the end still holds it
@@ -33,25 +34,37 @@ const IS_HOLD = { endBeat: 7.5, minLen: 1.2, slideEvery: 2, early: 0.5 };   // e
 const IsPad = {
   autoId: -1,
 
-  notesFor(role, songId, lines, rank = 1) {
-    return role === 'rap' ? this.ringsFor(songId, lines, rank) : this.tilesFor(songId, lines, rank);
+  // kit: the inputs the notes may use (IsRank.kit, plus a run's new ones); intro: the new ones (one of
+  // each in the first line).
+  notesFor(role, songId, lines, kit = [], intro = []) {
+    const has = new Set(kit);
+    const first = new Set(intro);
+    return role === 'rap' ? this.ringsFor(songId, lines, has, first) : this.tilesFor(songId, lines, has, first);
+  },
+  // A note's kind of input (IS_NEW_INPUT, the kinds count): tap, hold, slide, ring, double, chain.
+  kindOf(n) { return n.kind === 'ring' ? (n.chain ? 'chain' : n.pair || n.dbl ? 'double' : 'ring') : n.to != null ? 'slide' : n.len ? 'hold' : 'tap'; },
+  // The notes that are one input with n: a double's two rings, a chain's three, else n.
+  groupOf(notes, n) {
+    if (n.chain) return notes.filter((q) => q.chain === n.chain);
+    if (n.dbl) { const i = notes.indexOf(n); return [n, notes[i + 1]].filter(Boolean); }
+    return [n];
   },
 
-  tilesFor(songId, lines, rank) {
+  tilesFor(songId, lines, has, first) {
     const notes = IsKeys.tilesFor(songId, { lines }).map((n) => ({ ...n, kind: 'tile' }));
-    if (rank < 2) return notes;
+    if (!has.has('hold')) return notes;
     const lyr = IS_LYRICS[songId];
     let k = 0;
     for (let li = lines[0]; li < lines[1]; li++) {
       const last = notes.filter((n) => n.line === li).pop();
       if (!last) continue;
       last.len = Math.max(IS_HOLD.minLen, lyr.start + li * IS_CHART.phrase + IS_HOLD.endBeat - last.beat);
-      if (rank >= 3 && k++ % IS_HOLD.slideEvery === 1) last.to = last.lane === 0 ? 1 : last.lane === 2 ? 1 : isRandom(`${songId}|slide|${li}`)() < 0.5 ? 0 : 2;
+      if (has.has('slide') && ((first.has('slide') && li === lines[0]) || k++ % IS_HOLD.slideEvery === 1)) last.to = last.lane === 0 ? 1 : last.lane === 2 ? 1 : isRandom(`${songId}|slide|${li}`)() < 0.5 ? 0 : 2;
     }
     return notes;
   },
 
-  ringsFor(songId, lines, rank) {
+  ringsFor(songId, lines, has, first) {
     const lyr = IS_LYRICS[songId];
     const R = IS_RINGS;
     const out = [];
@@ -64,7 +77,9 @@ const IsPad = {
       // a chain takes two beats in a row (b, b + 1) for three rings
       const starts = [];
       for (let b = 0; b + 1 < R.beats; b++) if (b !== skip && b + 1 !== skip) starts.push(b);
-      const chainAt = rank >= 3 && rnd() < R.chainShare ? starts[Math.floor(rnd() * starts.length)] : -1;
+      const lead = li === lines[0];   // the first line: a new input's first one
+      const chainAt = has.has('chain') && ((lead && first.has('chain')) || rnd() < R.chainShare) ? starts[lead && first.has('chain') ? 0 : Math.floor(rnd() * starts.length)] : -1;
+      let wantDouble = lead && first.has('double');
       for (let b = 0; b < R.beats; b++) {
         if (b === skip) continue;
         if (b === chainAt) {
@@ -74,7 +89,11 @@ const IsPad = {
           continue;
         }
         out.push({ kind: 'ring', beat: base + b, line: li, state: 'wait', q: null });
-        if (rank >= 2 && b + 1 !== chainAt && rnd() < R.doubleShare) out.push({ kind: 'ring', beat: base + b + 0.5, line: li, state: 'wait', q: null, pair: true });
+        if (has.has('double') && b + 1 !== chainAt && (wantDouble || rnd() < R.doubleShare)) {
+          wantDouble = false;
+          out[out.length - 1].dbl = true;   // a double's first ring
+          out.push({ kind: 'ring', beat: base + b + 0.5, line: li, state: 'wait', q: null, pair: true });
+        }
       }
     }
     this.layout(out, `${songId}|${lines[0]}`);

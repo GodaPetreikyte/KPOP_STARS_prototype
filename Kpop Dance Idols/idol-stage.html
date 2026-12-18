@@ -930,11 +930,12 @@
 <link rel="stylesheet" href="idol-stage/onboard.css">
 <link rel="stylesheet" href="idol-stage/fandom.css">
 <link rel="stylesheet" href="idol-stage/myshow.css">
+<link rel="stylesheet" href="idol-stage/track.css">
 </head>
 <body class="dark">
 <img id="bg" src="tour-loop/assets/bg/stage.webp" alt="">
 <img id="bgScreen" src="tour-loop/assets/bg/stage.webp" alt="">
-<img id="msLed" alt="">
+<div id="bgDeco"></div>
 <div id="obRays"></div>
 <svg id="mapSvg"></svg>
 <div id="stage">
@@ -1042,6 +1043,8 @@
   <!-- the first-time onboarding (onboard.js, onboard.css): Idol Debut's screens -->
   <!-- the "what next" hint (hints.js): a bubble with an arrow at a button, taps go through it -->
   <div id="hint"><span></span></div>
+  <!-- a new input's first one in a Training run (ranks.js IsRank.introBubble) -->
+  <div id="introBubble"></div>
   <div id="obSteps"></div>
   <section class="screen" id="scrCreate">
     <!-- laid out as the wardrobe (#scrWard): her chip top left, categories down the left, the panel right -->
@@ -1058,7 +1061,7 @@
     <div id="mbBio"></div>
     <button id="mbNext" class="idbBtn ready">Next <svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></button>
   </section>
-  <!-- the fan club's makers (fandom.js): fandom name, light stick, banners; laid out as the identity makers -->
+  <!-- the fan club's makers (fandom.js): fandom name, light stick, poster maker, T-shirt; laid out as the identity makers -->
   <section class="screen" id="scrFanMake">
     <div class="idbTitle"><h1 id="fmTitle"></h1><p id="fmSub"></p></div>
     <div id="fmPreview" class="idbPanel"></div>
@@ -1102,7 +1105,7 @@
   <div id="nameTag"><b></b><small></small></div>
   <div id="fairyPicks"></div>
   <!-- My Show on stage (myshow.js): Watch and direct's cues, ⌂ Home, the dock and its tray -->
-  <div id="msCues"></div>
+  <button id="msGo" aria-label="Showtime"><b>&#9654;</b><span>Showtime!</span></button>
   <button id="msStop" aria-label="Home">&#8962;</button>
   <div id="msDock"></div>
   <div class="panel" id="msTray"></div>

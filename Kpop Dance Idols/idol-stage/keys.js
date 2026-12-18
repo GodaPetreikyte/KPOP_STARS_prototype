@@ -12,8 +12,12 @@
 //
 // The positions' rooms (opts.room 'vocal' | 'rap', ranks.js): a Training run of opts.lines lyric lines
 // with the position's notes at its rank (pads.js: Vocal's tiles, holds and slides; Rap's Beat Rings,
-// doubles and chains). Every hit fills the rank bar at the top; the end is the rank's (IsRank.runEnd),
+// doubles and chains). Every hit fills the level bar at the top; the end is the rank's (IsRank.runEnd),
 // not the song's. The notes, judging and drawing are pads.js's, the concert's own.
+// A new input (IsRank.pending) is in the run, its first one in the first line (pads.js intro). The run
+// freezes as it lands (IS_NEW_INPUT): the song stops, a bubble names it and says what to do, the hint hand
+// does it, and the player's own tap (both of a double's, a chain's three) or press (a hold, a slide) is
+// the hit and the song goes on from there. That teaches it (IsRank.teach).
 
 const IsKeys = {
   phase: 'off', song: null, part: null, opts: null, token: 0,
@@ -22,6 +26,9 @@ const IsKeys = {
   lineShown: null, result: null,
   game: null,         // pads.js's game: { notes, flash, held }
   held: 0, runPts: 0, ptsBefore: 0,   // a room run: holds kept to their end, rank points won, the total before
+  fresh: [],          // a room run's new inputs still to show (IS_NEW_INPUT)
+  intro: null,        // the run frozen on one: { id, notes (its group), beat (frozen), t (seconds) }
+  guide: null,        // after it: the hold or slide being held, the hint hand still on it
 
   init() {
     $('keysHome').onclick = () => { TlAudio.sfxBack(); this.back(); };
@@ -86,7 +93,11 @@ const IsKeys = {
     const lyr = IS_LYRICS[songId];
     const song = TL_SONGS[songId];
     Object.assign(this, { song: songId, part, opts, hits: 0, perfect: 0, flash: [9, 9, 9], lineShown: null, result: null, held: 0, runPts: 0, ptsBefore: room ? IsRank.pts(room) : 0 });
-    this.game = { notes: IsPad.notesFor(room || 'vocal', songId, part.lines, room ? IsRank.rank(room) : 1), flash: this.flash, held: {} };
+    const kit = room ? IsRank.kit(room) : IS_RANKS.vocal.base;
+    this.fresh = room && !opts.solo ? IsRank.pending(room) : [];   // new inputs: in the run, the first one shown
+    this.intro = null;
+    this.guide = null;
+    this.game = { notes: IsPad.notesFor(room || 'vocal', songId, part.lines, [...kit, ...this.fresh], this.fresh), flash: this.flash, held: {} };
     this.notes = this.game.notes;
     this.spb = 60 / song.bpm;
     this.from = lyr.start + part.lines[0] * IS_CHART.phrase;
@@ -97,7 +108,8 @@ const IsKeys = {
     $('keysLine').innerHTML = '';
     $('keysNext').textContent = '';
     document.body.classList.toggle('padRap', room === 'rap');
-    if (room) { this.hud(); this.call(IsRank.title(room), room === 'rap' ? 'Tap each ring as the star lands!' : 'Tap the key as each word lands!'); }
+    IsRank.introBubble(null, null, null);
+    if (room) { this.hud(); this.call(`Lv ${IsRank.level(room)}`, this.fresh.length ? `Something new is coming: ${IsRank.inputName(this.fresh[0])}!` : room === 'rap' ? 'Tap each ring as the star lands!' : 'Tap the key as each word lands!'); }
     else this.call(song.name, 'Tap the key as each word lands!');
     this.phase = 'loading';
     const token = ++this.token;
@@ -120,18 +132,79 @@ const IsKeys = {
     TlIdols.setRendering(true);
     const W = TlUI.W;
     const H = TlUI.H;
-    const girl = this.opts?.room ? IS_RANKS[this.opts.room].girl : TL_LEAD;   // the rapper raps her room
+    const girl = this.opts?.room && !this.opts.solo ? IS_RANKS[this.opts.room].girl : TL_LEAD;   // the rapper raps her room (the onboarding: the player's girl)
     IsCloset.apply(girl);
     TlIdols.tint(girl, 1);
     TlIdols.place(girl, Math.min(W * 0.13, this.lanesX(0) - H * 0.12), H * 0.98, H * 0.72);
     TlIdols.play(girl, MS_CLIPS.wave.clip, true, 0.8);
   },
-  // A room run's title: the rank's badge and title, the bar filling with each hit.
+  // A room run's title: the rank's badge and title, the level bar filling with each hit.
   hud() {
     const pos = this.opts.room;
     const pts = this.ptsBefore + this.runPts;
     const r = IsRank.rankOf(pts, pos);
-    $('keysTitle').innerHTML = `${IsRank.badge(r, pos)}${IsRank.entry(r, pos).title}<span class="rkLine">${IsRank.bar(pts, pos)}</span>`;
+    $('keysTitle').innerHTML = `${IsRank.badge(r, pos)}${IsRank.entry(r, pos).title}<span class="rkLine">${IsRank.levelBar(pts, pos)}</span>`;
+  },
+
+  // ---- a new input's first one (IS_NEW_INPUT)
+  // Every frame of play: freezes on the first note of a new kind as it lands.
+  introWatch(beat) {
+    if (!this.fresh.length || this.intro) return;
+    const n = this.notes.find((q) => q.state === 'wait' && this.fresh.includes(IsPad.kindOf(q)) && beat >= q.beat - IS_NEW_INPUT.early);
+    if (!n) return;
+    const id = IsPad.kindOf(n);
+    this.intro = { id, notes: IsPad.groupOf(this.notes, n), beat: n.beat, t: 0 };
+    this.fresh = this.fresh.filter((x) => x !== id);
+    TlAudio.stop(0.15);
+    this.clock = n.beat * this.spb;
+    IsRank.introBubble(this.opts.room, id, 'new');
+    this.introHand();
+  },
+  // The hint hand on what to do now: a tap on the next ring, a long press, a press and slide.
+  introHand() {
+    const I = this.intro;
+    const n = I.notes.find((q) => q.state === 'wait');
+    if (!n) return;
+    const [x, y] = IsPad.at(n);
+    if (n.to != null) TlHand.drag([[x, y], [x, y], [x, y], [IsPad.laneX(n.to), y], [IsPad.laneX(n.to), y]], `intro${n.beat}`);
+    else if (n.len) TlHand.drag(Array.from({ length: 6 }, () => [x, y]), `intro${n.beat}`);   // a long press
+    else TlHand.tap(x, y);
+  },
+  // A finger down while frozen: on the next ring of the group (a tap input), or on the hold's key (it is
+  // held, and the song goes on while it is). Anything else waits.
+  introInput(kind, id, x, y) {
+    const I = this.intro;
+    if (kind !== 'start') return;
+    const n = I.notes.find((q) => q.state === 'wait');
+    if (n.len) {
+      const got = IsPad.press(this.game, id, x, y, I.beat);
+      if (got?.note !== n) return;
+      this.scored(n, 'perfect');
+      if (IS_AUTO) n.autoId = id;
+      this.guide = n;
+      this.introDone();
+      return;
+    }
+    const [nx, ny] = IsPad.at(n);
+    if (Math.hypot(x - nx, y - ny) > IsPad.ringR() * IS_RINGS.slack * 1.3) return;
+    n.state = 'hit';
+    n.q = 'perfect';
+    this.scored(n, 'perfect');
+    if (I.notes.every((q) => q.state === 'hit')) this.introDone();
+    else this.introHand();
+  },
+  // Done: taught, "Nice!", and the song on from the frozen beat.
+  async introDone() {
+    const I = this.intro;
+    IsRank.teach(this.opts.room, [I.id]);
+    IsRank.introBubble(this.opts.room, I.id, 'nice');
+    TlAudio.sfxNice();
+    if (!this.guide) TlHand.hide();
+    const beat = I.notes[I.notes.length - 1].beat;   // the song goes on from the group's last note (a double's second, a chain's third)
+    this.clock = beat * this.spb;
+    const token = this.token;
+    await TlAudio.play(TL_SONGS[this.song].key, { loop: false, restart: true, offset: beat * this.spb });
+    if (token === this.token) this.intro = null;
   },
   back() {
     const city = this.opts?.city;
@@ -148,6 +221,8 @@ const IsKeys = {
     TlIdols.idle(TL_LEAD);
     TlIdols.idle(0);
     document.body.classList.remove('padRap');
+    IsRank.introBubble(null, null, null);
+    this.intro = null;
     const cv = $('keysCv');
     cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
   },
@@ -155,6 +230,7 @@ const IsKeys = {
   audioLive() { return !!TlAudio.ctx && TlAudio.ctx.state === 'running'; },
   beat() {
     const A = TlAudio;
+    if (this.intro) return this.clock / this.spb;   // frozen on a new input (the clock holds its beat)
     if (this.audioLive() && A.cur && A.cur.key === TL_SONGS[this.song].key) return A.songTime / this.spb;
     return this.clock / this.spb;
   },
@@ -171,6 +247,7 @@ const IsKeys = {
   // ring's circle), moving slides a held slide, up ends a hold.
   input(kind, id, x, y) {
     if (this.phase !== 'play') return;
+    if (this.intro && !this.guide) { this.introInput(kind, id, x, y); return; }
     const beat = this.beat();
     if (kind === 'move') { IsPad.drag(this.game, id, x); return; }
     if (kind === 'end') { const h = IsPad.release(this.game, id, beat); if (h) this.holdEnd(h); return; }
@@ -180,7 +257,10 @@ const IsKeys = {
       if (lane >= 0 && this.notes.some((n) => n.kind === 'tile')) TlAudio.tone(IS_KEYS.tones[lane] / 2, 0.12, 'sine', 0.05);   // a soft empty key
       return;
     }
-    const { note: n, quality } = got;
+    this.scored(got.note, got.quality);
+  },
+  // A note hit: the count, its sound, burst and word, the points in a room, the line's word lit.
+  scored(n, quality) {
     const perfect = quality === 'perfect';
     this.hits++;
     if (perfect) this.perfect++;
@@ -217,13 +297,25 @@ const IsKeys = {
     if (document.body.dataset.phase !== 'keys' || this.phase === 'off') return;
     for (let l = 0; l < this.flash.length; l++) this.flash[l] += dt;
     if (this.phase === 'play') {
-      if (!this.audioLive()) this.clock += dt * IS_RATE;
+      if (!this.audioLive() && !this.intro) this.clock += dt * IS_RATE;
+      if (this.intro && !this.guide) {   // frozen on a new input: the player (or ?autoplay) does it
+        this.intro.t += dt;
+        if (IS_AUTO && this.intro.t > IS_NEW_INPUT.autoSec) {
+          const n = this.intro.notes.find((q) => q.state === 'wait');
+          if (n) { n.auto = true; this.introInput('start', IsPad.autoId--, ...IsPad.at(n)); }
+        }
+        this.draw(this.beat());
+        return;
+      }
       const beat = this.beat();
+      this.introWatch(beat);
+      if (this.intro) { this.draw(this.beat()); return; }
       const ev = IsPad.tick(this.game, beat);
       for (const n of ev.missed) this.markWords(n);
       for (const h of ev.holds) this.holdEnd(h);
+      if (this.guide && this.guide.state !== 'held') { this.guide = null; TlHand.hide(); }
       this.showLine(beat);
-      this.teach(beat);
+      if (!this.guide) this.teach(beat);
       if (IS_AUTO) this.autoStep(beat);
       if (beat > this.to + 1) this.finish();
     }
@@ -411,7 +503,8 @@ const IsKeys = {
     [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
   },
 
-  // A room run's end: its stars (the share of notes hit, as Melody Keys'), the rank's popup.
+  // A room run's end: its stars (the share of notes hit, as Melody Keys'), the rank's popup. The
+  // onboarding's taste (opts.onDone): its points count, and the onboarding says what is next.
   finishRoom() {
     const K = IS_KEYS;
     const pos = this.opts.room;
@@ -420,11 +513,16 @@ const IsKeys = {
     const stars = share >= K.stars.three ? 3 : share >= K.stars.two ? 2 : 1;
     TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 60);
     TlAudio.sfxCheer();
+    if (this.opts.onDone) {
+      IsRank.add(this.runPts, pos);
+      this.result = { stars, share, hits: this.hits, total, held: this.held, pts: this.runPts };
+      this.opts.onDone(this.result);
+      return;
+    }
     const got = IsRank.runEnd({ pos, hits: this.hits, total, pts: this.runPts, stars },
       { again: () => IsTrain.startRoom(pos), back: () => { this.stop(); IsTrain.enterPicker(); } });
     this.result = { stars, share, hits: this.hits, total, held: this.held, pts: this.runPts, ...got };
   },
-
   // For __game.state() while Melody Keys is up.
   state() {
     return {
@@ -433,7 +531,8 @@ const IsKeys = {
       tiles: this.notes.length, hits: this.hits, perfect: this.perfect, missed: this.notes.filter((n) => n.state === 'miss').length,
       line: $('keysLine').textContent, result: this.result, parts: { ...IsSave.d.songParts[this.song] },
       room: this.opts?.room || null, runPts: this.runPts, held: this.held,
-      kinds: this.notes.reduce((o, n) => { const k = n.kind === 'ring' ? (n.chain ? 'chain' : n.pair ? 'double' : 'ring') : n.to != null ? 'slide' : n.len ? 'hold' : 'tap'; o[k] = (o[k] || 0) + 1; return o; }, {}),
+      intro: this.intro ? { id: this.intro.id, beat: this.intro.beat, notes: this.intro.notes.length } : null, fresh: this.fresh.slice(),
+      kinds: this.notes.reduce((o, n) => { const k = IsPad.kindOf(n); o[k] = (o[k] || 0) + 1; return o; }, {}),
     };
   },
 };

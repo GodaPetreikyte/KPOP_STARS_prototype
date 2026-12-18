@@ -11,6 +11,7 @@ const IsSave = {
       learned: [], lessonStars: {},   // moves learned in Training; best stars per lesson id
       moveStars: {},         // move id -> best stars of its on-the-beat runs (Training, Studio)
       ranks: {},             // position -> rank points from its Training room (ranks.js)
+      taughtInputs: [],      // 'position:input' unlocks whose lesson is done (ranks.js IsRank.kit: only these are played)
       posStars: {},          // city id -> { position ('vocal', 'dance', 'rap', 'mix') -> best stars }
       medals: {},            // 'song:<id>' / 'lesson:<id>' -> best PERFECT medal, 1 bronze .. 3 gold (IS_MEDAL)
       songParts: {},         // song id -> { part id -> best stars } in Melody Keys (one star: learned)
@@ -18,7 +19,7 @@ const IsSave = {
       looks: Object.fromEntries(TL_IDOLS.map((i) => [i.id, IsCloset.freshLook()])),   // per idol, IsCloset's look
       cities: {},            // id -> { stars, fans } best so far
       assets: [],            // what the tour gave for My Show (isAssetIds: 'song:mirror', 'stage:tokyo', ...)
-      shows: [],             // My Show's saved shows (IS_MYSHOW.shows at most): { songs: [song ids], stage, effect }
+      shows: [],             // My Show's saved shows (IS_MYSHOW.shows at most): { songs: [song ids], stage, effects: [ids], mode, lyrics } (older ones: effect)
       atCity: null,          // where the plane is parked (the last concert played)
       bond: Object.fromEntries(TL_IDOLS.map((i) => [i.id, 0])),   // friendship hearts from the hub's close-ups
       sound: { music: true, sfx: true },
@@ -26,11 +27,12 @@ const IsSave = {
       teach: { ...IS_TEACH }, // concert hits per kind the hint hands still show (IsConcert.teach)
       // the first-time onboarding (onboard.js): its current step, or 'done'
       onboard: 'create',
-      me: { name: '', likes: [], dislikes: [], styled: false },   // the player's girl (the rig's Mina slot)
+      me: { name: '', likes: [], dislikes: [], styled: false, role: null },   // the player's girl (the rig's Mina slot); role: her audition's part
       group: { w1: 'Star', w2: 'Glow' },                          // the group's name, two words
       logo: { font: 'bubble', color: 'sunset', charm: 'gemheart' },
-      // the fan club's makes (fandom.js): its name and colour, light stick, banners; unlocks announced, made
-      fandom: { w1: 'Star', w2: 'lights', color: 'pink', stick: 'heart', stickColor: 'pink', slogan: 0, bannerColor: 'lemon', seen: [], made: [] },
+      // the fan club's makes (fandom.js): its name and colour, light stick, posters ({ paper, words, st:
+      // [{ id, x, y, r, z }] }), T-shirt; unlocks announced, made
+      fandom: { w1: 'Star', w2: 'lights', color: 'pink', stick: 'heart', stickColor: 'pink', posters: [], teeColor: 'pink', teePrint: 'heart', teeStyle: 'plain', seen: [], made: [] },
     };
   },
 
@@ -55,6 +57,7 @@ const IsSave = {
     out.lessonStars = { ...d.lessonStars };
     out.moveStars = { ...d.moveStars };
     out.ranks = { ...d.ranks };
+    out.taughtInputs = [...(d.taughtInputs || [])];
     out.posStars = Object.fromEntries(Object.entries(d.posStars || {}).map(([k, v]) => [k, { ...v }]));
     out.medals = { ...d.medals };
     // a song is one part now: a save from the part-by-part build keeps its best part's stars as the song's
@@ -85,6 +88,16 @@ const IsSave = {
     out.group = { ...f.group, ...d.group };
     out.logo = { ...f.logo, ...d.logo };
     out.fandom = { ...f.fandom, ...d.fandom };
+    // a save from the fan banners and the deluxe stick: the banner becomes the first poster (its colour
+    // the paper, its slogan the words); the deluxe stick's shapes and glow are the stick's now
+    const fd = out.fandom;
+    const swap = (ids) => [...new Set((ids || []).map((id) => (id === 'banner' ? 'poster' : id)).filter((id) => id !== 'deluxe'))];
+    if (!d.fandom?.posters && (d.fandom?.made || []).includes('banner')) fd.posters = [{ paper: fd.bannerColor || 'lemon', words: fd.slogan ?? 0, st: [] }];
+    fd.made = swap(fd.made);
+    fd.seen = swap(fd.seen);
+    delete fd.slogan;
+    delete fd.bannerColor;
+    fd.posters = (fd.posters || []).map((p) => ({ ...p, st: (p.st || []).map((s) => ({ ...s })) }));
     // the tour's assets: whatever each city's best stars grant, added to what the save has (a save from
     // before them gets them silently; idempotent)
     // (the positions: what each part's stars there grant, isRoleAssetIds)
@@ -101,6 +114,7 @@ const IsSave = {
   },
 
   setSound(key, on) { this.d.sound[key] = on; this.write(); },
+  addCoins(n) { this.d.coins += n; this.write(); },
   seeTip(key) { this.d.tips[key] = true; this.write(); },
   // A hit of `kind` the hint hands showed: one fewer to show. Returns how many are left.
   taught(kind) {
@@ -291,7 +305,7 @@ const IsSave = {
   hasAsset(id) { return this.d.assets.includes(id); },
   // Saves a show (ids only); `replace`: the index of the saved show it takes the place of.
   saveShow(show, replace) {
-    const s = { songs: show.songs.slice(), stage: show.stage, effect: show.effect || null, mode: show.mode || 'watch' };   // mode: Watch or the part played (My Show)
+    const s = { songs: show.songs.slice(), stage: show.stage, effects: (show.effects || []).slice(), mode: show.mode || 'watch', lyrics: show.lyrics !== false };   // mode: Watch or the part played (My Show)
     if (replace != null && this.d.shows[replace]) this.d.shows[replace] = s;
     else this.d.shows.push(s);
     this.write();

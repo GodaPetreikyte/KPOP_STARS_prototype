@@ -1,10 +1,10 @@
 // sections.js — the concert's positions (IsSections; design/ideas/pick-your-position.md). A concert is
 // played in one position, chosen in the prep (IsConcert opts.position):
 //   dance  the swipes (concert.js): nothing here;
-//   vocal  the whole song's words as Melody Keys tiles over the stage, at the Vocal rank (holds, slides);
-//   rap    the whole song as Beat Rings over the stage, at the Rap rank (doubles, chains);
+//   vocal  the whole song's words as Melody Keys tiles over the stage, with the Vocal kit (holds, slides);
+//   rap    the whole song as Beat Rings over the stage, with the Rap kit (doubles, chains);
 //   mix    the hard mode: the song's sections (IS_SONG_PARTS[song][0].sections, [{ lines: [from, to),
-//          role }], every other line dance) switch between the three, each at its own rank.
+//          role }], every other line dance) switch between the three, each with its own kit.
 // The notes, judging and drawing are pads.js's, the Training rooms' own, so what is trained is played.
 // A vocal or rap stretch takes the swipe prompts out of its beats (the girls keep dancing its phrases).
 //
@@ -14,7 +14,7 @@
 // touch on the stage is its (IsConcert.stroke sends it here): down presses, moving slides a slide, up
 // ends a hold. Hits and misses score in the concert (IsConcert.keyHit / keyMiss) like a swipe's.
 // A role's first show: the hint hand taps its first notes (IsSave.d.tips 'stage:<role>').
-// Off: the audition, Watch and direct, and ?nosections. With ?noranks (the old flow), the song's vocal
+// Off: a Dance audition, Watch and direct, and ?nosections (the onboarding audition plays its picked position). With ?noranks (the old flow), the song's vocal
 // sections play in every concert (the switching prototype as it was).
 
 const IS_SECTIONS = {
@@ -66,8 +66,8 @@ const IsSections = {
       // its beats are the pads'; the first swipe after it goes too (a breath to switch back: a swipe
       // opening while the last notes are live would be a press)
       chart.prompts = s.whole ? [] : chart.prompts.filter((p) => p.beat < s.from || p.beat >= s.to + IS_PROMPT.open + IS_KEYS.good);
-      const rank = IS_RANKED ? IsRank.rank(s.role) : 1;
-      for (const n of IsPad.notesFor(s.role, city.song, s.lines, rank)) if (n.beat < s.to) notes.push({ ...n, sec: s });
+      const kit = IS_RANKED ? IsRank.kit(s.role) : IS_RANKS[s.role].base;   // the taught inputs
+      for (const n of IsPad.notesFor(s.role, city.song, s.lines, kit)) if (n.beat < s.to) notes.push({ ...n, sec: s });
     }
     this.game = { notes, flash: this.flash, held: {} };
     // a cue at each change of role: into a stretch, and back to dance after it (unless the next starts there)

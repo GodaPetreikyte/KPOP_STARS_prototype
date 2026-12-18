@@ -51,11 +51,13 @@ const IsConcert = {
   //   solo     only Mina's slot (the player's girl) on stage, every take on her
   //   beats    the song cut short to this many beats
   //   onDone   called with the outcome instead of the results popup; nothing is saved
-  //   myShow   My Show (myshow.js), with onDone: { mode 'watch' (no prompts: the girls dance it, the
-  //            player cues) | 'perform', position (perform: the part played), fx (fires the show's
-  //            effect), last (the bow and the ending fairy) }. The song plays in full with its lyrics; no fans show.
+  //   myShow   My Show (myshow.js), with onDone: { mode 'setup' (the stage lit and still, the girls on
+  //            their spots, no song: setupStage) | 'watch' (no prompts: the girls dance it, the player
+  //            fires effects) | 'perform', position (perform: the part played), fx (fires the show's
+  //            effects), last (the bow and the ending fairy) }. The song plays in full with its lyrics; no fans show.
   //   position the positions (ranks.js): 'dance' (the default), 'vocal', 'rap' or 'mix' (sections.js);
-  //            its stars are kept per city and position, and Mix's first clear is an All-Rounder
+  //            its stars are kept per city and position, and Mix's first clear is an All-Rounder. With
+  //            onDone (the onboarding's audition) it is played the same, and nothing is saved
   enter(cityId, opts = {}) {
     const city = typeof cityId === 'object' ? cityId : IS_CITIES.find((c) => c.id === cityId) || IS_CITIES[0];
     IsTrain.stop();
@@ -75,8 +77,8 @@ const IsConcert = {
     this.parts = opts.onDone && !opts.myShow ? null : IS_SONG_PARTS[city.song] || null;
     // the position (sections.js): vocal and rap play the song as tiles or rings, mix switches by section
     // (My Show plays a part with no rewards: its onDone path, myShow.position)
-    this.position = !IS_RANKED ? null : opts.myShow ? opts.myShow.position || null : !opts.onDone ? opts.position || 'dance' : null;
-    IsSections.build(city, this.chart, this.watching() || (opts.onDone && !opts.myShow), this.position || 'dance');
+    this.position = !IS_RANKED ? null : opts.myShow ? opts.myShow.position || null : !opts.onDone ? opts.position || 'dance' : opts.position || null;
+    IsSections.build(city, this.chart, this.watching() || (opts.onDone && !opts.myShow && !opts.position), this.position || 'dance');
     this.curPart = undefined;
     this.muffled = false;
     this.singAlong = !!this.parts && this.parts.some((p) => p.chorus && IsSave.partStars(city.song, p.id) >= IS_SING_ALONG.stars);
@@ -103,16 +105,15 @@ const IsConcert = {
     document.body.classList.add('dark');
     document.body.classList.toggle('myshow', !!opts.myShow);   // no fan bar or count: My Show wins nothing
     this.setTier(0);
-    $('bg').src = 'tour-loop/assets/bg/stage.webp';
+    IsStage.setRoom(city);   // the city's own stage (the audition and Training's runs: the house one)
     $('bg').style.objectPosition = '';   // Training's studio sets its own
-    $('bgScreen').src = 'tour-loop/assets/bg/stage.webp';
     $('cityName').textContent = city.name;
     $('fanNum').textContent = '0';
     $('crowd').classList.toggle('off', !!opts.noCrowd);   // the audition: the judges, no crowd
     this.buildFanBar();
     $('combo').classList.remove('on');
     // the fan club's look (its name, light stick, banners); the audition's judges' room has none
-    this.look = this.opts?.onDone && !this.opts.myShow ? { name: null, stick: null, banner: null } : IsFandom.concertLook();
+    this.look = this.opts?.onDone && !this.opts.myShow ? { name: null, stick: null, posters: null, tee: null } : IsFandom.concertLook();
     IsCrowd.build(this.look);
     IsCrowd.light(0.12);
     IsCrowd.setBeat(this.spb);
@@ -136,6 +137,25 @@ const IsConcert = {
     this.call(this.look.name ? `The ${this.look.name} are waiting…` : IS_LINES.intro[1], IS_LINES.intro[0]);
     $('cityLive').textContent = `${city.name} · LIVE`;
     this.phase = 'intro';
+    if (opts.myShow?.mode === 'setup') this.setupStage();
+  },
+
+  // My Show's setup: no walk-in and no song; the stage lit, every girl on her spot in her start pose. It
+  // holds there (phase 'setup') until My Show starts the show; called again when the stage changes.
+  setupStage() {
+    this.chart.prompts = [];
+    IsStage.facing = [1, 1, 1];
+    if (this.style.mirror) IsStage.facing[0] = -1;   // a mirrored show: Luna is Sora's reflection
+    IsStage.pos = IsStage.formation();
+    TL_IDOLS.forEach((_, i) => {
+      TlIdols.play(i, this.style.poses.start[i], true);
+      TlIdols.tint(i, 1);
+    });
+    document.body.classList.remove('dark');
+    IsCrowd.light(1);
+    TlAudio.murmur(false);
+    this.call(null, null);
+    this.phase = 'setup';
   },
 
   // A solo concert leaves idol i off the stage.

@@ -16,11 +16,11 @@ body[data-phase=obName] #obRays, body[data-phase=obLogo] #obRays { display: bloc
 
 /* ---- the step chips (top left; not over the concert's HUD) */
 #obSteps { position: absolute; left: 2.4cqh; top: 2cqh; z-index: 9; display: none; gap: 1cqh; pointer-events: none; }
-body.onboarding:is([data-phase=obCreate], [data-phase=obMembers], [data-phase=obName], [data-phase=obLogo], [data-phase=lesson]) #obSteps { display: flex; }
+body.onboarding:is([data-phase=obCreate], [data-phase=obMembers], [data-phase=obName], [data-phase=obLogo], [data-phase=lesson], [data-phase=keys]) #obSteps { display: flex; }
 #obSteps i { font-style: normal; padding: .5cqh 1.6cqh; border-radius: 3cqh; font-size: 2.2cqh; font-weight: 700; color: #e8d8ff; background: rgba(40,10,90,.6); }
 #obSteps i.on { background: #ff5cb8; color: #fff; }
 #obSteps i.done { background: rgba(255,255,255,.85); color: #7a4fe0; }
-body.onboarding #lessonHome { display: none; }   /* no way out of the first lesson */
+body.onboarding :is(#lessonHome, #keysHome) { display: none; }   /* no way out of the practice tastes */
 
 /* ---- create: laid out and drawn as the wardrobe (idol-stage.html's #scrWard rules: .wardIdol, .wardCat,
    .panel, .item; the categories beside the panel). Her chip top left asks for a name until one is picked;
@@ -272,3 +272,14 @@ body.onboarding[data-phase=concert] #obJudges.on { display: flex; }
     background-size: calc(var(--ls) * .16) calc(var(--ls) * .16), 100% 100%; }
   .idbLogo.pop { animation: idbLogoPop .4s cubic-bezier(.3,1.6,.5,1); }
   @keyframes idbLogoPop { from { scale: .85; } to { scale: 1; } }
+
+/* ---- the pick after the tastes: "Which one felt like you?" (IsOnboard.pickRole), a tile per position */
+.obRoles { display: flex; gap: 2vmin; justify-content: center; margin: 1.5vmin 0 .5vmin; }
+.obRole { display: flex; flex-direction: column; align-items: center; gap: .6vmin; width: 22vmin; padding: 2vmin 1vmin 1.6vmin;
+  border: .6vmin solid var(--c); border-radius: 3vmin; background: #fff; font: inherit; color: #4a2a5a; cursor: pointer;
+  box-shadow: 0 .8vmin 0 color-mix(in srgb, var(--c) 60%, #000); transition: transform .12s; }
+.obRole:hover, .obRole:active { transform: translateY(-.6vmin) scale(1.04); }
+.obRoleIco { display: grid; place-items: center; width: 12vmin; height: 12vmin; border-radius: 50%; background: var(--c); }
+.obRoleIco img { width: 70%; height: 70%; object-fit: contain; }
+.obRole b { font-size: 3.4vmin; }
+.obRole small { font-size: 2.2vmin; opacity: .75; }

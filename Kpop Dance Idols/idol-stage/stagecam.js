@@ -64,6 +64,7 @@ const IsStage = {
   holdUntil: -1e9, // a forced take (an event) is not cut away before this beat
   solo: false,     // only Mina's slot on stage (set by IsConcert.enter)
   style: null,     // this show's stage (isStageStyle: formation, the director's takes; set by IsConcert.enter)
+  screen: IS_SCREEN_RECT,   // the room's lit screen (image px): IS_SCREEN_RECT, or a backdrop's (setRoom)
 
   // Everyone on her formation spot.
   formation() { return (this.style?.formation || IS_FORMATION).map(([u, v]) => this.spot(u, v)); },
@@ -180,6 +181,12 @@ const IsStage = {
       if (sk?.physics) for (const c of sk.physics) c.reset(sk);
     }
   },
+  // The stage room: a comeback's backdrop or the house stage (isBackdrop), and the screen lit in the dark.
+  setRoom(city) {
+    const src = isBackdrop(city);
+    if (!$('bg').src.endsWith(src)) { $('bg').src = src; $('bgScreen').src = src; }
+    this.screen = city?.backdrop ? IS_BACKDROP_SCREEN : IS_SCREEN_RECT;
+  },
   // A new concert: the director from the top.
   reset() { this.takeNo = 0; this.holdUntil = -1e9; this.punch = 0; this.pulse = false; },
   // The framing again (after a resize).
@@ -227,22 +234,12 @@ const IsStage = {
       }
     }
     // the lit LED screen: the room's own pixels, clipped to the screen (same transform as the room)
-    const R = IS_SCREEN_RECT;
+    const R = this.screen;
     const [x0, y0] = m.restSet(R.x0, R.y0);
     const [x1, y1] = m.restSet(R.x1, R.y1);
     const W = window.innerWidth;
     const H = window.innerHeight;
     tlSet($('bgScreen'), 'clipPath', `inset(${y0.toFixed(0)}px ${(W - x1).toFixed(0)}px ${(H - y1).toFixed(0)}px ${x0.toFixed(0)}px round 0.4%)`);
-    // My Show's stage art on the screen (myshow.js): the screen's box, moved with the room
-    const led = $('msLed');
-    if (led.classList.contains('on')) {
-      tlSet(led, 'left', `${x0.toFixed(1)}px`);
-      tlSet(led, 'top', `${y0.toFixed(1)}px`);
-      tlSet(led, 'width', `${(x1 - x0).toFixed(1)}px`);
-      tlSet(led, 'height', `${(y1 - y0).toFixed(1)}px`);
-      tlSet(led, 'transformOrigin', `${(m.cx - x0).toFixed(1)}px ${(m.cy - y0).toFixed(1)}px`);
-      tlSet(led, 'transform', m.bgT);
-    }
     const sf = (ix, iy) => { const [x, y] = m.restSet(ix, iy); return [(x - sx) / SW, (y - sy) / SH]; };
     TlShowFx.spots = {
       front: [[...sf(400, 744), 1], [...sf(1200, 744), -1]],

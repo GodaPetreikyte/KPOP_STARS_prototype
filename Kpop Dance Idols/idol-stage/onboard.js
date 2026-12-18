@@ -3,9 +3,11 @@
 //   create    Create your idol, drawn as the wardrobe: hair, eyes, top, bottom, shoes (a short list each,
 //             the rest is wardrobe content; in order, Next leads on), her name (a random one from the list to start; the pill changes it, with a dice for a surprise) and her likes and
 //             dislikes. She is the rig's Mina slot (TL_IDOLS[1]): her look is IsSave.d.looks.mina.
-//   training  Training's first lesson (IsTrain), her alone: ←→, ↓↓, ↑↑.
-//   audition  a short solo concert (IsConcert, IS_OB_AUDITION) in front of three judges; too few moves
-//             hit and she tries again.
+//   training  a taste of each position, her alone (IS_OB_TASTES): Dance, Training's first lesson (IsTrain:
+//             ←→, ↓↓, ↑↑); Vocal and Rap, short Training room runs (IsKeys). Then "Which one felt like
+//             you?": she picks one (IsSave.d.me.role; the map card's part starts on it).
+//   audition  a short solo concert (IsConcert, IS_OB_AUDITION) in the picked position, in front of three
+//             judges; too few hit and she tries again.
 //   members   accepted: Luna and Sora walk into the lounge one at a time, each with her bio card, then
 //             the line-up with the player's girl as the leader.
 //   name      the group's name, two words (Idol Debut's identity maker)
@@ -80,15 +82,16 @@ const IsOnboard = {
   enter(step = 'create') {
     this.active = true;
     document.body.classList.add('onboarding');
-    this.go(IS_OB_FLOW.includes(step) ? step : 'create');
+    const [base, sub] = String(step).split('.');   // 'training.rap': training, at its rap taste
+    this.go(IS_OB_FLOW.includes(base) ? base : 'create', sub);
   },
-  go(step) {
+  go(step, sub) {
     this.step = step;
     this.autoT = 0;
     IsSave.setOnboard(step);
     this.renderSteps();
     if (step === 'create') this.enterCreate();
-    else if (step === 'training') this.startTraining();
+    else if (step === 'training') this.taste(sub);
     else if (step === 'audition') this.startAudition();
     else if (step === 'members') this.enterMembers();
     else this.enterIdentity(step);
@@ -352,16 +355,58 @@ const IsOnboard = {
     TlUI.bgZoom(x, c.fy, c.z, 0, c.ty - c.fy);
   },
 
-  // ---- training and the audition
-  startTraining() {
-    const basics = IS_LESSONS.find((l) => l.id === 'basics');
-    IsTrain.start({ ...basics, moves: ['out', 'down', 'up'] }, { solo: true, onDone: () => this.next() });
+  // ---- training: a taste of each position, then the pick; and the audition
+  // A taste (an IS_OB_TASTES position, or 'pick'); none: the first. Each one's end leads to the next.
+  taste(pos = IS_OB_TASTES[0].pos) {
+    if (pos === 'pick') { this.pickRole(); return; }
+    const k = Math.max(0, IS_OB_TASTES.findIndex((t) => t.pos === pos));
+    const T = IS_OB_TASTES[k];
+    IsSave.setOnboard(k ? `training.${T.pos}` : 'training');
+    const after = IS_OB_TASTES[k + 1];
+    const goOn = () => this.taste(after ? after.pos : 'pick');
+    if (T.pos === 'dance') {
+      const basics = IS_LESSONS.find((l) => l.id === 'basics');
+      IsTrain.start({ ...basics, moves: ['out', 'down', 'up'] }, {
+        solo: true, onDone: goOn, next: { say: `${after.say} Try it!`, btn: `${after.btn} &#9654;` },
+      });
+      return;
+    }
+    IsKeys.start(IS_OB_TASTE.song, { room: T.pos, lines: IS_OB_TASTE.lines, solo: true, onDone: (r) => this.tasteDone(T, after, r, goOn) });
+  },
+  // A Vocal or Rap taste's end: its stars, and on to the next (or the pick).
+  tasteDone(T, after, r, goOn) {
+    TlUI.popup(`<div class="title">${T.title}</div>${TlUI.stars(r.stars)}
+      <p>${after ? `${after.say} Try it!` : 'You tried all three!'}</p>
+      <div class="popBtns"><button class="btn" id="obTasteNext">${after ? after.btn : 'Next'} &#9654;</button></div>`, {
+      obTasteNext: () => { TlUI.closePopup(); IsKeys.stop(); goOn(); },
+    });
+    [0, 1, 2].slice(0, r.stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
+  },
+  // "Which one felt like you?": a tile per position; the pick is her audition's (and the map card's first) part.
+  pickRole() {
+    IsSave.setOnboard('training.pick');
+    const tiles = IS_POSITIONS.map((p) => `<button class="obRole" id="obRole${p}" style="--c:${IS_RANKS[p].color}">
+      <i class="obRoleIco"><img src="${IS_RANKS[p].icon}" alt=""></i><b>${IS_POS_NAMES[p]}</b><small>${IS_OB_ROLE_SAY[p]}</small></button>`).join('');
+    const handlers = {};
+    for (const p of IS_POSITIONS) {
+      handlers[`obRole${p}`] = () => {
+        TlAudio.sfxNice();
+        TlUI.closePopup();
+        IsSave.setMe({ role: p });
+        IsMap.pos = p;
+        this.next();
+      };
+    }
+    TlUI.popup(`<div class="title">Which one felt like you?</div><p>Pick your part for the audition!</p>
+      <div class="obRoles">${tiles}</div>`, handlers);
   },
 
   startAudition() {
     const A = IS_OB_AUDITION;
+    const role = IsSave.d.me.role;
+    if (IS_RANKED && !role) { this.pickRole(); return; }   // a save from before the pick: pick first
     this.seen = { hits: 0, misses: 0, lowAt: -9 };
-    IsConcert.enter(A.city, { solo: true, plainBar: true, noCrowd: true, beats: A.beats, onDone: (o) => this.auditionResult(o) });
+    IsConcert.enter(A.city, { solo: true, plainBar: true, noCrowd: true, beats: A.beats, position: IS_RANKED ? role : null, onDone: (o) => this.auditionResult(o) });
     $('obJudges').classList.add('on');
     setTimeout(() => { if (this.step === 'audition') this.say('start'); }, 1200 / IS_RATE);
   },
@@ -401,7 +446,7 @@ const IsOnboard = {
     if (pass) { TlAudio.sfxCheer(); TlFx.confetti(TlUI.W / 2, TlUI.H * 0.15, 70); } else TlAudio.sfxMiss();
     TlUI.popup(`<div class="title">${pass ? "YOU'RE IN!" : 'SO CLOSE!'}</div>
       ${TlUI.stars(pass ? o.stars : 0)}
-      <p>${pass ? `The judges loved you, ${isMeName()}!` : 'Swipe both arrows as the ring closes. You can do it!'}</p>
+      <p>${pass ? `The judges loved you, ${isMeName()}!` : IS_OB_RETRY[IsConcert.position || 'dance']}</p>
       <div class="popBtns">${pass ? '<button class="btn" id="obAudNext">Next &#9654;</button>' : '<button class="btn violet" id="obAudRetry">&#8635; Try again</button>'}</div>`, {
       obAudNext: () => { TlUI.closePopup(); this.next(); },
       obAudRetry: () => { TlUI.closePopup(); this.startAudition(); },
@@ -573,7 +618,7 @@ const IsOnboard = {
   update(dt) {
     if (!this.active) return;
     const ph = document.body.dataset.phase || '';
-    if (!ph.startsWith('ob') && ph !== 'lesson' && ph !== 'concert') {   // left for another screen (the debug panel)
+    if (!ph.startsWith('ob') && ph !== 'lesson' && ph !== 'keys' && ph !== 'concert') {   // left for another screen (the debug panel)
       this.active = false;
       document.body.classList.remove('onboarding');
       return;

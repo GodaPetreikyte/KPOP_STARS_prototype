@@ -1,21 +1,26 @@
 /* fandom.css — the fan club (fandom.js): the hub's card, the fan club road, the unlock popup, the makers
-   (laid out as onboard.css's identity makers), light sticks, banners, and the crowd's sticks and banners
-   at concerts. Sizes in cqh (1% of #stage's height). */
+   (laid out as onboard.css's identity makers), light sticks, posters, T-shirts, the posters on the
+   lounge's walls, and the crowd's sticks, posters and T-shirts at concerts. Sizes in cqh (1% of #stage's
+   height); inside a poster, cqw (its width). */
 
-/* ---- light sticks and banners (anywhere) */
+/* ---- light sticks, posters and T-shirts (anywhere) */
 .lstick { display: block; overflow: visible; filter: drop-shadow(0 0 .9cqh var(--g)) drop-shadow(0 0 .3cqh var(--g)); }
 .lstick.rainbow { animation: fdHue 3s linear infinite; }
 @keyframes fdHue { to { filter: drop-shadow(0 0 .9cqh var(--g)) drop-shadow(0 0 .3cqh var(--g)) hue-rotate(360deg); } }
-.fanBanner { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: .6em 1em; border-radius: .5em;
-  background: var(--b); color: #3a1670; font-weight: 800; white-space: nowrap; line-height: 1;
-  box-shadow: 0 0 0 .18em #fff, 0 .25em 0 .18em rgba(40,10,90,.35); }
-.fanBanner span { position: relative; z-index: 1; }
-.fanBanner .pole { position: absolute; bottom: -1.8em; width: .3em; height: 2.2em; background: #f4eefc; border-radius: .2em; }
-.fanBanner .pole.l { left: 18%; }
-.fanBanner .pole.r { right: 18%; }
-.fanBanner.icon { font-size: 1.2cqh; padding: .5em .6em; max-width: 10cqh; overflow: hidden; }
-.fanBanner.icon .pole { display: none; }
-.fanBanner.big { font-size: 6cqh; }
+/* a poster: a white print border (its own %), the paper inside; its children size by cqw (its width) */
+.poster { position: relative; aspect-ratio: 3 / 4; container-type: inline-size; border-radius: 4% / 3%; overflow: hidden; background: #fff;
+  filter: drop-shadow(0 .6cqh .8cqh rgba(30,0,70,.35)); }
+.pPaper { position: absolute; inset: 4% 5.3%; border-radius: 3% / 2.2%; }
+.pSticker { position: absolute; width: calc(26cqw * var(--z, 1)); aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; }
+.pSticker img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 .8cqw #fff) drop-shadow(0 0 .8cqw #fff) drop-shadow(0 1cqw 1cqw rgba(40,0,80,.3)); pointer-events: none; }
+.pSticker img.face { border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.6cqw #fff; filter: drop-shadow(0 1cqw 1cqw rgba(40,0,80,.3)); }
+.pSticker .fdBadge { width: 80%; height: 80%; box-shadow: 0 0 0 1.6cqw #fff; }
+.pSticker .lstick { height: 100%; width: auto; }
+.pWords { position: absolute; left: 6%; right: 6%; bottom: 5%; padding: 2.4cqw 3cqw; border-radius: 3cqw; text-align: center; font-size: 8.5cqw; line-height: 1.05; font-weight: 900;
+  color: #fff; background: rgba(60,20,130,.82); box-shadow: 0 0 0 1.2cqw #fff; }
+.poster.icon { width: 7cqh; }
+.tee { display: block; overflow: visible; }
+.tee.icon { height: 5cqh; width: auto; filter: drop-shadow(0 0 .4cqh rgba(255,255,255,.6)); }
 .fdBadge { display: inline-block; width: 4.4cqh; height: 4.4cqh; border-radius: 50%; flex: none;
   background: var(--b) url('../live-show/assets/emotes/heart.png') center / 62% no-repeat; box-shadow: 0 0 0 .35cqh #fff, 0 0 1.4cqh var(--b); }
 .fdBadge.big { width: 26cqh; height: 26cqh; box-shadow: 0 0 0 1.2cqh #fff, 0 0 6cqh var(--b); background-blend-mode: normal; }
@@ -40,6 +45,8 @@
 .fcNext em { font-style: normal; }
 .fcNext .fdBadge { width: 3cqh; height: 3cqh; box-shadow: 0 0 0 .25cqh #fff; }
 .fcNext .lstick.icon { height: 3.8cqh; }
+.fcNext .poster.icon { width: 3cqh; }
+.fcNext .tee.icon { height: 3.8cqh; }
 .fcNew { position: absolute; right: -1.2cqh; top: -1.6cqh; padding: .4cqh 1.4cqh; border-radius: 2cqh; background: #ff3d8b; font-size: 2.2cqh; box-shadow: 0 0 0 .3cqh #fff; animation: isBump 1s infinite; }
 
 /* ---- the fan club popup: the road of unlocks */
@@ -61,12 +68,14 @@
 .fcIco { height: 10cqh; display: flex; align-items: center; justify-content: center; }
 .fcIco .lstick.icon { height: 9.6cqh; }
 .fcIco .fdBadge { width: 8cqh; height: 8cqh; }
-.fcIco .fanBanner.icon { font-size: 1.6cqh; max-width: 18cqh; }
+.fcIco .poster.icon { width: 6.6cqh; }
+.fcIco .tee.icon { height: 8.6cqh; }
 .fcNode.locked .fcIco { filter: grayscale(.8) brightness(.8); }
 .fcIco.big { height: 22cqh; margin: 1cqh 0; }
 .fcIco.big .lstick.icon { height: 22cqh; }
 .fcIco.big .fdBadge { width: 18cqh; height: 18cqh; }
-.fcIco.big .fanBanner.icon { font-size: 3cqh; max-width: none; }
+.fcIco.big .poster.icon { width: 15cqh; }
+.fcIco.big .tee.icon { height: 20cqh; }
 .fcLock { display: inline-block; width: 2.6cqh; height: 2.6cqh; background: url('../tour-loop/assets/ui/lock.webp') center / contain no-repeat; }
 .fcSay { opacity: .85; }
 .fcUnlockTag { display: inline-block; padding: .4cqh 2.4cqh; border-radius: 3cqh; background: #ffd23f; color: #5a3000; font-weight: 800; font-size: 2.6cqh; letter-spacing: .5cqh; }
@@ -79,6 +88,10 @@
 .rwClubBar i { display: block; height: 100%; border-radius: 1cqh; background: linear-gradient(90deg, #ff8fd0, #ffd23f); transition: width 1.2s cubic-bezier(.2,.8,.3,1); }
 .rwClubNext { display: flex; align-items: center; gap: .6cqh; white-space: nowrap; font-size: 2.2cqh; opacity: .9; }
 .rwClubNext .lstick.icon { height: 4.4cqh; }
+.rwClubNext .poster.icon { width: 3.2cqh; }
+.rwClubNext .tee.icon { height: 4.2cqh; }
+.rwUnlock .poster.icon { width: 3cqh; }
+.rwUnlock .tee.icon { height: 4cqh; }
 .rwClubNext .fdBadge { width: 3cqh; height: 3cqh; box-shadow: 0 0 0 .25cqh #fff; }
 .rwUnlocks { display: flex; justify-content: center; gap: 1.4cqh; margin-top: 1.2cqh; }
 .rwUnlock { display: flex; align-items: center; gap: 1cqh; padding: .6cqh 2cqh .6cqh 1cqh; border-radius: 3cqh; background: #ffd23f; color: #5a3000; font-size: 2.6cqh; font-weight: 700;
@@ -100,6 +113,15 @@ body[data-phase=fanMake] #obRays { display: block; }
 #fmPanel .idbCard.word { width: 14.4cqh; height: 6.6cqh; font-size: 3.1cqh; padding: 0 1cqh; font-weight: 700; color: #5a2aa8; border-radius: 4.3cqh; }
 #fmPanel .idbCard.word.on::after { width: 4cqh; height: 4cqh; right: -1cqh; top: -1.2cqh; }
 #fmPanel .idbCard.slogan { width: 30cqh; height: 9cqh; font-size: 2.8cqh; font-weight: 700; color: #5a2aa8; }
+#fmPanel .idbCard .tee.card { height: 11cqh; width: auto; }
+#fmPanel .idbCard .paperSw { width: 9cqh; height: 12cqh; border-radius: 1.4cqh; container-type: inline-size; box-shadow: 0 0 0 .5cqh #fff; }
+#fmPanel .idbCard.stkCard { width: 11.5cqh; height: 11.5cqh; }
+#fmPanel .idbCard .stk { width: 8.5cqh; height: 8.5cqh; display: grid; place-items: center; }
+#fmPanel .idbCard .stk img { width: 100%; height: 100%; object-fit: contain; }
+#fmPanel .idbCard .stk img.face { border-radius: 50%; }
+#fmPanel .idbCard .stk .fdBadge { width: 7cqh; height: 7cqh; }
+#fmPanel .idbCard .stk .lstick { height: 8.5cqh; width: auto; }
+#scrFanMake[data-kind=poster] #fmBody > .idbGrid, #scrFanMake[data-kind=tee] #fmBody > .idbGrid { overflow-y: auto; max-height: 100%; align-content: flex-start; }
 #fmPanel .idbCard .lstick.card { height: 12cqh; width: auto; }
 #fmPanel .idbCard.locked { cursor: default; flex-direction: column; gap: .4cqh; background: rgba(255,255,255,.35); box-shadow: none; color: #fff; font-weight: 700; font-size: 2.2cqh; }
 #fmPanel .idbCard.locked .fcLock { width: 5cqh; height: 5cqh; }
@@ -111,18 +133,56 @@ body[data-phase=fanMake] #obRays { display: block; }
 .fmFandom small { font-size: 3.2cqh; font-weight: 700; color: #ffe8ff; }
 .fmStick .lstick.big { height: min(72cqh, calc((100cqw - 80cqh) * 1.05)); width: auto; transform-origin: 50% 95%; animation: fmWave 1.6s ease-in-out infinite alternate; }
 @keyframes fmWave { from { rotate: -12deg; } to { rotate: 12deg; } }
-.fmBanner { padding-bottom: 10cqh; }
-.fmBanner .fanBanner.big { animation: fmBob 1.6s ease-in-out infinite alternate; }
+/* the T-shirt maker: the shirt from the back, and a row of fans wearing it */
+.fmTee { display: flex; flex-direction: column; align-items: center; gap: 2cqh; }
+.fmTee .tee.big { height: 46cqh; width: auto; filter: drop-shadow(0 1.4cqh 2cqh rgba(20,0,60,.45)); animation: fmBob 1.6s ease-in-out infinite alternate; }
 @keyframes fmBob { to { translate: 0 -2cqh; } }
-.fmFandom.pop, .fmStick.pop, .fmBanner.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); }
+.fmFans { display: flex; gap: 1cqh; }
+.fmFan { width: 9cqh; animation: isBounce .5s ease-out infinite; }
+.fmFan:nth-child(2n) { animation-delay: -.25s; }
+/* the poster maker: its posters down the left, the poster, its sticker's tools down the right */
+#scrFanMake[data-kind=poster] #fmPreview { justify-content: space-evenly; gap: 2cqh; touch-action: none; }
+.fmPosters { display: flex; flex-direction: column; gap: 1.6cqh; }
+.fmPosterTab { width: 8cqh; border-radius: 1cqh; opacity: .65; transition: scale .12s, opacity .2s; }
+.fmPosterTab .poster.thumb { width: 8cqh; pointer-events: none; }
+.fmPosterTab.on { opacity: 1; scale: 1.08; }
+.fmPosterTab.on .poster { outline: .5cqh solid #ffd23f; }
+.fmPosterTab.add { height: 10.7cqh; border: .4cqh dashed rgba(255,255,255,.7); font-size: 6cqh; font-weight: 800; color: #fff; opacity: .9; }
+.fmPosterBox { height: 82%; aspect-ratio: 3 / 4; display: flex; }
+.poster.big { width: 100%; height: 100%; }
+.poster.big .pSticker { cursor: grab; touch-action: none; }
+.poster.big .pSticker.sel::after { content: ''; position: absolute; inset: -4%; border-radius: 3cqw; border: 1.2cqw dashed #fff; box-shadow: 0 0 0 .6cqw rgba(160,60,230,.7); pointer-events: none; }
+.poster.big .pSticker.drag { z-index: 5; scale: 1.12; }
+.poster.big .pSticker.off { opacity: .45; }
+.poster.big:has(.pSticker.off) { background: #ff8fb0; }
+.fmTools { display: flex; flex-direction: column; gap: 1.6cqh; opacity: .25; pointer-events: none; transition: opacity .2s; }
+.fmTools.on { opacity: 1; pointer-events: auto; }
+.fmTool { width: 9cqh; height: 9cqh; border-radius: 50%; font-size: 4.6cqh; font-weight: 900; color: #5a2aa8; background: #fff; box-shadow: 0 .6cqh 0 rgba(40,10,90,.3); }
+.fmTool:active { scale: .9; }
+.fmFandom.pop, .fmStick.pop, .fmTee.pop { animation: idbCardPop .35s cubic-bezier(.3,1.6,.5,1); }
 
-/* ---- at concerts: the crowd's official light sticks and banners */
+
+/* ---- at concerts: the crowd's official light sticks, posters and T-shirts */
 .fan .lstick.stick { position: absolute; left: 66%; top: -26%; width: 28%; height: auto; opacity: 0; transform-origin: 50% 95%; transition: opacity .3s;
   background: none; box-shadow: none; border-radius: 0; }
 .fan.won .lstick.stick { opacity: 1; animation: isWave calc(var(--spb) * 2) ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1s); }
 .fan.won .lstick.stick.rainbow { animation: isWave calc(var(--spb) * 2) ease-in-out infinite alternate, fdHue 3s linear infinite; }
-.crowdBanner { position: absolute; z-index: 5; bottom: 13cqh; translate: -50% 12cqh; opacity: 0; font-size: 2.6cqh; transition: translate .6s cubic-bezier(.3,1.4,.5,1), opacity .4s; }
-.crowdBanner.up { translate: -50% 0; opacity: 1; animation: crowdBob calc(var(--spb) * 2) ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1s); }
+.crowdPoster { position: absolute; z-index: 5; bottom: 12cqh; width: 9cqh; translate: -50% 14cqh; opacity: 0; transition: translate .6s cubic-bezier(.3,1.4,.5,1), opacity .4s; }
+.crowdPoster.up { translate: -50% 0; opacity: 1; animation: crowdBob calc(var(--spb) * 2) ease-in-out infinite alternate; animation-delay: calc(var(--d) * -1s); }
+.crowdPoster .pole { position: absolute; bottom: -5cqh; width: .8cqh; height: 7cqh; border-radius: .4cqh; background: #f4eefc; }
+.crowdPoster .pole.l { left: 22%; }
+.crowdPoster .pole.r { right: 22%; }
+/* the fan T-shirt: on every won fan, from the back */
+.fan .teeBack { position: absolute; left: -6%; top: 30%; width: 112%; height: 74%; opacity: 0; transition: opacity .5s; filter: brightness(.9); }
+.fan.won .teeBack { opacity: 1; }
+/* ---- the posters on the lounge's walls (fandom.js hangPosters; #bgDeco moves with the room) */
+#bgDeco { position: fixed; inset: 0; pointer-events: none; will-change: transform; }
+body:not([data-phase=hub]) #bgDeco { display: none; }
+.wallPoster { position: absolute; translate: -50% -50%; }
+.wallPoster .poster { width: 100%; filter: brightness(.96) saturate(.95) drop-shadow(0 .6cqh .8cqh rgba(40,10,90,.35)); }
+.wallPoster::before, .wallPoster::after { content: ''; position: absolute; top: -4%; width: 30%; height: 9%; z-index: 1; background: rgba(255,255,255,.75); box-shadow: 0 .2cqh .4cqh rgba(40,10,90,.2); }
+.wallPoster::before { left: -6%; rotate: -30deg; }
+.wallPoster::after { right: -6%; rotate: 30deg; }
 @keyframes crowdBob { from { translate: -50% 0; rotate: -3deg; } to { translate: -50% -1.2cqh; rotate: 3deg; } }
 /* the crowd sings along (concert.js): rainbow sticks sway in unison too */
 body.crowdSings .fan.won .lstick.stick.rainbow { animation: isSing calc(var(--spb) * 2) ease-in-out infinite alternate, fdHue 3s linear infinite; animation-delay: 0s; }

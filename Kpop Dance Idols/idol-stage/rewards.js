@@ -19,11 +19,11 @@ const IsRewards = {
     if (kind === 'song') return { id, kind, key, city: null, song: TL_SONGS[key] };
     return { id, kind, key, city: IS_CITIES.find((c) => c.id === key) || null };
   },
-  // The asset's picture (HTML): a song's note in its colour, a stage's banner, an effect's icon, ...
+  // The asset's picture (HTML): a song's note in its colour, a stage's room (its backdrop), an effect's icon, ...
   pic(id) {
     const a = this.info(id);
     if (a.kind === 'song') return `<i class="asPic asSong" style="--c:${a.song?.color || '#ff5fa8'}">&#9835;</i>`;
-    if (a.kind === 'stage') return `<img class="asPic asStage" src="tour-loop/assets/city/${a.city?.banner}.webp" alt="">`;
+    if (a.kind === 'stage') return `<img class="asPic asStage" src="${isBackdrop(a.city)}" alt="">`;
     if (a.kind === 'effect') return `<i class="asPic">${a.city?.effect.icon || '✨'}</i>`;
     if (a.kind === 'outfit') { const it = a.city && isGiftItem(a.city); if (it && IsCloset.icon(it)) return `<img class="asPic asOutfit" src="${IsCloset.icon(it)}" alt="">`; }
     return `<i class="asPic">${IS_ASSET_LOOK[a.kind]?.icon || '★'}</i>`;

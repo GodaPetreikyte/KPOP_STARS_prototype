@@ -23,6 +23,8 @@ const IS_SONG_PARTS = {
 //   id        unique; the save keys stars and fans by it
 //   name      the city's name on the map and stage
 //   banner    tour-loop/assets/city/<banner>.webp
+//   backdrop  optional: the concert's stage room, tour-loop/assets/stage/<backdrop>.webp (1600x900, its floor
+//             and screen where the house stage has them: isBackdrop); also My Show's stage once owned
 //   at, tag   the map pin: [longitude, latitude]; which side its name card sits ('n' above, 's' below)
 //   level     the player level it needs (README "Progression")
 //   lesson    optional: the IS_LESSONS id whose moves it needs learned
@@ -39,13 +41,13 @@ const IS_SONG_PARTS = {
 //             beats (camera takes, IS_TAKES ids, and how long each holds) · poses { start, end } (3 clips each)
 const IS_COMEBACKS = [
   {
-    id: 'seoul', name: 'Seoul', banner: 'seoul', at: [127, 37.5], tag: 'n', level: 1, rank: 1, lesson: 'basics',
+    id: 'seoul', name: 'Seoul', banner: 'seoul', backdrop: 'seoul', at: [127, 37.5], tag: 'n', level: 1, rank: 1, lesson: 'basics',
     song: 'mirror', vibe: 'cutie', outfitNeed: 2, listeners: 600, swirl: 0,
     effect: { name: 'Heart rain', icon: '💖', fx: ['confetti'], colors: ['#ff6fb5', '#ff9ad5', '#ffd1ea', '#ffffff'] },
     stage: {},   // the house style
   },
   {
-    id: 'tokyo', name: 'Tokyo', banner: 'tokyo', at: [139.7, 35.7], tag: 's', level: 2, rank: 2, lesson: 'swirls',
+    id: 'tokyo', name: 'Tokyo', banner: 'tokyo', backdrop: 'tokyo', at: [139.7, 35.7], tag: 's', level: 2, rank: 2, lesson: 'swirls',
     song: 'hearts', vibe: 'rainbow', outfitNeed: 3, listeners: 900, swirl: 0.1,
     effect: { name: 'Rainbow', icon: '🌈', fx: ['confetti', 'lights'], colors: ['#ff4f6d', '#ffb02e', '#ffe066', '#69f0ae', '#80d8ff', '#b388ff'] },
     stage: {   // a straight line, the camera gliding along it
@@ -56,7 +58,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'shanghai', name: 'Shanghai', banner: 'shanghai', at: [121.5, 31.2], tag: 's', level: 3, rank: 3, lesson: 'twirls',
+    id: 'shanghai', name: 'Shanghai', banner: 'shanghai', backdrop: 'shanghai', at: [121.5, 31.2], tag: 's', level: 3, rank: 3, lesson: 'twirls',
     song: 'idol', vibe: 'sparkly', outfitNeed: 3, listeners: 1200, swirl: 0.15,
     effect: { name: 'Gold sparks', icon: '✨', fx: ['sparklers'], colors: ['#ffd23f', '#ffe9a0', '#ffffff'] },
     stage: {   // Mina at the back of a V, the side girls mirrored; cranes and close-ups
@@ -68,7 +70,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'sydney', name: 'Sydney', banner: 'sydney', at: [151.2, -33.9], tag: 's', level: 4, rank: 3,
+    id: 'sydney', name: 'Sydney', banner: 'sydney', backdrop: 'sydney', at: [151.2, -33.9], tag: 's', level: 4, rank: 3,
     song: 'mirror', vibe: 'wild', outfitNeed: 4, listeners: 1500, swirl: 0.2,
     effect: { name: 'Fire', icon: '🔥', fx: ['flames'], colors: ['#ff7a1e', '#ffb02e', '#ffe066'] },
     stage: {   // spread wide, quick cuts every bar
@@ -79,7 +81,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'paris', name: 'Paris', banner: 'paris', at: [2.35, 48.85], tag: 's', level: 5, rank: 3,
+    id: 'paris', name: 'Paris', banner: 'paris', backdrop: 'paris', at: [2.35, 48.85], tag: 's', level: 5, rank: 3,
     song: 'hearts', vibe: 'denim', outfitNeed: 4, listeners: 1900, swirl: 0.22,
     effect: { name: 'Light show', icon: '💡', fx: ['lights', 'confetti'], colors: ['#9fb6ff', '#ffffff', '#c9a3ff'] },
     stage: {   // a staircase from the back left to the front right, slow cinematic takes
@@ -90,7 +92,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'london', name: 'London', banner: 'london', at: [-0.1, 51.5], tag: 'n', level: 7, rank: 4,
+    id: 'london', name: 'London', banner: 'london', backdrop: 'london', at: [-0.1, 51.5], tag: 'n', level: 7, rank: 4,
     song: 'idol', vibe: 'rock', outfitNeed: 5, listeners: 2400, swirl: 0.25,
     effect: { name: 'Lasers', icon: '⚡', fx: ['lasers'], colors: ['#7ff3dd', '#80d8ff', '#ffffff'] },
     stage: {   // Luna and Sora up front, mirrored; Mina behind
@@ -102,7 +104,7 @@ const IS_COMEBACKS = [
     },
   },
   {
-    id: 'newyork', name: 'New York', banner: 'newyork', at: [-74, 40.7], tag: 'n', level: 8, rank: 4,
+    id: 'newyork', name: 'New York', banner: 'newyork', backdrop: 'newyork', at: [-74, 40.7], tag: 'n', level: 8, rank: 4,
     song: 'hearts', vibe: 'sparkly', outfitNeed: 5, listeners: 3000, swirl: 0.25,
     effect: { name: 'Fireworks', icon: '🎆', fx: ['lasers', 'sparklers', 'confetti'], colors: ['#ffd23f', '#ff4fa3', '#80d8ff', '#ffffff'] },
     stage: {   // the big finale: a wide line, every trick, fast cuts
@@ -116,6 +118,12 @@ const IS_COMEBACKS = [
 ];
 // The rest of the game reads comebacks as the tour's cities (map, concert, prep, closet, save).
 const IS_CITIES = IS_COMEBACKS;
+
+// A stage room's image: the comeback's backdrop, or the house stage (no city, or one without its own).
+// Through window.__asset: the release keeps run-time paths in one table.
+function isBackdrop(city) {
+  return city?.backdrop ? (window.__asset || String)(`tour-loop/assets/stage/${city.backdrop}.webp`) : TL_BG.show.src;
+}
 
 // ---- what a comeback gives (design/gdd/creative-showcase.md): the concert's best stars there grant its
 // assets, for My Show (myshow.js) and the albums. Ids: 'song:<song id>' (a shared song is owned once),
@@ -240,12 +248,16 @@ const IsContent = {
     });
   },
 
-  // A missing banner only shows as a broken picture: load each once (works from file://).
+  // A missing banner or backdrop only shows as a broken picture: load each once (works from file://).
   checkBanners(bad) {
     for (const c of IS_COMEBACKS) {
       const img = new Image();
       img.onerror = () => this.report([`content: comeback ${c.id}: banner tour-loop/assets/city/${c.banner}.webp did not load`]);
       img.src = (window.__asset || String)(`tour-loop/assets/city/${c.banner}.webp`);   // the release's asset table
+      if (!c.backdrop) continue;
+      const room = new Image();
+      room.onerror = () => this.report([`content: comeback ${c.id}: backdrop tour-loop/assets/stage/${c.backdrop}.webp did not load`]);
+      room.src = isBackdrop(c);
     }
   },
 

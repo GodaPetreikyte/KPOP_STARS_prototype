@@ -1,72 +1,66 @@
-// myshow.js — My Show (design/gdd/creative-showcase.md): a stage of the player's own, built live from what
-// the tour gave (rewards.js). Opens from the hub once a concert has given a song, straight onto the stage:
-// the show plays while the player changes it, in pictures, from the dock down the right edge (#msDock).
-//   play     Watch (no prompts: the girls perform it and the player cues the show with the four big buttons,
-//            #msCues, each with its own cooldown), or play a part: Vocal, Dance, Rap (each at your rank's
-//            inputs), or Mix once it is open (ranks.js). Restarts the song. No fans, coins, XP, stars or
-//            assets: the concert's no-reward path (onDone).
-//   song     restarts the show with that song (each owned song)
-//   stage    live: the stage's art on the LED wall (#msLed) and its formation, camera and poses; or the
-//            house stage
-//   effect   live: fires at once, then every 4 phrases, at the killing part and at the end; or none
-//   outfits  live: dress the girls on stage from what the closet owns (no buying here)
-//   dice     a Quick show: song, stage and effect at random, never the setup it just made
-//   save     the setup (IS_MYSHOW.shows at most; at the cap, pick one to replace); the albums replay it
-// Watch loops the song with its bow and ending fairy; a played part ends on a small page (its stars,
-// Home, Watch, Again). ⌂ leaves at any time, back to the hub. A show's chart is seeded by its stage and
-// song, so a replay is the same.
+// myshow.js — My Show (design/gdd/creative-showcase.md): a stage of the player's own, built from what the
+// tour gave (rewards.js). Opens from the hub once a concert has given a song, in two parts:
+//   setup    like dressing a girl: the stage lit and still, the girls on their spots in their start poses,
+//            the chosen song playing as a loop. The dock down the right edge (#msDock) opens trays:
+//              song     each owned song (heard at once)
+//              stage    a city's stage room (its backdrop, isBackdrop) with its formation, camera and poses;
+//                       or the house stage
+//              effects  pick up to IS_MYSHOW.effects (tap again to drop one); each fires when picked, to try
+//              outfits  dress the girls from what the closet owns (no buying here)
+//              dice     a Quick look: song, stage and effects at random, never the setup it just made
+//              save     the setup (IS_MYSHOW.shows at most; at the cap, pick one to replace); the albums open it
+//            ▶ Showtime (#msGo) asks how to play it: Watch, or a part (Vocal, Dance, Rap, or Mix once it is
+//            open, ranks.js) at your rank's inputs.
+//   the show the concert from its walk-in. No fans, coins, XP, stars or assets: the concert's no-reward
+//            path (onDone). Its effects fire by themselves every 4 phrases (in turn), at the killing part and
+//            at the end. Watching, one dock tab (🎉) opens the live tray: confetti and each picked effect
+//            (each with its own cooldown, formula 4) and the lyrics shown or hidden.
+//            It ends on a small page (a part's stars; Again, Set up). ↩ (top left) goes back to the setup.
+// ⌂ (top left, in the setup) goes back to the hub. A show's chart is seeded by its stage and song, so a
+// replay is the same.
 
 const IS_MYSHOW = {
   shows: 6,             // saved shows
-  cueCooldownSec: 1.5,  // per cue (formula 4): at 0 a child can spam it, above ~3 s it feels dead
+  effects: 3,           // effects one show may pick
+  cueCooldownSec: 1.5,  // per live button (formula 4): at 0 a child can spam it, above ~3 s it feels dead
   listeners: 1000,      // the crowd's size (no fans are won: only the stage's look needs it)
 };
-// The cues of Watch and direct, left to right.
-const IS_MYSHOW_CUES = [
-  { id: 'confetti', icon: '🎉', label: 'Confetti' },
-  { id: 'camera', icon: '🎥', label: 'Camera' },
-  { id: 'spot', icon: '🌟', label: 'Spotlight' },
-  { id: 'cheer', icon: '📣', label: 'Cheer' },
-];
-// The dock's tabs, top to bottom (each opens its tray); the dice and Save follow them.
+// The setup's dock tabs, top to bottom (each opens its tray); the dice and Save follow them.
 const IS_MYSHOW_TABS = [
-  { id: 'play', icon: '🎮', label: 'Play' },
   { id: 'song', icon: '🎵', label: 'Song' },
   { id: 'stage', icon: '🏟️', label: 'Stage' },
-  { id: 'effect', icon: '✨', label: 'Effect' },
+  { id: 'effect', icon: '✨', label: 'Effects' },
   { id: 'outfit', icon: '👗', label: 'Outfits' },
 ];
 
 const IsMyShow = {
-  sel: null,         // the show: { songs: [song id], stage: comeback id | null, effect: comeback id | null, mode }
-                     //   mode: 'watch' or a position (vocal, dance, rap, mix)
+  sel: null,         // the show: { songs: [song id], stage: comeback id | null, effects: [comeback id], mode, lyrics }
+                     //   mode: how it was last played, 'watch' or a position (vocal, dance, rap, mix)
+                     //   lyrics: shown while watching (a choice of the live tray)
   lastKey: '',       // the dice's last setup (it never deals the same one twice running)
-  run: null,         // the show on stage: { show, mode }
+  run: null,         // on stage: { show, mode } (mode 'setup', 'watch' or a position)
   tab: null,         // the dock's open tray, or null
   idol: 1,           // the girl being dressed (outfits)
   cat: 'top',        // the closet category shown (outfits)
-  cueAt: {},         // cue id -> the time (s) it was last used
+  cueAt: {},         // live button id -> the time (s) it was last used
+  fxTurn: 0,         // the effect that fires next by itself (in turn)
   t: 0,
 
   init() {
     $('hubShow').onclick = () => { TlAudio.sfxTap(); this.open(); };
-    $('msStop').onclick = (e) => { e.stopPropagation(); TlAudio.sfxBack(); this.stop(); };
-    const btn = (c) => `<button data-cue="${c.id}" aria-label="${c.label}"><b>${c.icon}</b><i></i></button>`;
-    $('msCues').innerHTML = `${IS_MYSHOW_CUES.slice(0, 2).map(btn).join('')}<span class="msGap"></span>${IS_MYSHOW_CUES.slice(2).map(btn).join('')}`;
-    $('msCues').onpointerdown = (e) => {
-      const b = e.target.closest('button');
+    $('msStop').onclick = (e) => {
       e.stopPropagation();
-      if (b) this.cue(b.dataset.cue);
+      TlAudio.sfxBack();
+      if (this.run?.mode === 'setup') this.stop(); else this.setup();
     };
-    $('msDock').innerHTML = `${IS_MYSHOW_TABS.map((t) => `<button class="msTab" data-tab="${t.id}" aria-label="${t.label}"><b>${t.icon}</b></button>`).join('')}
-      <button class="msTab act" id="msDice" aria-label="Quick show"><img src="onboard/assets/ui/glyph_dice.webp" alt=""></button>
-      <button class="msTab act" id="msSave" aria-label="Save"><b>⭐</b></button>`;
+    $('msGo').onpointerdown = (e) => e.stopPropagation();
+    $('msGo').onclick = () => { TlAudio.sfxTap(); this.askMode(); };
     $('msDock').onpointerdown = (e) => e.stopPropagation();
     $('msTray').onpointerdown = (e) => e.stopPropagation();
     $('msDock').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.id === 'msDice') { this.dice(); return; }   // (a click passes no mode)
+      if (b.id === 'msDice') { this.dice(); return; }
       if (b.id === 'msSave') { this.saveHere(); return; }
       TlAudio.sfxTap();
       this.tab = this.tab === b.dataset.tab ? null : b.dataset.tab;
@@ -80,67 +74,108 @@ const IsMyShow = {
   // ---- what is owned
   songs() { return IsRewards.owned('song').map((id) => id.slice(5)); },
   stages() { return IsRewards.owned('stage').map((id) => id.slice(6)); },
-  effects() { return IsRewards.owned('effect').map((id) => id.slice(7)); },
+  effectIds() { return IsRewards.owned('effect').map((id) => id.slice(7)); },
   modes() { return IS_RANKED ? ['watch', ...IS_POSITIONS, 'mix'] : ['watch', 'dance']; },
   modeOpen(m) { return m !== 'mix' || IsRank.mixOpen(); },
+  // A show's effects (a show saved before several could be picked has one `effect`).
+  effectsOf(show) { return show?.effects || (show?.effect ? [show.effect] : []); },
   // A show with only what is owned now (a saved show's data may be older). No show: the newest of each.
   fix(show) {
     const song = (show?.songs || []).find((s) => this.songs().includes(s));
     const mode = this.modes().includes(show?.mode) && this.modeOpen(show.mode) ? show.mode : 'watch';
+    const effects = show ? this.effectsOf(show).filter((id) => this.effectIds().includes(id)) : this.effectIds().slice(-1);
     return {
       songs: [song || this.songs().at(-1)],
       stage: this.stages().includes(show?.stage) ? show.stage : show ? null : this.stages().at(-1) || null,
-      effect: this.effects().includes(show?.effect) ? show.effect : show ? null : this.effects().at(-1) || null,
+      effects: effects.slice(0, IS_MYSHOW.effects),
       mode,
+      lyrics: show?.lyrics !== false,
     };
   },
 
   // ---- the scene
+  // Opens the setup with a show (a saved one, or the last one made).
   open(preset) {
     if (!this.isOpen()) return;
     this.sel = this.fix(preset || this.sel);
-    this.tab = null;
-    this.cueAt = {};
-    this.play();
+    this.setup();
   },
   stageCity() { return IS_CITIES.find((c) => c.id === this.sel?.stage) || null; },
-  fxCity() { return this.sel?.effect ? IS_CITIES.find((c) => c.id === this.sel.effect) || null : null; },
-  // (Re)starts the song on stage in the show's mode.
-  play() {
+  // The concert's city for the show as it is set up.
+  showCity() {
     const S = this.sel;
     const song = S.songs[0];
     const stage = this.stageCity();
     const look = stage || IS_CITIES[0];
-    const city = {
-      id: `myshow:${stage?.id || 'home'}:${song}`, name: '★ My Show', banner: look.banner, song, vibe: look.vibe,
+    return {
+      id: `myshow:${stage?.id || 'home'}:${song}`, name: '★ My Show', banner: look.banner, backdrop: stage?.backdrop, song, vibe: look.vibe,
       listeners: IS_MYSHOW.listeners, swirl: look.swirl, stage: stage?.stage, hello: ['MY SHOW!', TL_SONGS[song].name], thanks: 'Thank you! ♥',
     };
-    this.run = { show: S, mode: S.mode };
-    const watch = S.mode === 'watch';
-    IsConcert.enter(city, {
+  },
+  // The setup: the stage lit and still, the song as a loop, the stage tray open.
+  setup() {
+    TlUI.closePopup();
+    this.run = { show: this.sel, mode: 'setup' };
+    this.cueAt = {};
+    IsConcert.enter(this.showCity(), { onDone: () => {}, myShow: { mode: 'setup' } });
+    this.preview();
+    if (!this.tab || this.tab === 'live') this.tab = 'stage';
+    this.render();
+  },
+  // The chosen song as a loop under the setup.
+  preview() { TlAudio.play(TL_SONGS[this.sel.songs[0]].key, { loop: true }); },
+  // ▶ Showtime: how to play it (a popup of picture tiles).
+  askMode() {
+    if (this.run?.mode !== 'setup') return;
+    const handlers = { spNot: () => { TlAudio.sfxTap(); TlUI.closePopup(); } };
+    const tiles = this.modes().map((m) => {
+      const open = this.modeOpen(m);
+      handlers[`spMode${m}`] = () => {
+        if (!this.modeOpen(m)) { TlAudio.sfxNo(); tlReplay($(`spMode${m}`), 'shake'); return; }
+        TlAudio.sfxTap();
+        TlUI.closePopup();
+        this.start(m);
+      };
+      const pic = m === 'watch' ? '<i class="asPic msWatch">🍿</i>'
+        : m === 'mix' ? `<i class="asPic msMix">${IS_POSITIONS.map((p) => IsRank.badge(IsRank.rank(p), p, 'mini')).join('')}</i>`
+          : `<i class="asPic msPos" style="--c:${IS_RANKS[m].color}">${IsRank.badge(IsRank.rank(m), m)}</i>`;
+      return `<button class="msTile msMode ${m} ${open ? '' : 'locked'}" id="spMode${m}"><span class="asChip">${pic}<small>${m === 'watch' ? 'Watch' : IS_POS_NAMES[m]}</small></span>${open ? '' : '<i class="mcLockIco"></i>'}</button>`;
+    }).join('');
+    TlUI.popup(`<div class="title">Showtime!</div><p>Watch it, or sing and dance a part</p>
+      <div class="msModes">${tiles}</div>
+      <div class="popBtns"><button class="btn violet" id="spNot">Not yet</button></div>`, handlers);
+  },
+  // The show, from the walk-in, in a mode: 'watch' or a position.
+  start(mode) {
+    if (!this.modeOpen(mode)) return false;
+    this.sel.mode = mode;
+    this.run = { show: this.sel, mode };
+    this.cueAt = {};
+    this.fxTurn = 0;
+    const watch = mode === 'watch';
+    this.tab = watch ? 'live' : null;
+    IsConcert.enter(this.showCity(), {
       onDone: (o) => this.songDone(o),
-      myShow: { mode: watch ? 'watch' : 'perform', position: watch ? null : S.mode, fx: () => this.fire(), last: true },
+      myShow: { mode: watch ? 'watch' : 'perform', position: watch ? null : mode, fx: () => this.fire(), last: true },
     });
-    this.showLed();
-    this.renderTray();
+    this.render();
+    return true;
   },
   songDone(o) {
-    if (!this.run) return;
-    if (this.run.mode === 'watch') { this.play(); return; }   // Watch loops the song
-    this.tab = null;
-    this.renderTray();
+    if (!this.run || this.run.mode === 'setup') return;
     const pos = this.run.mode;
-    const stars = o?.stars || 1;
-    TlUI.popup(`<div class="title">What a show!</div>${TlUI.stars(stars)}
-      <div class="msPlayed">${(pos === 'mix' ? IS_POSITIONS : [pos]).map((p) => IsRank.badge(IsRank.rank(p), p)).join('')}</div>
+    this.tab = null;
+    this.render();
+    const stars = pos === 'watch' ? 0 : o?.stars || 1;
+    const played = pos === 'watch' ? '' : `${TlUI.stars(stars)}
+      <div class="msPlayed">${(pos === 'mix' ? IS_POSITIONS : [pos]).map((p) => IsRank.badge(IsRank.rank(p), p)).join('')}</div>`;
+    TlUI.popup(`<div class="title">What a show!</div>${played}
       <div class="popBtns">
-        <button class="btn violet" id="spHome">&#8962; Home</button>
-        <button class="btn violet" id="spWatch">&#127916; Watch</button>
+        <button class="btn violet" id="spSetup">&#9998; Set up</button>
         <button class="btn" id="spAgain">&#8635; Again</button>
       </div>`, {
-      spAgain: () => { TlUI.closePopup(); this.play(); },
-      spWatch: () => { TlUI.closePopup(); this.sel.mode = 'watch'; this.play(); },
-      spHome: () => { TlUI.closePopup(); this.stop(); },
+      spAgain: () => { TlUI.closePopup(); this.start(pos); },
+      spSetup: () => { TlUI.closePopup(); this.setup(); },
     });
     [0, 1, 2].slice(0, stars).forEach((k) => setTimeout(() => TlAudio.sfxStar(k), 300 + k * 250));
   },
@@ -149,43 +184,38 @@ const IsMyShow = {
     if (!this.run) return;
     this.run = null;
     this.tab = null;
-    this.renderTray();
+    this.render();
     IsHub.enter();
   },
 
-  // The stage's art on the LED wall (IsStage.place keeps it on the screen as the camera moves).
-  showLed() {
-    const c = this.stageCity();
-    const el = $('msLed');
-    el.classList.toggle('on', !!c);
-    if (c) el.src = `tour-loop/assets/city/${c.banner}.webp`;
-  },
-  // A new stage, live: its art, and its formation, camera and poses from the next frame.
+  // ---- the setup's choices (each seen and heard at once)
+  // A new stage: its room, its formation and poses (the girls step onto their new spots).
   setStage(id) {
     this.sel.stage = id;
-    this.showLed();
-    IsConcert.city.stage = this.stageCity()?.stage;
-    IsConcert.style = isStageStyle(IsConcert.city);
+    const c = IsConcert.city;
+    const st = this.stageCity();
+    Object.assign(c, { backdrop: st?.backdrop, stage: st?.stage });
+    IsStage.setRoom(c);
+    IsConcert.style = isStageStyle(c);
     IsStage.style = IsConcert.style;
     IsStage.reframe();
+    IsConcert.setupStage();
     TlShowFx.fire('lights');
     TlAudio.sfxSparkle();
   },
-  setEffect(id) {
-    this.sel.effect = id;
-    if (id) this.fire();
+  // An effect picked (and tried at once) or dropped; at the cap the oldest one makes room.
+  toggleEffect(id) {
+    const fx = this.sel.effects;
+    if (fx.includes(id)) { fx.splice(fx.indexOf(id), 1); TlAudio.sfxTap(); return; }
+    fx.push(id);
+    if (fx.length > IS_MYSHOW.effects) fx.shift();
+    this.fireOne(id);
   },
   setSong(s) {
     if (this.sel.songs[0] === s) return;
     this.sel.songs = [s];
-    this.play();
-  },
-  setMode(m) {
-    if (!this.modeOpen(m)) return false;
-    this.sel.mode = m;
-    this.tab = null;
-    this.play();
-    return true;
+    IsConcert.city.song = s;
+    this.preview();
   },
   // Dress a girl on stage from what the closet owns; the worn one tapped again gives her own part back.
   wear(id) {
@@ -200,30 +230,46 @@ const IsMyShow = {
     this.renderTray();
   },
 
-  // ---- the dock's tray: the open tab's picture tiles
+  // ---- the dock and its tray
+  render() { this.renderDock(); this.renderTray(); },
+  // The setup: its tabs, the dice and Save. Watching: the live tray's tab. Playing a part: none.
+  renderDock() {
+    const mode = this.run?.mode;
+    const tab = (t) => `<button class="msTab" data-tab="${t.id}" aria-label="${t.label}"><b>${t.icon}</b></button>`;
+    const html = mode === 'setup' ? `${IS_MYSHOW_TABS.map(tab).join('')}
+      <button class="msTab act" id="msDice" aria-label="Quick look"><img src="onboard/assets/ui/glyph_dice.webp" alt=""></button>
+      <button class="msTab act" id="msSave" aria-label="Save"><b>⭐</b></button>`
+      : mode === 'watch' ? tab({ id: 'live', icon: '🎉', label: 'Effects' }) : '';
+    if ($('msDock').dataset.mode !== (mode || '')) {
+      $('msDock').dataset.mode = mode || '';
+      $('msDock').innerHTML = html;
+    }
+    for (const b of $('msDock').querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === this.tab);
+    $('msSave')?.classList.toggle('done', !!this.sel && this.saved(this.sel));
+    $('msStop').innerHTML = mode === 'setup' ? '&#8962;' : '&#8617;';
+    $('msStop').setAttribute('aria-label', mode === 'setup' ? 'Home' : 'Back to the setup');
+  },
   renderTray() {
     const tray = $('msTray');
-    for (const b of $('msDock').querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === this.tab);
-    $('msSave').classList.toggle('done', !!this.sel && this.saved(this.sel));
+    this.renderDock();
     if (!this.run || !this.tab) { tray.classList.remove('on'); return; }
     const S = this.sel;
     const tile = (key, on, inner, cls = '') => `<button class="msTile ${on ? 'on' : ''} ${cls}" data-k="${key}">${inner}</button>`;
     let body = '';
     if (this.tab === 'song') body = this.songs().map((s) => tile(s, S.songs[0] === s, IsRewards.chip(`song:${s}`))).join('');
     else if (this.tab === 'stage') {
-      body = tile('', !S.stage, '<span class="asChip"><img class="asPic asStage" src="tour-loop/assets/bg/stage.webp" alt=""><small>Home stage</small></span>')
+      body = tile('', !S.stage, `<span class="asChip"><img class="asPic asStage" src="${TL_BG.show.src}" alt=""><small>Home stage</small></span>`)
         + this.stages().map((c) => tile(c, S.stage === c, IsRewards.chip(`stage:${c}`))).join('');
     } else if (this.tab === 'effect') {
-      body = tile('', !S.effect, '<span class="asChip"><i class="asPic">&#8856;</i><small>None</small></span>')
-        + this.effects().map((c) => tile(c, S.effect === c, IsRewards.chip(`effect:${c}`))).join('');
-    } else if (this.tab === 'play') {
-      body = this.modes().map((m) => {
-        const open = this.modeOpen(m);
-        const pic = m === 'watch' ? '<i class="asPic">🎬</i>'
-          : m === 'mix' ? `<i class="asPic msMix">${IS_POSITIONS.map((p) => IsRank.badge(IsRank.rank(p), p, 'mini')).join('')}</i>`
-            : `<i class="asPic msPos" style="--c:${IS_RANKS[m].color}">${IsRank.badge(IsRank.rank(m), m)}</i>`;
-        return tile(m, S.mode === m, `<span class="asChip">${pic}<small>${m === 'watch' ? 'Watch' : IS_POS_NAMES[m]}</small></span>${open ? '' : '<i class="mcLockIco"></i>'}`, open ? '' : 'locked');
-      }).join('');
+      body = this.effectIds().map((c) => {
+        const n = S.effects.indexOf(c);
+        return tile(c, n >= 0, `${IsRewards.chip(`effect:${c}`)}${n >= 0 ? `<em>${n + 1}</em>` : ''}`);
+      }).join('') || '<p class="msEmpty">Win 2★ in a city for its effect</p>';
+    } else if (this.tab === 'live') {
+      const cue = (id, pic, name) => `<button class="msTile msCue" data-cue="${id}"><span class="asChip"><i class="asPic">${pic}</i><small>${name}</small></span><i class="msRing"></i></button>`;
+      body = cue('confetti', '🎉', 'Confetti')
+        + S.effects.map((c) => { const e = IS_CITIES.find((x) => x.id === c)?.effect; return e ? cue(`fx:${c}`, e.icon, e.name) : ''; }).join('')
+        + `<button class="msTile msLyrics ${S.lyrics ? 'on' : ''}" data-cue="lyrics"><span class="asChip"><i class="asPic">🎤</i><small>Lyrics ${S.lyrics ? 'on' : 'off'}</small></span></button>`;
     } else if (this.tab === 'outfit') {
       const def = TL_IDOLS[this.idol];
       const look = IsSave.d.looks[def.id];
@@ -248,77 +294,87 @@ const IsMyShow = {
     if (girl) { TlAudio.sfxTap(); this.idol = +girl.dataset.girl; this.renderTray(); return; }
     const cat = e.target.closest('[data-cat]');
     if (cat) { TlAudio.sfxTap(); this.cat = cat.dataset.cat; this.renderTray(); return; }
+    const c = e.target.closest('[data-cue]');
+    if (c) { this.cue(c.dataset.cue, c); return; }
     const b = e.target.closest('.msTile');
-    if (!b || !this.run) return;
+    if (!b || this.run?.mode !== 'setup') return;
     const k = b.dataset.k || null;
-    if (this.tab === 'song') { TlAudio.sfxTap(); this.setSong(k); }
+    if (this.tab === 'song') { TlAudio.sfxTap(); this.setSong(k); this.renderTray(); }
     else if (this.tab === 'stage') { this.setStage(k); this.renderTray(); }
-    else if (this.tab === 'effect') { TlAudio.sfxTap(); this.setEffect(k); this.renderTray(); }
-    else if (this.tab === 'play') {
-      if (this.setMode(k)) TlAudio.sfxTap();
-      else { TlAudio.sfxNo(); tlReplay(b, 'shake'); }
-    } else if (this.tab === 'outfit') this.wear(k);
+    else if (this.tab === 'effect') { this.toggleEffect(k); this.renderTray(); }
+    else if (this.tab === 'outfit') this.wear(k);
   },
 
-  key(show) { return JSON.stringify([show.songs, show.stage, show.effect, show.mode || 'watch']); },
-  // A Quick show: song, stage and effect at random from what is owned (the part kept), never the setup just dealt.
-  // mode: the part to play (default: the one on now, else Watch).
-  dice(mode = this.sel?.mode || 'watch') {
+  key(show) { return JSON.stringify([show.songs, show.stage, [...this.effectsOf(show)].sort(), show.mode || 'watch']); },
+  // A Quick look: song, stage and effects at random from what is owned, never the setup just dealt. With a
+  // mode (the test hook, ?myshow=<mode>) the show starts in it; else it stays in the setup to look at.
+  dice(mode) {
     if (!this.isOpen()) return;
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const some = () => this.effectIds().filter(() => Math.random() < 0.5).slice(0, IS_MYSHOW.effects);
     let show = null;
     for (let tries = 0; tries < 12; tries++) {
-      show = { songs: [pick(this.songs())], stage: pick([null, ...this.stages()]), effect: pick([null, ...this.effects()]), mode };
+      show = { songs: [pick(this.songs())], stage: pick([null, ...this.stages()]), effects: some(), mode: mode || this.sel?.mode || 'watch', lyrics: this.sel?.lyrics !== false };
       if (this.key(show) !== this.lastKey && (!this.sel || this.key(show) !== this.key(this.sel))) break;
     }
     this.lastKey = this.key(show);
     TlAudio.sfxSparkle();
     this.open(show);
+    if (mode) this.start(this.modeOpen(mode) ? mode : 'watch');
+    else this.sel.effects.forEach((id, k) => setTimeout(() => this.fireOne(id), 300 + k * 450));
   },
 
-  // The show's effect: its stage effects, and confetti in its colours from both sides.
-  fire() {
-    const effect = this.fxCity()?.effect;
+  // One effect (a comeback id): its stage effects, and confetti in its colours from both sides.
+  fireOne(id) {
+    const effect = IS_CITIES.find((c) => c.id === id)?.effect;
     if (!effect) return;
     for (const f of effect.fx) TlShowFx.fire(f);
     TlFx.confetti(TlUI.W * 0.2, TlUI.H * 0.9, 40, 1, 0.35, effect.colors);
     TlFx.confetti(TlUI.W * 0.8, TlUI.H * 0.9, 40, 1, -0.35, effect.colors);
+    TlAudio.sfxSparkle();
+  },
+  // The show's effects by themselves (the concert calls it): the next one in turn.
+  fire() {
+    const fx = this.sel?.effects || [];
+    if (!fx.length) return;
+    this.fireOne(fx[this.fxTurn++ % fx.length]);
   },
 
-  // ---- Watch and direct: the cues (formula 4: a cue still cooling down is ignored; cues don't block
-  // each other)
-  cue(id) {
-    if (!this.run || !IsConcert.watching() || IsConcert.phase !== 'play') return;
-    if (this.t - (this.cueAt[id] ?? -99) < IS_MYSHOW.cueCooldownSec) return;
+  // ---- the live tray, watching (formula 4: a button still cooling down is ignored and shakes; buttons
+  // don't block each other). id: 'confetti', 'fx:<comeback id>' or 'lyrics' (shown or hidden).
+  cue(id, el) {
+    if (this.run?.mode !== 'watch') return;
+    if (id === 'lyrics') {
+      this.sel.lyrics = !this.sel.lyrics;
+      TlAudio.sfxTap();
+      this.renderTray();
+      return;
+    }
+    if (!['play', 'lights', 'finale', 'outro'].includes(IsConcert.phase)) return;
+    if (this.t - (this.cueAt[id] ?? -99) < IS_MYSHOW.cueCooldownSec) { if (el) tlReplay(el, 'shake'); return; }
     this.cueAt[id] = this.t;
     if (id === 'confetti') {
       TlShowFx.fire('confetti');
-      TlFx.confetti(TlUI.W / 2, TlUI.H * 0.12, 60, 1.4, 0, this.fxCity()?.effect.colors);
+      const first = IS_CITIES.find((c) => c.id === this.sel.effects[0])?.effect;
+      TlFx.confetti(TlUI.W / 2, TlUI.H * 0.12, 60, 1.4, 0, first?.colors);
       TlAudio.sfxConfetti();
-    } else if (id === 'camera') {
-      IsConcert.cutAt = IsConcert.beat();   // the director cuts to its next take on the next frame
-      TlAudio.sfxWhoosh();
-    } else if (id === 'spot') {
-      IsConcert.centerMoment();
-    } else if (id === 'cheer') {
-      TlShowFx.fire('lights');
-      TlAudio.sfxCheer();
-      for (let k = 0; k < 5; k++) TlUI.pop('♥', TlUI.W * (0.15 + 0.7 * Math.random()), TlUI.H * (0.75 + 0.1 * Math.random()), '#ff7cc8');
-      IsStage.punch = Math.max(IsStage.punch, IS_DIRECTOR.punch.tier);
-    }
+    } else if (id.startsWith('fx:')) this.fireOne(id.slice(3));
   },
-  // Every frame: the dock, ⌂ and the LED art show while the show is on; each cue's cooldown ring.
+  // Every frame: the scene's classes (setup, the show, the lyrics hidden) and the live buttons' cooldown rings.
   update(dt) {
     this.t += dt;
     const P = IsConcert.phase;
     const on = !!this.run && P !== 'off' && document.body.dataset.phase === 'concert';
-    if (!on && this.run) { this.run = null; this.tab = null; this.renderTray(); }   // left some other way (the debug panel)
+    if (!on && this.run) { this.run = null; this.tab = null; this.render(); }   // left some other way (the debug panel)
+    const mode = on ? this.run.mode : null;
     document.body.classList.toggle('msScene', on);
+    document.body.classList.toggle('msSetup', mode === 'setup');
+    document.body.classList.toggle('msWatch', mode === 'watch');
+    document.body.classList.toggle('msNoLyrics', mode === 'watch' && !this.sel.lyrics);
     $('msStop').classList.toggle('on', on);
-    const cues = on && IsConcert.watching() && P === 'play';
-    $('msCues').classList.toggle('on', cues);
-    if (cues) {
-      for (const b of $('msCues').querySelectorAll('button')) {
+    $('msGo').classList.toggle('on', mode === 'setup' && !TlUI.popupOpen());
+    if (mode === 'watch' && this.tab === 'live') {
+      for (const b of $('msTray').querySelectorAll('.msCue')) {
         const left = Math.max(0, 1 - (this.t - (this.cueAt[b.dataset.cue] ?? -99)) / IS_MYSHOW.cueCooldownSec);
         b.style.setProperty('--k', left.toFixed(2));
         b.classList.toggle('cool', left > 0);
@@ -347,16 +403,16 @@ const IsMyShow = {
     TlFx.burst(r.left - st.left + r.width / 2, r.top - st.top + r.height / 2, '#ffe066', 18);
     this.renderTray();
   },
-  // A show's cover: its stage's banner (or the house stage) with its songs' notes and its effect.
+  // A show's cover: its stage's room (or the house stage) with its songs' notes and its effects.
   coverHtml(show, big) {
     const stage = IS_CITIES.find((c) => c.id === show.stage);
-    const fx = show.effect && IS_CITIES.find((c) => c.id === show.effect);
-    return `<span class="msCover ${big ? 'big' : ''}"><img src="${stage ? `tour-loop/assets/city/${stage.banner}.webp` : 'tour-loop/assets/bg/stage.webp'}" alt="">
-      <span class="msCoverSongs">${show.songs.map((s) => `<i style="--c:${TL_SONGS[s]?.color || '#ff5fa8'}">&#9835;</i>`).join('')}${fx ? `<i class="fx">${fx.effect.icon}</i>` : ''}</span>
+    const fx = this.effectsOf(show).map((id) => IS_CITIES.find((c) => c.id === id)).filter(Boolean);
+    return `<span class="msCover ${big ? 'big' : ''}"><img src="${isBackdrop(stage)}" alt="">
+      <span class="msCoverSongs">${show.songs.map((s) => `<i style="--c:${TL_SONGS[s]?.color || '#ff5fa8'}">&#9835;</i>`).join('')}${fx.map((c) => `<i class="fx">${c.effect.icon}</i>`).join('')}</span>
       ${big ? `<span class="msCoverNames">${show.songs.map((s) => TL_SONGS[s]?.name).join(' · ')}</span>` : ''}</span>`;
   },
 
   state() {
-    return { run: this.run ? { ...this.run } : null, sel: this.sel, tab: this.tab, saved: IsSave.d.shows.length, cues: $('msCues').classList.contains('on'), concert: IsConcert.phase, led: $('msLed').classList.contains('on') };
+    return { run: this.run ? { ...this.run } : null, sel: this.sel, tab: this.tab, saved: IsSave.d.shows.length, live: this.tab === 'live' ? [...$('msTray').querySelectorAll('[data-cue]')].map((b) => b.dataset.cue) : [], lyrics: !document.body.classList.contains('msNoLyrics'), go: $('msGo').classList.contains('on'), concert: IsConcert.phase, room: IsStage.screen === IS_BACKDROP_SCREEN ? IsConcert.city?.backdrop : 'house' };
   },
 };

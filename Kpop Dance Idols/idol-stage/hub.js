@@ -136,6 +136,7 @@ const IsHub = {
       TlIdols.tint(i, lit);
     });
     TlIdols.sortDepth();
+    IsFandom.hangPosters();   // the fan club's posters on the walls
   },
 
   update(dt) {

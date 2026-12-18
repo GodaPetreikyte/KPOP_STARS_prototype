@@ -82,11 +82,14 @@ const TlUI = {
     const key = z === 1 && !dx && !dy ? 'none' : `${(ox + st.offsetLeft).toFixed(1)}px ${(oy + st.offsetTop).toFixed(1)}px|translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${z.toFixed(4)})`;
     if (key === this.bgKey) return;
     this.bgKey = key;
-    const img = $('bg');
-    if (key === 'none') { img.style.transform = ''; return; }
-    const [origin, tf] = key.split('|');
-    img.style.transformOrigin = origin;
-    img.style.transform = tf;
+    // the room's image, and what hangs on its walls (#bgDeco, a page may have none)
+    for (const img of [$('bg'), $('bgDeco')]) {
+      if (!img) continue;
+      if (key === 'none') { img.style.transform = ''; continue; }
+      const [origin, tf] = key.split('|');
+      img.style.transformOrigin = origin;
+      img.style.transform = tf;
+    }
   },
 
   hud() {

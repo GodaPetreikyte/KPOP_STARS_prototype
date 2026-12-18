@@ -1,0 +1,102 @@
+/* track.css — the positions' levels (ranks.js): the level bar's tags, the level track (every level a dot on
+   a road, the titles' badges under theirs, the unlocks' pictures over theirs), the run end's level-up, the
+   room card's NEW, and a new input's bubble in a run. */
+
+/* ---- the level bar: "Lv 4 ▮▮▮▯ Lv 5" */
+.lvTag { font-style: normal; font-weight: 800; font-size: 2.2cqh; color: #ffe066; white-space: nowrap; }
+.lvTag.next { opacity: .7; }
+.roomCard .lvTag { color: #7a3fd0; }
+.lvLine { justify-content: center; }
+.lvSoon { display: inline-flex; align-items: center; gap: 1cqh; font-size: 2.2cqh; font-weight: 700; }
+.lvSoon .mvGlyph { width: 4.4cqh; height: 4.4cqh; border-radius: 1.1cqh; }
+.lvSoon b { color: #ffe066; }
+.lvSoon.new b { font-size: 2.8cqh; }
+.lvPts { color: #ffe066; }
+.lvUpTitle { color: #ffe066; animation: medalIn .6s both cubic-bezier(.3,1.6,.5,1); }
+.rkUp .lvUp { font-size: 2.6cqh; font-weight: 800; color: #ffe066; }
+.lvNew small { color: #ffe066; font-size: 1.8cqh; }
+.lvNew .mvGlyph { animation: medalIn .7s .3s both cubic-bezier(.3,1.6,.5,1); }
+.roomCard .lvReady { opacity: 1; font-weight: 800; font-size: 2.4cqh; color: #ff3d8e; }
+.roomCard .rkSoon small { font-size: 2cqh; font-weight: 800; color: #8a6ab0; }
+.roomCard.isNew { animation: roomNew 1.4s ease-in-out infinite; }
+@keyframes roomNew { 50% { box-shadow: inset 0 0 0 .4cqh var(--c), 0 0 0 .8cqh #ff5fa8; } }
+
+/* ---- the level track: 13 dots on a road that fills to where she is */
+.trkHead { display: flex; align-items: center; gap: 1.4cqh; font-size: 4.4cqh !important; }
+.trkHead .rkBadge { width: 6cqh; height: 6cqh; }
+/* the road is wider than the popup on most screens: it scrolls sideways (a finger drags it), opened
+   with her level in the middle (IsRank.centerTrack); the edges fade where there is more */
+.trkScroll { width: min(112cqh, 80cqw); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x;
+  scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.45) transparent; padding-bottom: .8cqh;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4cqh, #000 calc(100% - 4cqh), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4cqh, #000 calc(100% - 4cqh), transparent); }
+.trkScroll::-webkit-scrollbar { height: .8cqh; }
+.trkScroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.45); border-radius: 1cqh; }
+.trk { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 12cqh; width: max-content;
+  padding: 0 4cqh; --dot: 4.6cqh; }
+.trk::before, .trk::after { content: ''; position: absolute; left: 10cqh; top: calc(6.4cqh + var(--dot) / 2);
+  height: 1.2cqh; translate: 0 -50%; border-radius: 1cqh; }
+.trk::before { right: 10cqh; background: rgba(30,6,80,.55); }
+.trk::after { width: calc((100% - 20cqh) * var(--f)); background: linear-gradient(90deg, #ffd23f, var(--c)); transition: width .9s ease-out; }
+.trkNode { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; }
+.trkAdds { display: flex; gap: .3cqh; height: 5.6cqh; align-items: flex-end; margin-bottom: .8cqh; }
+.trkAdds .mvGlyph { width: 4.6cqh; height: 4.6cqh; border-radius: 1.1cqh; box-shadow: 0 0 0 .3cqh #fff; }
+.trkNode.soon .trkAdds .mvGlyph { filter: grayscale(.6); opacity: .8; }
+.trkDot { display: grid; place-items: center; width: var(--dot); height: var(--dot); border-radius: 50%; font-style: normal;
+  font-size: 2.2cqh; font-weight: 800; background: #3a1670; color: #b9a2e8; box-shadow: 0 0 0 .35cqh rgba(255,255,255,.5); }
+.trkNode.done .trkDot { background: var(--c); color: #fff; }
+.trkNode.now .trkDot { background: #ffe066; color: #3a1670; box-shadow: 0 0 0 .5cqh #fff, 0 0 2cqh #ffe066; scale: 1.25; }
+.trkNode.now::before { content: 'YOU'; position: absolute; top: calc(6.4cqh + var(--dot) + 1.4cqh); z-index: 2; padding: .1cqh .9cqh;
+  border-radius: 1cqh; background: #ffe066; color: #3a1670; font-size: 1.6cqh; font-weight: 800; }
+.trkNode.now .trkTitle { margin-top: 3.6cqh; }
+.trkNode.now.pop .trkDot { animation: medalIn .7s both cubic-bezier(.3,1.6,.5,1); }
+.trkNode.unlock .trkDot { box-shadow: 0 0 0 .35cqh #ffe066; }
+.trkDot .rkBadge.trkBadge { width: calc(var(--dot) + .8cqh); height: calc(var(--dot) + .8cqh); }
+.trkNode.soon .trkDot .rkBadge { filter: grayscale(.7) brightness(.8); }
+.trkTitle { margin-top: .8cqh; min-height: 4.4cqh; width: 11cqh; font-size: 1.8cqh; font-weight: 700; line-height: 1.15; color: #fff; }
+.trkNode.soon .trkTitle { opacity: .6; }
+
+/* ---- a new input's first one in a Training run (IsRank.introBubble): a bubble over the frozen run,
+   naming it and saying what to do; green "Nice!" once done */
+#introBubble { position: absolute; left: 50%; top: 13cqh; translate: -50% 0; z-index: 8; display: none; grid-template-columns: auto 1fr;
+  column-gap: 1.4cqh; align-items: center; max-width: min(70cqh, 60cqw); padding: 1.6cqh 2.4cqh; border-radius: 2.6cqh; background: #fff;
+  color: #3a1670; box-shadow: 0 .8cqh 0 rgba(60,20,120,.35), 0 0 0 .5cqh #ffe066; pointer-events: none; }
+body:is([data-phase=keys], [data-phase=lesson]) #introBubble.on { display: grid; }
+#introBubble.pop { animation: introIn .45s both cubic-bezier(.3,1.6,.5,1); }
+@keyframes introIn { from { scale: .5; opacity: 0; } }
+#introBubble .mvGlyph { grid-row: span 2; width: 7cqh; height: 7cqh; border-radius: 1.6cqh; }
+#introBubble b { font-size: 3.4cqh; color: #ff3d8e; }
+#introBubble.nice b { color: #2bb673; }
+#introBubble small { font-size: 2.3cqh; font-weight: 700; }
+#keysTitle .mvGlyph { width: 5cqh; height: 5cqh; margin-right: 1cqh; vertical-align: middle; border-radius: 1.2cqh; }
+#keysTitle:has(> .mvGlyph) { display: flex; align-items: center; }
+
+/* ---- the endless track: coin chips over the levels that pay (a new title, every 10th endless level), the
+   endless levels after the last title, an ∞ at the end, and arrows at its ends while there is more */
+.trkWrap { position: relative; }
+.trkArrow { position: absolute; top: calc(6.4cqh + 2.3cqh); translate: 0 -50%; z-index: 3; width: 5.6cqh; height: 5.6cqh; border-radius: 50%;
+  border: none; background: #fff; color: #7a3fd0; font: 800 2.8cqh/1 Fredoka, sans-serif; cursor: pointer;
+  box-shadow: 0 .5cqh 0 rgba(60,20,120,.4); transition: opacity .2s; }
+.trkArrow:active { scale: .9; }
+.trkArrow.l { left: -1cqh; }
+.trkArrow.r { right: -1cqh; }
+.trkWrap.atStart .trkArrow.l, .trkWrap.atEnd .trkArrow.r { opacity: 0; pointer-events: none; }
+.trkScroll { cursor: grab; }
+.trkScroll:active { cursor: grabbing; }
+.lvCoin { display: inline-flex; align-items: center; gap: .3cqh; padding: .2cqh .8cqh .2cqh .3cqh; border-radius: 2cqh; font-style: normal;
+  font-size: 1.8cqh; font-weight: 800; background: #ffe066; color: #7a4a00; white-space: nowrap; }
+.lvCoin img { width: 2.6cqh; height: 2.6cqh; }
+.trkNode.soon .lvCoin { background: #fff3b8; opacity: .85; }
+.lvCoin.got { background: rgba(255,255,255,.35); color: #fff; }
+.trkAdds { flex-direction: column; justify-content: flex-end; align-items: center; gap: .4cqh; }
+.trkNode.unlock.paid .trkAdds .mvGlyph { width: 3.6cqh; height: 3.6cqh; }
+.trkNode.endless .trkDot { border-radius: 1.4cqh; }
+.trkNode.endless.soon .trkDot { background: rgba(58,22,112,.6); box-shadow: 0 0 0 .35cqh rgba(255,255,255,.35); }
+.trkNode.paid.endless .trkDot { box-shadow: 0 0 0 .35cqh #ffe066; }
+.trkNode.trkMore .trkDot { font-size: 3.4cqh; background: transparent; box-shadow: none; color: #fff; }
+.trkHead .trkLv { font-size: 2.8cqh; color: #fff; padding: .2cqh 1.2cqh; border-radius: 2cqh; background: rgba(40,8,100,.5); }
+.lvPaid { display: inline-flex; align-items: center; gap: 1cqh; font-size: 2.6cqh; font-weight: 800; animation: medalIn .6s .5s both cubic-bezier(.3,1.6,.5,1); }
+.lvPaid .lvCoin { font-size: 2.6cqh; padding: .4cqh 1.2cqh .4cqh .4cqh; }
+.lvPaid .lvCoin img { width: 3.4cqh; height: 3.4cqh; }
+.lvPaid b { color: #ffe066; }
+.lvSoon .lvCoin { font-size: 2cqh; }

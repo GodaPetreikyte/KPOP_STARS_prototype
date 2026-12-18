@@ -6,7 +6,7 @@
 //
 //   ?reset            a fresh save
 //   ?onboard          a fresh save and the onboarding from the start
-//   ?onboard=<step>   the onboarding at that step (create, training, audition, members, name, logo),
+//   ?onboard=<step>   the onboarding at that step (create, training, training.vocal / .rap / .pick, audition, members, name, logo),
 //                     the save kept
 //   ?concert=<city>   which city's concert (default: the one after the last played); with nothing
 //                     learned it falls back to the first lesson's moves (IS_START_MOVES)
@@ -19,7 +19,9 @@
 //   ?songs=N          every song's parts at N stars (0 forgets them; 1 learns every song)
 //   ?lesson=<id>      straight into a Training lesson (an IS_LESSONS id; opens it even if locked)
 //   ?learned=all      every move learned (swirls included)
-//   ?rank=N           the positions (ranks.js): every position at exactly rank N (?rank=vocal:2: one)
+//   ?rank=N           the positions (ranks.js): every position at exactly rank N (?rank=vocal:2: one), its inputs taught
+//   ?lv=N             every position at exactly level N (?lv=rap:5: one); inputs unlocked there and not taught
+//                     yet are taught first (the next room run is their lesson)
 //   ?position=<p>     with ?concert: play it as vocal, dance, rap or mix
 //   ?noranks          the positions off: lessons, song learning, level locks and line distribution as before
 //   ?autoplay[=miss]  swipes every prompt itself (miss: the share of prompts it leaves, e.g. 0.3)
@@ -28,7 +30,7 @@
 //   ?timer            drive the frame loop from a timer (headless tests: animation frames stall there)
 //   ?onehand          the one-hand debug mode, for this visit (see below)
 //   ?assets=all       every city's rewards owned (as if each had 3 stars; My Show has everything)
-//   ?myshow[=watch|vocal|dance|rap|mix] My Show's stage (a Quick show in that mode when one is named)
+//   ?myshow[=watch|vocal|dance|rap|mix] My Show's setup (a Quick look started in that mode when one is named)
 //
 // One-hand debug mode (testing with a mouse): one swipe on either side clears both arrows of a
 // two-arrow move, ←→ too (no DOUBLE).
@@ -62,6 +64,10 @@ const IsMain = {
     if (IS_Q.has('rank')) {   // ?rank=2 (every position) or ?rank=vocal:2
       const [a, b] = IS_Q.get('rank').split(':');
       if (b) IsRank.set(parseInt(b, 10) || 1, a); else IsRank.set(parseInt(a, 10) || 1);
+    }
+    if (IS_Q.has('lv')) {   // ?lv=5 (every position) or ?lv=rap:5: that level, its new inputs not taught yet
+      const [a, b] = IS_Q.get('lv').split(':');
+      if (b) IsRank.setLevel(parseInt(b, 10) || 1, a); else IsRank.setLevel(parseInt(a, 10) || 1);
     }
     IsRank.sync();
     if (IS_Q.has('songs')) IsSave.setAllParts(parseInt(IS_Q.get('songs'), 10) || 0);
@@ -263,7 +269,8 @@ window.__game = {
   // My Show: its stage (a saved show's index opens that one), a Quick show in a mode (watch or a part), a cue
   myshow: (k) => IsMyShow.open(k != null ? IsSave.d.shows[k] : undefined),
   quickShow: (mode = 'watch') => IsMyShow.dice(mode === 'perform' ? 'dance' : mode),
-  cue: (id) => IsMyShow.cue(id),
+  cue: (id) => IsMyShow.cue(id),   // My Show's live tray: 'confetti', 'fx:<city>', 'lyrics'
+  showtime: (mode = 'watch') => IsMyShow.start(mode),   // from My Show's setup
   albums: () => IsAlbums.open(),
 };
 

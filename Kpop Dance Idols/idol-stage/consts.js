@@ -269,8 +269,10 @@ const IS_FORMATION = [[-0.62, 0.1], [0, 0.35], [0.62, 0.1]];   // Luna, Mina (fr
 
 // Each comeback's stage (formation, choreography, camera, poses) is content: comebacks.js, `stage`.
 const isLoopClip = (n, pose) => `kpop dance moves loop/0${n} pose ${pose} dance`;
-// The LED screen in the stage image (pixels): it stays lit while the stage is dark.
+// The LED screen in the stage image (pixels): it stays lit while the stage is dark. The comebacks'
+// backdrops (isBackdrop) light their centre set piece instead.
 const IS_SCREEN_RECT = { x0: 448, y0: 262, x1: 1152, y1: 568 };
+const IS_BACKDROP_SCREEN = { x0: 520, y0: 90, x1: 1080, y1: 550 };
 
 const IS_SAVE_KEY = 'kpopIdolStage.v1';
 const IS_START_COINS = 100;

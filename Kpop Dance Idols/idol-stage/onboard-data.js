@@ -3,7 +3,8 @@
 // names, likes and dislikes, the members' bios, the group's words, the logo's lettering, colours and
 // charms, the audition judges. Plus the HTML for a logo, a like and a bio card, shared with the hub.
 
-// The flow, in order; IsSave.d.onboard holds the current step ('done' once finished).
+// The flow, in order; IsSave.d.onboard holds the current step ('done' once finished). Training is three
+// tastes and a pick (IS_OB_TASTES), saved as 'training.<taste>' so a reload resumes at the one it was on.
 const IS_OB_FLOW = ['create', 'training', 'audition', 'members', 'name', 'logo'];
 // The step chips at the top: which steps each covers.
 const IS_OB_STEPS = [
@@ -100,7 +101,27 @@ const IS_OB_ID_TEXT = {
   logo: { title: 'Group logo', sub: 'Letters, colour and a charm' },
 };
 
-// ---- the audition: a short solo concert in front of three judges (Idol Debut's silhouettes)
+// ---- training: a taste of each position, her alone, in order; then she picks the one that felt like
+// her, and auditions in it. Dance is the first lesson (←→, ↓↓, ↑↑); Vocal and Rap are short Training room
+// runs (keys.js) on the audition's song: `lines` its lyric lines (3 lines, about 20 s; rank 1's notes:
+// taps, rings). `say`/`btn`: the popup before it (the last taste's leads to the pick).
+const IS_OB_TASTES = [
+  { pos: 'dance', say: 'Dancers swipe the moves!' },
+  { pos: 'vocal', say: 'Singers tap the words!', title: 'Lovely voice!', btn: 'Next: Vocal' },
+  { pos: 'rap', say: 'Rappers tap the beat!', title: 'Great flow!', btn: 'Next: Rap' },
+];
+const IS_OB_TASTE = { song: 'mirror', lines: [0, 3] };
+// The pick, a tile per position (IS_RANKS: icon, colour) with a line under its name.
+const IS_OB_ROLE_SAY = { vocal: 'Sing the words', dance: 'Swipe the moves', rap: 'Tap the beat' };
+// The audition's "so close" tip, per position.
+const IS_OB_RETRY = {
+  dance: 'Swipe both arrows as the ring closes. You can do it!',
+  vocal: 'Tap the key as each word lands. You can do it!',
+  rap: 'Tap each ring as the star lands. You can do it!',
+};
+
+// ---- the audition: a short solo concert in front of three judges (Idol Debut's silhouettes), in the
+// position she picked (IsSave.d.me.role)
 const IS_OB_AUDITION = {
   city: { id: 'audition', name: 'Audition', song: 'mirror', vibe: 'cutie', listeners: 120, swirl: 0,
     hello: ['Show them!', 'The judges are watching'], thanks: 'Thank you, judges! ♥' },

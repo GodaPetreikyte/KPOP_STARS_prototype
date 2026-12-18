@@ -40,9 +40,10 @@ ASSETS = [
 ]
 
 # Image paths the code builds at run time (`${c.banner}.webp`): one table, read through window.__asset
-# (only the names the code can build: IS_CITIES' banners, the category pictures IS_WARD_CAT_ICON lacks, the likes
+# (only the names the code can build: IS_CITIES' banners and backdrops, the category pictures IS_WARD_CAT_ICON lacks, the likes
 # rows' glyphs, every charm and topic icon), plus the icons the page names more than once (see "one copy" below)
 RUNTIME_PATHS = ["tour-loop/assets/city/[!s]*.webp", "tour-loop/assets/city/s[!e]*.webp", "tour-loop/assets/city/seoul.webp",
+                 "tour-loop/assets/stage/*.webp",
                  "tour-loop/assets/ui/hair.webp", "tour-loop/assets/ui/makeup.webp",
                  "onboard/assets/ui/glyph_heart.webp", "onboard/assets/ui/glyph_cross.webp",
                  "onboard/assets/charms/*.webp", "onboard/assets/bio/*.webp"]
@@ -64,14 +65,11 @@ src("idol-stage.html", "assets: the fonts cut to the characters the page draws (
 src("idol-stage.html", "assets: the songs with quoted keys, for the audio rule (prep_assets.py)",
     '<script src="tour-loop/assets/music-bundle.js"></script>', '<script src="idol-stage/release/build/music-bundle.js"></script>')
 
-# ---- one copy of the stage room: the page's two <img> tags take it from TL_BG when a screen opens
+# ---- one copy of the stage room: the page's two <img> tags take it from TL_BG when a screen opens (the concert's
+# house stage is TL_BG.show.src in the source, IsStage.setRoom)
 src("idol-stage.html", "assets: the stage room once (each screen sets the room)",
     '<img id="bg" src="tour-loop/assets/bg/stage.webp" alt="">\n<img id="bgScreen" src="tour-loop/assets/bg/stage.webp" alt="">',
     '<img id="bg" alt="">\n<img id="bgScreen" alt="">')
-src("idol-stage/concert.js", "assets: the stage room from TL_BG.show",
-    "    $('bg').src = 'tour-loop/assets/bg/stage.webp';", "    $('bg').src = TL_BG.show.src;")
-src("idol-stage/concert.js", "assets: the LED screen from TL_BG.show",
-    "    $('bgScreen').src = 'tour-loop/assets/bg/stage.webp';", "    $('bgScreen').src = TL_BG.show.src;")
 
 # ---- one copy of each icon the page names several times (each copy was a data URI of its own): the CSS through
 # custom properties, the page's other <img> tags copy the first one's src at load
