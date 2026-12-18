@@ -97,9 +97,18 @@
   #debugBadge { position: absolute; left: 1.4cqh; bottom: 1.4cqh; z-index: 30; padding: .5cqh 1.2cqh; border-radius: 1cqh; background: rgba(20,4,40,.7); color: #ffe066; font: 700 1.6cqh/1.2 system-ui, sans-serif; letter-spacing: .05em; pointer-events: none; }
   #debugBadge[hidden] { display: none; }
   /* the debug panel (debug.js, the ` key): above everything */
-  #debugPanel { position: absolute; right: 1.4cqh; bottom: 6cqh; z-index: 40; width: 44cqh; padding: 1.6cqh; border-radius: 2cqh; display: flex; flex-direction: column; gap: 1.2cqh;
+  #debugPanel { position: absolute; right: 1.4cqh; top: 1.4cqh; max-height: calc(100% - 2.8cqh); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; z-index: 40; width: 44cqh; padding: 1.6cqh; border-radius: 2cqh; display: flex; flex-direction: column; gap: 1.2cqh;
     background: rgba(20,4,40,.92); color: #fff; font: 600 2cqh/1.3 system-ui, sans-serif; box-shadow: 0 1cqh 4cqh rgba(0,0,0,.5); }
+  #debugPanel > * { flex-shrink: 0; }
   #debugPanel[hidden] { display: none; }
+  /* the onboarding's music button (onboard.js) */
+  #obMute { position: absolute; left: 2cqh; bottom: 2cqh; z-index: 11; display: none; width: 8cqh; height: 8cqh; border-radius: 50%; place-items: center; cursor: pointer;
+    background: linear-gradient(180deg, #a57bff, #7240e0); box-shadow: inset 0 -.5cqh 0 rgba(40,0,120,.35), inset 0 0 0 .3cqh rgba(255,255,255,.45), 0 .5cqh 0 rgba(40,10,90,.4); }
+  body.obMuteOn #obMute { display: grid; }   /* until the onboarding is done, over its popups too */
+  #obMute b { font-size: 4.4cqh; color: #fff; text-shadow: 0 .3cqh 0 rgba(40,0,110,.6); }
+  #obMute.off { background: linear-gradient(180deg, #9a8fb5, #6d6390); }
+  #obMute.off::after { content: ''; position: absolute; width: 5.6cqh; height: .7cqh; border-radius: .4cqh; background: #ff4f7b; rotate: -45deg; box-shadow: 0 0 0 .3cqh #fff; }
+  #obMute:active { scale: .92; }
   #debugPanel button { font: inherit; cursor: pointer; border: 0; border-radius: 1cqh; color: #fff; background: rgba(255,255,255,.12); padding: .7cqh 1.2cqh; }
   #debugPanel button:hover { background: rgba(255,255,255,.22); }
   .dbgHead { display: flex; justify-content: space-between; align-items: center; color: #ffe066; font-size: 2.4cqh; }
@@ -1075,9 +1084,8 @@
     <div id="cuName"></div>
     <div id="hubLogo"></div>
     <button id="hubFans" class="fanClub" aria-label="Fan club"></button>
-    <!-- My Show (myshow.js) and the albums (albums.js): they show once the tour has given something -->
+    <!-- My Show (myshow.js): it shows once the tour has given something (the albums have no button in the prototype: __game.albums()) -->
     <div id="hubShowBar">
-      <button class="hubBig" id="hubAlbums" hidden><b>&#128191;</b>Albums</button>
       <button class="hubBig main" id="hubShow" hidden><b>&#127908;</b>My Show</button>
     </div>
     <div id="fiveRing"><i></i></div>
@@ -1152,6 +1160,8 @@
   <!-- a new input's first one in a Training run (ranks.js IsRank.introBubble) -->
   <div id="introBubble"></div>
   <div id="obSteps"></div>
+  <!-- the onboarding's music on/off (onboard.js); after it, the hub's gear has Music -->
+  <button id="obMute" aria-label="Music"><b>&#9835;</b></button>
   <section class="screen" id="scrCreate">
     <!-- laid out as the wardrobe (#scrWard): her chip top left, categories down the left, the panel right -->
     <button class="wardIdol on" id="crName" style="--c:#ff5cb8"><i class="crPen"></i><span id="crNameTxt"></span></button>

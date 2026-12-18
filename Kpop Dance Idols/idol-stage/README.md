@@ -564,6 +564,8 @@ There is no food anywhere. Tuning is in `IS_HUB`, `IS_LIFE`, `IS_LIFE_CLIPS`, `I
 A new save opens on the onboarding, not the hub (`onboard.js`; its current step is saved, so a reload
 resumes there). It reuses the Idol Debut prototype's screens (markup and CSS in `onboard.css`, tables
 in `onboard-data.js`, art copied to `onboard/assets/`) and Idol Stage's own training and concert.
+A **♫ music button** sits bottom-left through every step (over popups too) and turns the music off
+and on (the same setting as the hub gear's Music); it goes away once the onboarding is done.
 
 1. **Create your idol.** Laid out and drawn as the wardrobe (its room, category buttons, panel, cards
    and camera). Categories: hair, eyes (3: the rig's eye skins), top, bottom, shoes (4 each), and likes and
@@ -630,7 +632,7 @@ The tour gives; My Show creates (`design/gdd/creative-showcase.md`). Nothing her
   killing part and at the end. **Watching**, the 🎉 tab opens the live tray: Confetti, each picked effect
   (each with a 1.5 s cooldown ring) and Lyrics on/off. A show ends on "What a show!" (a part's stars) with
   Again or Set up. ↩ (top left) goes back to the setup during a show; ⌂ in the setup goes to the hub.
-- **Albums.** The hub's disc button: every comeback played, with its stars and trophy. Tapping one opens
+- **Albums.** (No button in the prototype for now; `__game.albums()` opens them.) Every comeback played, with its stars and trophy. Tapping one opens
   its comeback prep, to replay it. Below them are the saved shows: tap to open one in the builder, or
   "+" for a new show.
 - **Not built yet (the GDD's later parts):** the poster booth, hub decoration slots, my routine.

@@ -116,6 +116,7 @@ const IsDebug = {
       isObApplyName();
       for (const m of IS_START_MOVES) IsSave.learnMove(m);
       IsSave.setOnboard('done');
+      IsOnboard.muteShow();
       IsOnboard.active = false;
       document.body.classList.remove('onboarding');
       IsHub.enter();

@@ -6,7 +6,7 @@
 
 const IsAlbums = {
   init() {
-    $('hubAlbums').onclick = () => { TlAudio.sfxTap(); this.open(); };
+    if ($('hubAlbums')) $('hubAlbums').onclick = () => { TlAudio.sfxTap(); this.open(); };   // no button in the prototype for now
   },
   played() { return IS_CITIES.filter((c) => IsSave.d.cities[c.id]); },
   isOpen() { return this.played().length > 0; },

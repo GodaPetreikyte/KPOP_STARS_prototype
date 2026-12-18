@@ -28,6 +28,9 @@ const IsOnboard = {
   autoT: 0,
 
   init() {
+    // the music button, for the whole onboarding
+    $('obMute').onclick = () => { IsSave.setSound('music', !IsSave.d.sound.music); TlAudio.applySound(); TlAudio.sfxTap(); this.muteShow(); };
+    this.muteShow();
     // create
     $('crCats').onclick = (e) => {
       const b = e.target.closest('[data-tab]');
@@ -79,6 +82,12 @@ const IsOnboard = {
   },
 
   // ---- the flow
+  // the music button: shown until the onboarding is done (IsSave.d.onboard), crossed out when the music is off
+  muteShow() {
+    document.body.classList.toggle('obMuteOn', IsSave.d.onboard !== 'done');
+    $('obMute').classList.toggle('off', !IsSave.d.sound.music);
+  },
+
   enter(step = 'create') {
     this.active = true;
     document.body.classList.add('onboarding');
@@ -89,6 +98,7 @@ const IsOnboard = {
     this.step = step;
     this.autoT = 0;
     IsSave.setOnboard(step);
+    this.muteShow();
     this.renderSteps();
     if (step === 'create') this.enterCreate();
     else if (step === 'training') this.taste(sub);
@@ -105,6 +115,7 @@ const IsOnboard = {
   // The debut: the logo, a cheer, then home.
   finish() {
     IsSave.setOnboard('done');
+    this.muteShow();
     this.step = 'done';
     this.renderSteps();
     TlFx.confetti(TlUI.W / 2, TlUI.H * 0.2, 90);
