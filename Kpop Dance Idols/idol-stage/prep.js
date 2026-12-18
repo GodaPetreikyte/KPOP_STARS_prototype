@@ -13,7 +13,7 @@
 // shows a lock and the mic, and a tap on it shakes the song card while the hint hand taps it.
 // The positions (ranks.js): the dress-up card and "Your part", the position picker: Vocal, Dance and Rap
 // (each its badge and title, its stars in this city; locked under the city's rank, with the badge it
-// needs) and Mix (once every position has IS_RANK.mixRank; its rainbow star once cleared). A tap on a
+// needs) and Mix (once every position has IS_RANK.mixStars stars in the city; its rainbow star once cleared). A tap on a
 // position goes on stage in it. No song to learn and no Studio: what a position plays is its rank's.
 // Since 2026-12-17 the ranked flow skips this screen: the part is picked on the map's card and Prepare
 // goes to the comeback dress-up, then on stage (go() with `position`). It is kept for ?prep and ?noranks.
@@ -117,10 +117,9 @@ const IsPrep = {
     const st = IsSave.posStarsOf(c.id, pos);
     const need = c.rank || 1;
     if (pos === 'mix') {
-      const mixNeed = Math.max(IS_RANK.mixRank, need);
       return `<button class="posBtn mix ${ok ? '' : 'locked'}" data-pos="mix" title="Mix: every position, switching (hard)">
         <span class="mixIcons">${IS_POSITIONS.map((p) => `<img src="${IS_RANKS[p].icon}" alt="">`).join('')}</span><b>MIX</b>
-        ${ok ? TlUI.stars(st) : `<span class="posNeed">${IS_POSITIONS.map((p) => IsRank.badge(mixNeed, p, 'mini')).join('')}</span>`}
+        ${ok ? TlUI.stars(st) : `<span class="posNeed">${IsRank.mixNeedHtml(c)}</span>`}
         ${IsSave.allRounder(c.id) ? '<i class="arStar" title="All-Rounder"></i>' : ''}</button>`;
     }
     return `<button class="posBtn ${ok ? '' : 'locked'}" data-pos="${pos}" style="--c:${IS_RANKS[pos].color}">

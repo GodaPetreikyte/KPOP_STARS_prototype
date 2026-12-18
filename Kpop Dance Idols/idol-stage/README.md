@@ -293,7 +293,7 @@ learning, level locks, Seoul's vocal section) to compare.
   (Mix: the three badges). Then the part's own reward. The words (your title, the one needed, the points)
   are in the tile's tooltip. Tapping an open tile picks it (ringed; kept between cities); a locked one shakes
   and a bubble over it says why (`IsMap.lockTip`): your badge ➜ the badge it needs, "Reach Groove Maker to play
-  Dance!" (Mix: each part's step, a tick where it is there already), and Train ▶; it goes after `IS_MAP.tipSec`. **Prepare for concert** flies there and goes
+  Dance!" (Mix: each part's stars in the city, a tick where it has 3, and a button that picks the next part short), and Train ▶; it goes after `IS_MAP.tipSec`. **Prepare for concert** flies there and goes
   straight to the comeback dress-up, whose **Go on stage!** shows the part's badge and starts the concert in
   it; Back returns to the city's card. No prep screen in between (`prep.js` is kept for `?prep` and
   `?noranks`).
@@ -309,7 +309,9 @@ learning, level locks, Seoul's vocal section) to compare.
   gives, e.g. Seoul the Doll top, Tokyo the Mermaid shorts), with the All-Rounder title. The map card shows
   each part's reward on its tile (its stars ➜ the chips, ticked once owned) and the song as "any part".
   `?noranks` keeps the old star tiers (`IS_ASSET_TIERS`).
-- **Mix (hard mode):** opens when every position is at rank 2 (`IS_RANK.mixRank`) and can play the city.
+- **Mix (hard mode):** opens in a city once Vocal, Dance and Rap each have 3 stars there (`IS_RANK.mixStars`,
+  `IsRank.canPlay`); no rank of its own. Locked, its tile shows each part's stars there ("1/3★", a tick when
+  done), and its bubble's button picks the next part still short. My Show's Mix opens with the first city's Mix.
   The song's sections switch between vocal, rap and dance (`sections` in `IS_SONG_PARTS`, on all three
   songs, so every city). The first Mix clear makes the city **All-Rounder**: a line on the results, a rainbow star on
   the pin and the prep, and the city's finale gets lasers and sparklers.

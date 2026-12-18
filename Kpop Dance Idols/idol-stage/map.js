@@ -348,12 +348,11 @@ const IsMap = {
       const cls = `mcPart ${p} ${ok ? '' : 'locked'} ${st.ok && p === pick ? 'on' : ''}`;
       const lock = ok ? '' : '<i class="mcLockIco"></i>';
       if (p === 'mix') {
-        const mixNeed = Math.max(IS_RANK.mixRank, need);
         const ar = IsSave.allRounder(c.id) ? '<i class="arStar" title="All-Rounder"></i>' : '';
-        return `<button class="${cls}" data-pos="mix" title="Mix: every part, switching (hard)${ok ? '' : `. Needs every part at ${IsRank.entry(mixNeed, 'dance').badge}`}">
+        return `<button class="${cls}" data-pos="mix" title="Mix: every part, switching (hard)${ok ? '' : `. Needs 3 stars in every part here`}">
           <span class="mcIco mix"><span class="mixIcons">${IS_POSITIONS.map((q) => `<img src="${IS_RANKS[q].icon}" alt="">`).join('')}</span>${lock}</span>
           <b class="mcName">${IS_POS_NAMES.mix}</b>
-          ${ok ? TlUI.stars(IsSave.posStarsOf(c.id, 'mix')) : `<span class="mcNeed">${IS_POSITIONS.map((q) => IsRank.badge(mixNeed, q, 'mini')).join('')}</span>`}
+          ${ok ? TlUI.stars(IsSave.posStarsOf(c.id, 'mix')) : `<span class="mcNeed">${IsRank.mixNeedHtml(c)}</span>`}
           ${IsRewards.roleHtml(c, 'mix')}${ar}</button>`;
       }
       const tip = ok ? `${IS_POS_NAMES[p]}: ${IsRank.title(p)}`
@@ -376,12 +375,10 @@ const IsMap = {
     $('mcTip')?.remove();
     clearTimeout(this.tipT);
     let pics, line;
+    const next = pos === 'mix' ? IsRank.mixNext(c) : null;
     if (pos === 'mix') {
-      const mixNeed = Math.max(IS_RANK.mixRank, need);
-      const tier = IsRank.entry(mixNeed, 'dance').badge;
-      pics = IS_POSITIONS.map((q) => (IsRank.rank(q) >= mixNeed ? `${IsRank.badge(IsRank.rank(q), q, 'mini')}<i class="mcTipOk">&#10003;</i>`   // this part is there
-        : `${IsRank.badge(IsRank.rank(q), q, 'mini')}<i class="hArrow">&#10140;</i>${IsRank.badge(mixNeed, q, 'mini')}`)).join('<i class="mcTipSep"></i>');
-      line = `Get every part to <b>${tier}</b> to play Mix!`;
+      pics = IsRank.mixNeedHtml(c);
+      line = `Get <b>&#9733;&#9733;&#9733;</b> in every part here to play Mix!`;
     } else {
       pics = `${IsRank.badge(IsRank.rank(pos), pos)}<i class="hArrow">&#10140;</i>${IsRank.badge(need, pos)}`;
       line = `Reach <b>${IsRank.entry(need, pos).title}</b> to play ${IS_POS_NAMES[pos]}!`;
@@ -390,15 +387,23 @@ const IsMap = {
     tip.id = 'mcTip';
     tip.className = `mcTip ${pos}`;
     tip.style.setProperty('--c', pos === 'mix' ? '#ffb300' : IS_RANKS[pos].color);
-    tip.innerHTML = `<span class="mcTipPics">${pics}</span><span class="mcTipLine">${line}</span>
-      <button class="btn violet" id="mcTipTrain">Train &#9654;</button>`;
+    // Mix: its button plays the next part still short of its stars here; a part: Training
+    const btn = next ? `<button class="btn violet" id="mcTipTrain"><img class="mcTipIco" src="${IS_RANKS[next].icon}" alt="">${IS_POS_NAMES[next]} &#9654;</button>`
+      : '<button class="btn violet" id="mcTipTrain">Train &#9654;</button>';
+    tip.innerHTML = `<span class="mcTipPics">${pics}</span><span class="mcTipLine">${line}</span>${btn}`;
     const parts = tile.parentElement;
     parts.append(tip);
     // over the tile, kept inside the row
     const x = tile.offsetLeft + tile.offsetWidth / 2;
     tip.style.left = `${Math.max(tip.offsetWidth / 2, Math.min(parts.clientWidth - tip.offsetWidth / 2, x))}px`;
     tip.style.setProperty('--ax', `${x - parseFloat(tip.style.left)}px`);
-    $('mcTipTrain').onclick = (e) => { e.stopPropagation(); TlAudio.sfxTap(); IsTrain.enterPicker(); };
+    $('mcTipTrain').onclick = (e) => {
+      e.stopPropagation();
+      TlAudio.sfxTap();
+      if (!next) { IsTrain.enterPicker(); return; }
+      tip.remove();
+      parts.querySelector(`[data-pos="${next}"]`)?.click();   // pick that part (a locked one shows its own bubble)
+    };
     tip.onclick = () => tip.remove();
     this.tipT = setTimeout(() => tip.remove(), IS_MAP.tipSec * 1000);
   },

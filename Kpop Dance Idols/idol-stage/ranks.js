@@ -11,8 +11,9 @@
 // Only taught inputs are in concerts (IsRank.kit). The level track (IsRank.track) shows every level,
 // title and unlock. A concert is played in one position, chosen in the
 // prep; a city opens at a rank in any position (`rank` in IS_COMEBACKS) and is played in every position
-// that has it. Mix (sections.js) switches positions by the song's sections, once every position has
-// IS_RANK.mixRank; its first clear is an All-Rounder (a rainbow star and a finale only Mix wins).
+// that has it. Mix (sections.js) switches positions by the song's sections; it opens in a city once
+// Vocal, Dance and Rap each have IS_RANK.mixStars there. Its first clear is an All-Rounder (a rainbow star
+// and a finale only Mix wins).
 // The prep is the dress-up and the position: no song to learn, no Studio.
 //
 // On unless ?noranks (the old flow: lessons, song learning, level locks, line distribution), to compare.
@@ -72,8 +73,8 @@ const IS_RANKS = {
 // runBeats/swirl: a Dance run (IsChart.build: 7 phrases, about 12 prompts, 35–40 s, swirls at `swirl`);
 // runLines: a Vocal or Rap run's lyric lines (about 30 s). Rank points: `hit` a hit, `perfect` a PERFECT
 // one, `held` a hold kept to its end. handHits: a new move's hits in its first run with the hint hand
-// swiping it. mixRank: the rank every position needs for Mix.
-const IS_RANK = { runBeats: 72, swirl: 0.35, runLines: 7, hit: 1, perfect: 2, held: 1, handHits: 2, mixRank: 2 };
+// swiping it. mixStars: the stars every position needs in a city for its Mix.
+const IS_RANK = { runBeats: 72, swirl: 0.35, runLines: 7, hit: 1, perfect: 2, held: 1, handHits: 2, mixStars: 3 };
 // The level track: Level n needs IS_LEVEL_RUNS[n - 1] good runs' points (the position's perRun), rounded
 // to 5. A level or two a run at first, then slower, so the grind grows between unlocks.
 const IS_LEVEL_RUNS = [0, 1, 2, 3, 4.2, 5.4, 6.6, 8, 9.4, 10.8, 12.4, 14, 15.6];
@@ -218,10 +219,22 @@ const IsRank = {
   // ---- the stage's locks
   // A position may play city c once its rank is the city's.
   canPlay(c, pos) {
-    if (pos === 'mix') return this.mixOpen() && IS_POSITIONS.every((p) => this.canPlay(c, p));
+    if (pos === 'mix') return IS_POSITIONS.every((p) => IsSave.posStarsOf(c.id, p) >= IS_RANK.mixStars);
     return this.rank(pos) >= (c.rank || 1);
   },
-  mixOpen() { return IS_POSITIONS.every((p) => this.rank(p) >= IS_RANK.mixRank); },
+  // Mix open anywhere (My Show's Mix mode).
+  mixOpen() { return IS_CITIES.some((c) => this.canPlay(c, 'mix')); },
+  // A locked Mix's need, in pictures: each part's icon and its stars here out of IS_RANK.mixStars, a tick
+  // once it has them.
+  mixNeedHtml(c) {
+    return IS_POSITIONS.map((p) => {
+      const st = Math.min(IS_RANK.mixStars, IsSave.posStarsOf(c.id, p));
+      const ok = st >= IS_RANK.mixStars;
+      return `<span class="mixNeed ${ok ? 'ok' : ''}"><img src="${IS_RANKS[p].icon}" alt=""><small>${ok ? '&#10003;' : `${st}/${IS_RANK.mixStars}&#9733;`}</small></span>`;
+    }).join('');
+  },
+  // The first part still short of its Mix stars in c (or null).
+  mixNext(c) { return IS_POSITIONS.find((p) => IsSave.posStarsOf(c.id, p) < IS_RANK.mixStars) || null; },
   // The position nearest a rank: the one with the most of its way there (the lock's picture).
   best() {
     return IS_POSITIONS.slice().sort((a, b) => (this.rank(b) + this.progress(this.pts(b), b)) - (this.rank(a) + this.progress(this.pts(a), a)))[0];
